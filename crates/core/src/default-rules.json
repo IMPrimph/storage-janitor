@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "npm",
+      "displayName": "npm",
+      "safe": ["~/.npm/_cacache"],
+      "protected": ["~/.npm"],
+      "regenerates": true,
+      "note": "npm package cache. Re-downloads on next install."
+    },
+    {
+      "id": "yarn",
+      "displayName": "Yarn",
+      "safe": ["~/Library/Caches/Yarn"],
+      "protected": [],
+      "regenerates": true,
+      "note": "Yarn package cache. Re-downloads on next install."
+    },
+    {
+      "id": "puppeteer",
+      "displayName": "Puppeteer",
+      "safe": ["~/.cache/puppeteer"],
+      "protected": [],
+      "regenerates": true,
+      "note": "Downloaded Chromium builds for Puppeteer."
+    },
+    {
+      "id": "uv",
+      "displayName": "uv",
+      "safe": ["~/.cache/uv"],
+      "protected": [],
+      "regenerates": true,
+      "note": "Python uv package cache."
+    },
+    {
+      "id": "pip",
+      "displayName": "pip",
+      "safe": ["~/Library/Caches/pip"],
+      "protected": [],
+      "regenerates": true,
+      "note": "pip download cache."
+    },
+    {
+      "id": "homebrew",
+      "displayName": "Homebrew",
+      "safe": ["~/Library/Caches/Homebrew"],
+      "protected": [],
+      "regenerates": true,
+      "note": "Homebrew download cache. Cleared by 'brew cleanup'."
+    },
+    {
+      "id": "xcode-deriveddata",
+      "displayName": "Xcode DerivedData",
+      "safe": ["~/Library/Developer/Xcode/DerivedData"],
+      "protected": ["~/Library/Developer/Xcode"],
+      "regenerates": true,
+      "note": "Build intermediates. Rebuilt on next compile."
+    },
+    {
+      "id": "chrome",
+      "displayName": "Google Chrome",
+      "safe": ["~/Library/Caches/Google/Chrome"],
+      "protected": ["~/Library/Application Support/Google/Chrome"],
+      "regenerates": true,
+      "note": "Browser cache. Profile/logins live in Application Support and are protected."
+    },
+    {
+      "id": "spotify",
+      "displayName": "Spotify",
+      "safe": ["~/Library/Caches/com.spotify.client"],
+      "protected": ["~/Library/Application Support/Spotify"],
+      "regenerates": true,
+      "note": "Streaming/offline buffer. Re-caches as you play."
+    }
+  ]
+}
