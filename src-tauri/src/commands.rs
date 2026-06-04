@@ -7,6 +7,7 @@ use storage_janitor_core::aggregator::{AppGroup, Aggregator};
 use storage_janitor_core::audit::{AuditEntry, AuditLog};
 use storage_janitor_core::clean::{CleanCandidate, CleanOutcome, CleanPlanItem, CleanResult, Cleaner};
 use storage_janitor_core::rules::{CacheRule, RuleStore};
+use storage_janitor_core::scanner::{ChildEntry, FileScanner};
 use storage_janitor_core::tier::Tier;
 
 fn home_dir() -> String {
@@ -109,4 +110,64 @@ pub fn get_history() -> Vec<AuditEntry> {
     let mut entries = AuditLog::new(audit_log_path()).read_all().unwrap_or_default();
     entries.reverse();
     entries
+}
+
+/// Volume usage (total / used / free) for the Overview donut.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiskUsage {
+    total_bytes: u64,
+    used_bytes: u64,
+    free_bytes: u64,
+}
+
+#[tauri::command]
+pub async fn get_disk() -> DiskUsage {
+    let (total, free) = disk_usage(&home_dir());
+    DiskUsage {
+        total_bytes: total,
+        used_bytes: total.saturating_sub(free),
+        free_bytes: free,
+    }
+}
+
+/// `statvfs` on `path` → (total bytes, bytes available to the user).
+fn disk_usage(path: &str) -> (u64, u64) {
+    let Ok(c_path) = std::ffi::CString::new(path) else {
+        return (0, 0);
+    };
+    // SAFETY: zeroed statvfs is a valid initial state; we only read fields after a 0 return.
+    unsafe {
+        let mut stat: libc::statvfs = std::mem::zeroed();
+        if libc::statvfs(c_path.as_ptr(), &mut stat) == 0 {
+            let block = stat.f_frsize as u64;
+            (stat.f_blocks as u64 * block, stat.f_bavail as u64 * block)
+        } else {
+            (0, 0)
+        }
+    }
+}
+
+/// A directory listing for the Explore treemap: the resolved root + its children.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TreeListing {
+    path: String,
+    children: Vec<ChildEntry>,
+}
+
+/// Immediate children (by size) of a directory for the Explore treemap + drill-in.
+/// Bounded to the user's home so the UI can't traverse outside it.
+#[tauri::command]
+pub async fn get_tree(path: Option<String>) -> TreeListing {
+    let home = home_dir();
+    let target = match path {
+        Some(requested) if !requested.is_empty() && requested.starts_with(&home) => requested,
+        _ => home,
+    };
+    let children = FileScanner::new().child_sizes(&target);
+    TreeListing {
+        path: target,
+        children,
+    }
 }

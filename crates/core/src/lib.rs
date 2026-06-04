@@ -7,6 +7,7 @@ pub mod aggregator;
 pub mod audit;
 pub mod classifier;
 pub mod clean;
+pub mod fastwalk;
 pub mod rules;
 pub mod scanner;
 pub mod tier;

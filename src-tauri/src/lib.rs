@@ -10,6 +10,8 @@ pub fn run() {
             commands::plan_app,
             commands::clean_app,
             commands::get_history,
+            commands::get_disk,
+            commands::get_tree,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
