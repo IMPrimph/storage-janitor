@@ -3,20 +3,52 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>StorageJanitor — reclaim developer cache, safely</title>
+    <title>StorageJanitor — reclaim macOS developer cache, safely</title>
     <meta
       name="description"
-      content="A native macOS app that finds the gigabytes of regenerable cache eating your disk — npm, Puppeteer, Docker, Xcode — and reclaims them safely. Never touches your data."
+      content="A native macOS app that finds the gigabytes of regenerable cache — npm, Docker, Xcode, browsers — and reclaims them safely, without touching your data. Free, Apple Silicon, open source."
     />
+    <link rel="canonical" href="https://storage-janitor.vercel.app/" />
+    <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#0e0f12" />
 
+    <!-- Icons -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
     <!-- Open Graph -->
-    <meta property="og:title" content="StorageJanitor" />
-    <meta
-      property="og:description"
-      content="Reclaim gigabytes of developer cache on macOS — safely. Open source, free, Apple Silicon."
-    />
+    <meta property="og:site_name" content="StorageJanitor" />
+    <meta property="og:title" content="StorageJanitor — reclaim macOS developer cache, safely" />
+    <meta property="og:description" content="Find the gigabytes of regenerable dev cache eating your Mac — and reclaim them safely. Free, Apple Silicon, open source." />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://storage-janitor.vercel.app/" />
+    <meta property="og:image" content="https://storage-janitor.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="StorageJanitor — reclaim the gigabytes of cache you forgot you had." />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="StorageJanitor — reclaim macOS developer cache, safely" />
+    <meta name="twitter:description" content="Find the gigabytes of regenerable dev cache eating your Mac — and reclaim them safely." />
+    <meta name="twitter:image" content="https://storage-janitor.vercel.app/og.png" />
+    <meta name="twitter:image:alt" content="StorageJanitor reclaimable-space dashboard" />
+
+    <!-- Structured data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "StorageJanitor",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "macOS 14+ (Apple Silicon)",
+        "description": "A native macOS app that finds regenerable developer cache and reclaims it safely, without touching application data.",
+        "url": "https://storage-janitor.vercel.app/",
+        "image": "https://storage-janitor.vercel.app/og.png",
+        "downloadUrl": "https://github.com/IMPrimph/storage-janitor/releases/latest",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
 
     <style>
       html,
@@ -37,12 +69,26 @@
   <body>
     <div class="grain" aria-hidden="true"></div>
 
+    <div class="alert">
+      <svg class="alert-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h16.9a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+        <line x1="12" y1="9" x2="12" y2="13" />
+        <line x1="12" y1="17" x2="12.01" y2="17" />
+      </svg>
+      <span class="alert-text"><b>macOS first launch:</b> run this once in Terminal — required because the app isn't notarized yet:</span>
+      <button
+        id="copyCmd"
+        class="alert-cmd"
+        data-cmd="xattr -cr /Applications/StorageJanitor.app"
+        title="Click to copy"
+      >xattr -cr /Applications/StorageJanitor.app</button>
+    </div>
+
     <header class="nav">
       <a class="wordmark" href="#top">Storage<b>Janitor</b></a>
       <nav class="nav-links">
         <a href="#features">Features</a>
         <a href="#safety">Safety</a>
-        <a href="https://github.com/IMPrimph/storage-janitor" target="_blank" rel="noopener">GitHub</a>
       </nav>
       <a class="btn btn-primary btn-sm" href="https://github.com/IMPrimph/storage-janitor/releases/latest" target="_blank" rel="noopener">Download</a>
     </header>
@@ -66,9 +112,7 @@
             <a class="btn btn-primary" href="https://github.com/IMPrimph/storage-janitor/releases/latest" target="_blank" rel="noopener">
               Download for macOS
             </a>
-            <a class="btn btn-ghost" href="https://github.com/IMPrimph/storage-janitor" target="_blank" rel="noopener">
-              View source
-            </a>
+            <a class="btn btn-ghost" href="#safety">How it stays safe</a>
           </div>
           <p class="fineprint">Free · Apple Silicon · macOS 14+ · self-updating</p>
         </div>
@@ -139,7 +183,7 @@
             and you see the exact paths and sizes first. "Safe" isn't a hope; it's
             structural.
           </p>
-          <a class="btn btn-ghost" href="https://github.com/IMPrimph/storage-janitor" target="_blank" rel="noopener">Read the source</a>
+          <a class="btn btn-ghost" href="https://github.com/IMPrimph/storage-janitor/releases/latest" target="_blank" rel="noopener">Download for macOS</a>
         </div>
         <ul class="guards">
           <li><b>Allowlist only</b><span>Nothing is deletable unless a curated rule says it's regenerable cache. Default-deny.</span></li>
@@ -171,11 +215,24 @@
 
     <footer class="footer">
       <span class="wordmark">Storage<b>Janitor</b></span>
-      <div class="footer-links">
-        <a href="https://github.com/IMPrimph/storage-janitor" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://github.com/IMPrimph/storage-janitor/releases" target="_blank" rel="noopener">Releases</a>
-      </div>
+      <a class="footer-dl" href="https://github.com/IMPrimph/storage-janitor/releases/latest" target="_blank" rel="noopener">Download for macOS</a>
       <span class="footer-note">Free &amp; open source · built for developers</span>
     </footer>
+
+    <script>
+      (function () {
+        var btn = document.getElementById("copyCmd");
+        if (!btn) return;
+        btn.addEventListener("click", function () {
+          var cmd = btn.getAttribute("data-cmd");
+          if (navigator.clipboard) navigator.clipboard.writeText(cmd);
+          var prev = btn.textContent;
+          btn.textContent = "✓ Copied";
+          setTimeout(function () {
+            btn.textContent = prev;
+          }, 1200);
+        });
+      })();
+    </script>
   </body>
 </html>

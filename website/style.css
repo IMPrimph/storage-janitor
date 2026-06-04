@@ -96,6 +96,52 @@ code {
   border-color: var(--text);
 }
 
+/* ── first-launch alert banner ────────────────────────────────────── */
+.alert {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 11px 20px;
+  background: linear-gradient(180deg, #f7b733, #f0a91c);
+  color: #1a1206;
+  font-size: 14px;
+}
+.alert-ico {
+  flex-shrink: 0;
+}
+.alert-text b {
+  font-weight: 700;
+}
+.alert-cmd {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: #1a1206;
+  background: rgba(0, 0, 0, 0.16);
+  border: 1px solid rgba(0, 0, 0, 0.22);
+  border-radius: 7px;
+  padding: 5px 12px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.alert-cmd:hover {
+  background: rgba(0, 0, 0, 0.27);
+}
+@media (max-width: 620px) {
+  .alert {
+    font-size: 12.5px;
+    padding: 10px 14px;
+    gap: 10px;
+  }
+  .alert-cmd {
+    font-size: 11.5px;
+  }
+}
+
 /* ── nav ──────────────────────────────────────────────────────────── */
 .nav {
   position: sticky;
@@ -503,13 +549,12 @@ main {
   color: var(--faint);
   font-size: 13.5px;
 }
-.footer-links {
-  display: flex;
-  gap: 22px;
-  color: var(--muted);
+.footer-dl {
+  color: var(--accent);
+  font-weight: 600;
 }
-.footer-links a:hover {
-  color: var(--text);
+.footer-dl:hover {
+  color: #5af0bc;
 }
 .footer-note {
   margin-left: auto;
