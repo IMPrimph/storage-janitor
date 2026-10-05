@@ -1,0 +1,31 @@
+# StorageJanitor
+
+> StorageJanitor is a Mac app that shows what is using your disk, explains each item in plain English (including System Data), says what is safe to delete, and removes only what you choose. Free to scan and to remove up to 2 GB in total; $9.99 once for the full version.
+
+## Facts
+
+- Price: free to scan and to remove up to 2 GB in total. The full version is $9.99, a one-time purchase, with no subscription and no account.
+- The free 2 GB is a one-time allowance, not a monthly one. It counts everything removed, including items moved to the Trash. An item bigger than what is left is skipped.
+- Free version: the scan, a verdict and a reason on every item, uninstalling apps, the Trash and installer suggestion lists, and removal within the 2 GB allowance.
+- The full version adds: removal with no limit; fixes for local Time Machine snapshots and an oversized Spotlight index (the Spotlight rebuild asks for the Mac's password); every suggestion list; the list of what grew since an earlier scan (a day or more ago); an optional low-disk warning, checked hourly.
+- Platform: macOS on Apple Silicon (M1 and later). Scans the internal disk; external drives are not supported.
+- First launch: the app is not notarized by Apple yet. After moving it to Applications, run `xattr -cr /Applications/StorageJanitor.app` once in Terminal.
+- What it does: scans the whole disk, sorts usage into categories, splits "System Data" into app data, caches, system files and logs, and lists the biggest items with a plain-English explanation. The System Data figure is measured from the files, so it will not match System Settings exactly.
+- Verdicts: every item is marked "Safe to delete", "Check first" or "Keep", with a reason.
+- Removal: caches, logs and what is already in the Trash are deleted; anything else goes to the Trash; files of apps it can see are open are skipped; every removal is recorded in a history.
+- Keep: items marked Keep cannot be selected. The one exception is uninstalling an app, which moves that app's own data to the Trash with it.
+- Where removal works: only inside the home folder and the Applications folder. The two fixes in the full version (local snapshots, Spotlight index) act outside the home folder by asking macOS to do the work.
+- Privacy: nothing leaves the Mac. No account, no telemetry. The only network request is the update check.
+- Uninstalling: drag the app to the Trash; its own files are in `~/Library/Application Support/StorageJanitor`.
+- Not a Mac "cleaner" suite: no malware scanning, no performance tools.
+- Not related to the KDE Akonadi component of the same name.
+
+## Pages
+
+- [Home](https://storage-janitor.vercel.app/): what the app does, with screenshots
+- [What is System Data on Mac?](https://storage-janitor.vercel.app/what-is-system-data-on-mac/): what System Data contains and what is safe to delete
+- [Mac storage full](https://storage-janitor.vercel.app/mac-storage-full/): what to remove first and what to leave alone
+- [StorageJanitor vs DaisyDisk](https://storage-janitor.vercel.app/storagejanitor-vs-daisydisk/): comparison, both $9.99 once
+- [StorageJanitor vs CleanMyMac](https://storage-janitor.vercel.app/storagejanitor-vs-cleanmymac/): comparison with the all-in-one suite
+- [Pricing](https://storage-janitor.vercel.app/pricing/): free to scan, $9.99 once for the full version
+- [What it knows, and what it never touches](https://storage-janitor.vercel.app/what-it-touches/): every location the app recognizes, with its verdict

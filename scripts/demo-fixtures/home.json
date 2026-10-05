@@ -1,0 +1,236 @@
+{
+ "totalBytes": 245100000000,
+ "usedBytes": 213700000000,
+ "freeBytes": 31400000000,
+ "purgeableBytes": 6200000000,
+ "safe": [
+  {
+   "path": "/Users/alex/Library/Caches/Google/Chrome",
+   "name": "Chrome",
+   "bytes": 4600000000,
+   "fileCount": 41200,
+   "unreadableFolders": 0,
+   "isFolder": true,
+   "explanation": {
+    "path": "~/Library/Caches/Google/Chrome",
+    "category": "caches",
+    "title": "Chrome cache",
+    "verdict": "safe",
+    "description": "Web pages and images Chrome saved to load sites faster.",
+    "why": "Chrome downloads them again as you browse. Your bookmarks, passwords and history are elsewhere and untouched.",
+    "apps": []
+   },
+   "leftover": false
+  },
+  {
+   "path": "/Users/alex/Library/Caches/com.apple.Safari",
+   "name": "Safari",
+   "bytes": 2300000000,
+   "fileCount": 18400,
+   "unreadableFolders": 0,
+   "isFolder": true,
+   "explanation": {
+    "path": "~/Library/Caches/com.apple.Safari",
+    "category": "caches",
+    "title": "Safari cache",
+    "verdict": "safe",
+    "description": "Web pages and images Safari saved to load sites faster.",
+    "why": "Safari downloads them again as you browse.",
+    "apps": []
+   },
+   "leftover": false
+  },
+  {
+   "path": "/Users/alex/Library/Application Support/Slack/Cache",
+   "name": "Slack",
+   "bytes": 1400000000,
+   "fileCount": 9100,
+   "unreadableFolders": 0,
+   "isFolder": true,
+   "explanation": {
+    "path": "",
+    "category": "caches",
+    "title": "App cache",
+    "verdict": "safe",
+    "description": "Temporary files Slack keeps to open faster.",
+    "why": "The app downloads or rebuilds these the next time it needs them. Your accounts and settings are stored elsewhere.",
+    "apps": []
+   },
+   "leftover": false
+  },
+  {
+   "path": "/Users/alex/Library/Application Support/discord/Cache",
+   "name": "Discord",
+   "bytes": 1100000000,
+   "fileCount": 7300,
+   "unreadableFolders": 0,
+   "isFolder": true,
+   "explanation": {
+    "path": "",
+    "category": "caches",
+    "title": "App cache",
+    "verdict": "safe",
+    "description": "Temporary files Discord keeps to open faster.",
+    "why": "The app downloads or rebuilds these the next time it needs them. Your accounts and settings are stored elsewhere.",
+    "apps": []
+   },
+   "leftover": false
+  },
+  {
+   "path": "/Users/alex/Library/Application Support/WhatsApp/Cache",
+   "name": "WhatsApp",
+   "bytes": 900000000,
+   "fileCount": 5200,
+   "unreadableFolders": 0,
+   "isFolder": true,
+   "explanation": {
+    "path": "",
+    "category": "caches",
+    "title": "App cache",
+    "verdict": "safe",
+    "description": "Temporary files WhatsApp keeps to open faster.",
+    "why": "The app downloads or rebuilds these the next time it needs them. Your accounts and settings are stored elsewhere.",
+    "apps": []
+   },
+   "leftover": false
+  },
+  {
+   "path": "/Users/alex/Library/Caches/Firefox",
+   "name": "Firefox",
+   "bytes": 800000000,
+   "fileCount": 6100,
+   "unreadableFolders": 0,
+   "isFolder": true,
+   "explanation": {
+    "path": "~/Library/Caches/Firefox",
+    "category": "caches",
+    "title": "Firefox cache",
+    "verdict": "safe",
+    "description": "Web pages and images Firefox saved to load sites faster.",
+    "why": "Firefox downloads them again as you browse.",
+    "apps": []
+   },
+   "leftover": false
+  },
+  {
+   "path": "/Users/alex/Library/Logs/DiagnosticReports",
+   "name": "DiagnosticReports",
+   "bytes": 600000000,
+   "fileCount": 840,
+   "unreadableFolders": 0,
+   "isFolder": true,
+   "explanation": {
+    "path": "",
+    "category": "logs",
+    "title": "Log",
+    "verdict": "safe",
+    "description": "Crash and diagnostic reports.",
+    "why": "Only useful when reporting a problem to a developer.",
+    "apps": []
+   },
+   "leftover": false
+  },
+  {
+   "path": "/Users/alex/Library/Logs/zoom.us",
+   "name": "zoom.us",
+   "bytes": 400000000,
+   "fileCount": 310,
+   "unreadableFolders": 0,
+   "isFolder": true,
+   "explanation": {
+    "path": "",
+    "category": "logs",
+    "title": "Log",
+    "verdict": "safe",
+    "description": "Records Zoom writes while it runs.",
+    "why": "Only useful when reporting a problem to a developer.",
+    "apps": []
+   },
+   "leftover": false
+  },
+  {
+   "path": "/Users/alex/Library/Caches/com.tinyspeck.slackmacgap.ShipIt",
+   "name": "com.tinyspeck.slackmacgap.ShipIt",
+   "bytes": 300000000,
+   "fileCount": 12,
+   "unreadableFolders": 0,
+   "isFolder": true,
+   "explanation": {
+    "path": "~/Library/Caches/com.tinyspeck.slackmacgap.ShipIt",
+    "category": "caches",
+    "title": "Slack update download",
+    "verdict": "safe",
+    "description": "A Slack update that was already installed.",
+    "why": "Slack downloads the next update when there is one.",
+    "apps": []
+   },
+   "leftover": false
+  }
+ ],
+ "safeBytes": 12400000000,
+ "recommendations": [
+  {
+   "id": "backups",
+   "title": "iPhone and iPad backups",
+   "detail": "Backups of your devices made on this Mac. Old ones are often safe to remove if the device also backs up to iCloud.",
+   "bytes": 18900000000,
+   "action": "review",
+   "items": [],
+   "itemCount": 3,
+   "locked": false
+  },
+  {
+   "id": "large_files",
+   "title": "Large files you haven't changed in 6 months",
+   "detail": "Big files in your folders. Check whether you still need them; they go to the Trash, so you can get them back.",
+   "bytes": 14200000000,
+   "action": "review",
+   "items": [],
+   "itemCount": 14,
+   "locked": false
+  },
+  {
+   "id": "unused_apps",
+   "title": "Apps you haven't opened in 6 months",
+   "detail": "Remove what you don't use; most can be reinstalled later.",
+   "bytes": 8600000000,
+   "action": "review",
+   "items": [],
+   "itemCount": 6,
+   "locked": false
+  },
+  {
+   "id": "trash",
+   "title": "Empty the Trash",
+   "detail": "Files you already deleted. They keep using space until the Trash is emptied.",
+   "bytes": 3700000000,
+   "action": "review",
+   "items": [],
+   "itemCount": 41,
+   "locked": false
+  },
+  {
+   "id": "installers",
+   "title": "Installers and archives in Downloads",
+   "detail": "Disk images, installers and zip archives. Installers you've already used are not needed again; check archives before removing them.",
+   "bytes": 2900000000,
+   "action": "review",
+   "items": [],
+   "itemCount": 9,
+   "locked": false
+  },
+  {
+   "id": "leftovers",
+   "title": "Left behind by deleted apps",
+   "detail": "Settings and caches that no installed app seems to use any more.",
+   "bytes": 1200000000,
+   "action": "review",
+   "items": [],
+   "itemCount": 12,
+   "locked": false
+  }
+ ],
+ "fullDiskAccess": true,
+ "partial": false,
+ "shrinkable": []
+}

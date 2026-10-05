@@ -1,7 +1,26 @@
 use serde::{Deserialize, Serialize};
 use std::fs::OpenOptions;
 use std::io::Write;
-use std::path::PathBuf;
+use std::os::unix::fs::FileExt;
+use std::path::{Path, PathBuf};
+
+/// Appends `line` and a newline to the JSON Lines file at `file_path`, creating the
+/// file and its parent directory if needed. If the file doesn't end in a newline (a
+/// crash tore the last write), one is written first so the torn line can't swallow
+/// this one.
+pub(crate) fn append_line(file_path: &Path, line: &str) -> std::io::Result<()> {
+    if let Some(parent) = file_path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let mut file = OpenOptions::new().create(true).read(true).append(true).open(file_path)?;
+    let length = file.metadata()?.len();
+    let mut last_byte = [b'\n'];
+    if length > 0 {
+        file.read_exact_at(&mut last_byte, length - 1)?;
+    }
+    let separator = if last_byte == [b'\n'] { "" } else { "\n" };
+    file.write_all(format!("{separator}{line}\n").as_bytes())
+}
 
 /// One line in the audit log — a single path's outcome from a clean operation.
 /// Recording per-item keeps the log crash-safe: each line is independently valid,
@@ -19,6 +38,10 @@ pub struct AuditEntry {
     pub bytes_freed: u64,
     pub status: String,
     pub regenerates: bool,
+    /// Counts against the free allowance: removed without a licence. Entries written
+    /// before the free version existed have no such field and so count for nothing.
+    #[serde(default)]
+    pub metered: bool,
 }
 
 /// Append-only JSON Lines audit log. Since deletions are permanent, this file is
@@ -37,16 +60,7 @@ impl AuditLog {
     /// Appends one entry as a single JSON line (`{…}\n`), creating the file and
     /// parent directory if needed.
     pub fn append(&self, entry: &AuditEntry) -> std::io::Result<()> {
-        if let Some(parent) = self.file_path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        let mut line = serde_json::to_string(entry).map_err(std::io::Error::other)?;
-        line.push('\n');
-        let mut file = OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&self.file_path)?;
-        file.write_all(line.as_bytes())
+        append_line(&self.file_path, &serde_json::to_string(entry).map_err(std::io::Error::other)?)
     }
 
     /// Reads every well-formed entry, oldest first. A torn trailing line (e.g.
@@ -81,7 +95,15 @@ mod tests {
             bytes_freed: bytes,
             status: status.into(),
             regenerates: true,
+            metered: false,
         }
+    }
+
+    #[test]
+    fn entries_from_before_the_free_version_are_not_metered() {
+        let old_line = r#"{"operationId":"op","timestamp":"t","trigger":"Clean","app":null,"path":"/a","bytesFreed":5,"status":"deleted","regenerates":true}"#;
+        let entry: AuditEntry = serde_json::from_str(old_line).unwrap();
+        assert!(!entry.metered);
     }
 
     #[test]
@@ -116,5 +138,9 @@ mod tests {
         let entries = log.read_all().unwrap();
         assert_eq!(entries.len(), 1, "skips the torn line");
         assert_eq!(entries[0].path, "/a/cache", "the complete entry survives");
+
+        log.append(&entry("/after-crash", 5, "deleted")).unwrap();
+        let paths: Vec<String> = log.read_all().unwrap().into_iter().map(|entry| entry.path).collect();
+        assert_eq!(paths, vec!["/a/cache", "/after-crash"], "the torn line doesn't swallow the next entry");
     }
 }

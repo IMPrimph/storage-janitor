@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mac storage full? What to remove first, and what to leave</title>
+    <meta name="description" content="When your Mac says storage is full: what is safe to remove first, what to check before deleting, and what to leave alone. Step by step." />
+    <link rel="canonical" href="https://storage-janitor.vercel.app/mac-storage-full/" />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:site_name" content="StorageJanitor" />
+    <meta property="og:title" content="Mac storage full? What to remove first, and what to leave" />
+    <meta property="og:description" content="When your Mac says storage is full: what is safe to remove first, what to check before deleting, and what to leave alone. Step by step." />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://storage-janitor.vercel.app/mac-storage-full/" />
+    <meta property="og:image" content="https://storage-janitor.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Mac storage full? What to remove first, and what to leave",
+      "description": "When your Mac says storage is full: what is safe to remove first, what to check before deleting, and what to leave alone. Step by step.",
+      "datePublished": "2026-10-01",
+      "dateModified": "2026-10-01",
+      "image": "https://storage-janitor.vercel.app/og.png",
+      "author": {
+        "@type": "Organization",
+        "name": "StorageJanitor",
+        "url": "https://storage-janitor.vercel.app/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "StorageJanitor",
+        "url": "https://storage-janitor.vercel.app/"
+      },
+      "mainEntityOfPage": "https://storage-janitor.vercel.app/mac-storage-full/"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "StorageJanitor",
+          "item": "https://storage-janitor.vercel.app/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Mac storage full",
+          "item": "https://storage-janitor.vercel.app/mac-storage-full/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What should I delete first when my Mac storage is full?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Start with things you can't lose: empty the Trash, delete installers in Downloads, and clear browser caches. Then look at old iPhone backups, apps you no longer use, and large files you haven't opened in months."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why is my Mac storage full when I have few files?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The space is usually in places Finder doesn't show by default: app caches, app data, device backups and local snapshots, most of which macOS reports as System Data."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How much free space should a Mac have?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "There is no official figure. Keeping around 10% of the disk free leaves macOS room for updates, swap space and temporary files."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is purgeable space?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Purgeable space holds files macOS can remove on its own when room is needed, such as local snapshots and files also stored in iCloud. It already counts toward the space available to you."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it safe to use a Mac cleaner app?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It depends on what the app removes. Prefer one that shows every item before removing it, explains why each is safe, and moves anything you might want to the Trash instead of deleting it."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "StorageJanitor",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "macOS (Apple Silicon)",
+      "description": "StorageJanitor is a Mac app that shows what is using your disk, explains each item in plain English (including System Data), says what is safe to delete, and removes only what you choose. Free to scan and to remove up to 2 GB in total; $9.99 once for the full version.",
+      "url": "https://storage-janitor.vercel.app/",
+      "image": "https://storage-janitor.vercel.app/og.png",
+      "downloadUrl": "https://github.com/IMPrimph/storage-janitor/releases/latest",
+      "offers": [
+        {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD",
+          "description": "Free version: scan, and remove up to 2 GB in total"
+        },
+        {
+          "@type": "Offer",
+          "price": "9.99",
+          "priceCurrency": "USD",
+          "description": "Full version, one-time purchase"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="preload" href="/fonts/sofia-sans-extra-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="nav">
+      <div class="wrap nav-inner">
+        <a class="brand" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#16181d"/><rect x="8" y="21" width="20" height="22" rx="4" fill="#fff"/><rect x="32" y="21" width="10" height="22" rx="4" fill="#8b8d98"/><rect x="46" y="21" width="10" height="22" rx="4" fill="#3dd68c"/></svg>StorageJanitor</a>
+        <nav class="nav-links" aria-label="Main"><a href="/what-is-system-data-on-mac/">System Data</a><a href="/storagejanitor-vs-daisydisk/">vs DaisyDisk</a><a href="/storagejanitor-vs-cleanmymac/">vs CleanMyMac</a><a href="/pricing/">Pricing</a></nav>
+        <a class="button button-primary button-small" href="https://github.com/IMPrimph/storage-janitor/releases/latest">Download</a>
+      </div>
+    </header>
+    <main id="main">
+      <header class="article-head">
+        <div class="wrap">
+          <p class="crumbs"><a href="/">StorageJanitor</a> / Mac storage full</p>
+          <h1>Mac storage full? What to remove first, and what to leave</h1>
+          <p class="answer">When a Mac's storage is full, start with what you can't lose: empty the Trash, delete used installers in Downloads and clear browser caches. Then check old iPhone backups, unused apps and large old files. Leave system folders and app data alone.</p>
+          <p class="updated">Updated 1 October 2026 · Free to scan · $9.99 once · <a href="/">What is StorageJanitor?</a></p>
+        </div>
+      </header>
+      <article class="article">
+        <div class="wrap">
+          <h2>First, see where the space went</h2>
+          <p>Open <strong>System Settings → General → Storage</strong>. The bar at the top shows your categories. If <strong>System Data</strong> is the largest, the space is in caches, app data and backups that macOS doesn't break down. <a href="/what-is-system-data-on-mac/">Here is what System Data contains</a>.</p>
+
+          <h2>What to remove, in order of risk</h2>
+          <h3>No risk</h3>
+          <ol class="steps">
+            <li><strong>Empty the Trash.</strong> Right-click the Trash in the Dock and choose Empty Trash.</li>
+            <li><strong>Delete installers in Downloads.</strong> Files ending in <code>.dmg</code>, <code>.pkg</code> or <code>.zip</code> that you've already installed from.</li>
+            <li><strong>Clear browser caches.</strong> In Chrome: Settings → Privacy and security → Delete browsing data → Cached images and files. Safari and Firefox have the same option.</li>
+            <li><strong>Restart.</strong> This clears temporary files and swap space.</li>
+          </ol>
+          <h3>Check first</h3>
+          <ol class="steps">
+            <li><strong>Old iPhone and iPad backups.</strong> In Finder, select your device, then Manage Backups. A backup can be 10 GB or more. Keep it unless the device also backs up to iCloud.</li>
+            <li><strong>Apps you no longer use.</strong> Drag them from Applications to the Trash. Their data stays behind in <code>~/Library</code>.</li>
+            <li><strong>Large files you haven't opened in months.</strong> In Finder, search This Mac, add the File Size filter (under Other), and sort by size.</li>
+            <li><strong>Offline downloads in apps.</strong> Music, podcasts and video apps keep downloads you may have forgotten. Remove them inside each app.</li>
+          </ol>
+          <h3>Leave alone</h3>
+          <ul class="plain">
+            <li><strong>Anything in <code>/System</code> or <code>/private</code>.</strong> macOS manages these.</li>
+            <li><strong><code>~/Library/Application Support</code> as a whole.</strong> It holds app settings, message history and licenses.</li>
+            <li><strong>Your Photos library</strong>, unless you've moved it to iCloud or an external drive on purpose.</li>
+          </ul>
+          <div class="callout note"><p><strong>If macOS says the disk is full but shows free space,</strong> some of that space is purgeable: macOS frees it when needed. Restarting can release some of it.</p></div>
+
+          <h2>The quicker way</h2>
+          <p>StorageJanitor does the steps above in one scan. It totals what is safe to delete right now, then lists the rest as suggestions: device backups, large old files, unused apps, installers and data left by deleted apps. Each has a size and a reason.</p>
+          <div class="wide"><figure class="shot"><div class="window"><picture><source srcset="/img/home-phone-dark.webp" media="(max-width: 700px) and (prefers-color-scheme: dark)" /><source srcset="/img/home-phone-light.webp" media="(max-width: 700px)" /><source srcset="/img/home-dark.webp" media="(prefers-color-scheme: dark)" /><img src="/img/home-light.webp" width="2240" height="1440" alt="StorageJanitor's home screen: 12.4 GB safe to delete right now, followed by suggestions with sizes" loading="lazy" /></picture></div><figcaption>From a demo scan, not a real Mac. Shown: the full version.</figcaption></figure></div>
+          <section class="pitch wide">
+            <h2>Find out what's safe to remove</h2>
+            <p>Scan your whole disk and see the list before anything is removed. Items you might want back go to the Trash.</p>
+            <div class="hero-actions"><a class="button button-primary" href="https://github.com/IMPrimph/storage-janitor/releases/latest">Download for Mac</a><a class="button button-quiet" href="/">See how it works</a></div><p class="hero-terms"><b>Free to scan and to remove up to 2 GB in total.</b> The full version is $9.99 once. For Apple Silicon Macs.</p><p class="hero-terms hero-caveat">Not notarized by Apple yet: the first launch needs one Terminal command. <a href="/#first-launch">How</a>.</p>
+          </section>
+          <h2>Questions people ask</h2>
+          <div class="faq"><details><summary>What should I delete first when my Mac storage is full?</summary><p>Start with things you can't lose: empty the Trash, delete installers in Downloads, and clear browser caches. Then look at old iPhone backups, apps you no longer use, and large files you haven't opened in months.</p></details><details><summary>Why is my Mac storage full when I have few files?</summary><p>The space is usually in places Finder doesn't show by default: app caches, app data, device backups and local snapshots, most of which macOS reports as System Data.</p></details><details><summary>How much free space should a Mac have?</summary><p>There is no official figure. Keeping around 10% of the disk free leaves macOS room for updates, swap space and temporary files.</p></details><details><summary>What is purgeable space?</summary><p>Purgeable space holds files macOS can remove on its own when room is needed, such as local snapshots and files also stored in iCloud. It already counts toward the space available to you.</p></details><details><summary>Is it safe to use a Mac cleaner app?</summary><p>It depends on what the app removes. Prefer one that shows every item before removing it, explains why each is safe, and moves anything you might want to the Trash instead of deleting it.</p></details></div>
+        </div>
+      </article>
+    </main>
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <a class="brand" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#16181d"/><rect x="8" y="21" width="20" height="22" rx="4" fill="#fff"/><rect x="32" y="21" width="10" height="22" rx="4" fill="#8b8d98"/><rect x="46" y="21" width="10" height="22" rx="4" fill="#3dd68c"/></svg>StorageJanitor</a>
+        <nav aria-label="Pages"><a href="/what-is-system-data-on-mac/">What is System Data?</a><a href="/mac-storage-full/">Mac storage full</a><a href="/storagejanitor-vs-daisydisk/">vs DaisyDisk</a><a href="/storagejanitor-vs-cleanmymac/">vs CleanMyMac</a><a href="/pricing/">Pricing</a><a href="/what-it-touches/">What it touches</a></nav>
+        <p class="footer-note">A storage explainer for Apple Silicon Macs. Free to scan; $9.99 once for the full version. Nothing leaves your Mac.</p>
+      </div>
+    </footer>
+  </body>
+</html>

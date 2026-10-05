@@ -26,4 +26,9 @@ serde_json = "1"
 storage-janitor-core = { path = "../crates/core" }
 chrono = { version = "0.4", features = ["clock"] }
 libc = "0.2"
+base64 = "0.22"
 
+[dev-dependencies]
+tempfile = "3"
+# Tests need a licensed entitlement, which only the core can build.
+storage-janitor-core = { path = "../crates/core", features = ["test-support"] }

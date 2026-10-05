@@ -1,0 +1,1141 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-01T05:00:12.914Z",
+  "title": "Design System: StorageJanitor",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#f4f4f6",
+        "tonalRamp": [
+          "oklch(15% 0.003 286.4)",
+          "oklch(26% 0.003 286.4)",
+          "oklch(38% 0.003 286.4)",
+          "oklch(50% 0.003 286.4)",
+          "oklch(62% 0.003 286.4)",
+          "oklch(74% 0.003 286.4)",
+          "oklch(85% 0.003 286.4)",
+          "oklch(95% 0.003 286.4)"
+        ],
+        "dark": "#111214"
+      },
+      "sidebar": {
+        "role": "neutral",
+        "displayName": "Sidebar",
+        "canonical": "#ececf0",
+        "tonalRamp": [
+          "oklch(15% 0.005 286.3)",
+          "oklch(26% 0.005 286.3)",
+          "oklch(38% 0.005 286.3)",
+          "oklch(50% 0.005 286.3)",
+          "oklch(62% 0.005 286.3)",
+          "oklch(74% 0.005 286.3)",
+          "oklch(85% 0.005 286.3)",
+          "oklch(95% 0.005 286.3)"
+        ],
+        "dark": "#17181b"
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Sheet",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 89.9)",
+          "oklch(26% 0.000 89.9)",
+          "oklch(38% 0.000 89.9)",
+          "oklch(50% 0.000 89.9)",
+          "oklch(62% 0.000 89.9)",
+          "oklch(74% 0.000 89.9)",
+          "oklch(85% 0.000 89.9)",
+          "oklch(95% 0.000 89.9)"
+        ],
+        "dark": "#1c1d21"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Graphite Ink",
+        "canonical": "#16181d",
+        "tonalRamp": [
+          "oklch(15% 0.010 268.2)",
+          "oklch(26% 0.010 268.2)",
+          "oklch(38% 0.010 268.2)",
+          "oklch(50% 0.010 268.2)",
+          "oklch(62% 0.010 268.2)",
+          "oklch(74% 0.010 268.2)",
+          "oklch(85% 0.010 268.2)",
+          "oklch(95% 0.010 268.2)"
+        ],
+        "dark": "#ededf0"
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "canonical": "#555761",
+        "tonalRamp": [
+          "oklch(15% 0.016 276.7)",
+          "oklch(26% 0.016 276.7)",
+          "oklch(38% 0.016 276.7)",
+          "oklch(50% 0.016 276.7)",
+          "oklch(62% 0.016 276.7)",
+          "oklch(74% 0.016 276.7)",
+          "oklch(85% 0.016 276.7)",
+          "oklch(95% 0.016 276.7)"
+        ],
+        "dark": "#aeb0ba"
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Ink 3",
+        "canonical": "#6f717b",
+        "tonalRamp": [
+          "oklch(15% 0.016 276.9)",
+          "oklch(26% 0.016 276.9)",
+          "oklch(38% 0.016 276.9)",
+          "oklch(50% 0.016 276.9)",
+          "oklch(62% 0.016 276.9)",
+          "oklch(74% 0.016 276.9)",
+          "oklch(85% 0.016 276.9)",
+          "oklch(95% 0.016 276.9)"
+        ],
+        "dark": "#8f919c"
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "#e6e6eb",
+        "tonalRamp": [
+          "oklch(15% 0.007 286.3)",
+          "oklch(26% 0.007 286.3)",
+          "oklch(38% 0.007 286.3)",
+          "oklch(50% 0.007 286.3)",
+          "oklch(62% 0.007 286.3)",
+          "oklch(74% 0.007 286.3)",
+          "oklch(85% 0.007 286.3)",
+          "oklch(95% 0.007 286.3)"
+        ],
+        "dark": "#2a2b30"
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Rule Strong",
+        "canonical": "#cfcfd6",
+        "tonalRamp": [
+          "oklch(15% 0.010 286.2)",
+          "oklch(26% 0.010 286.2)",
+          "oklch(38% 0.010 286.2)",
+          "oklch(50% 0.010 286.2)",
+          "oklch(62% 0.010 286.2)",
+          "oklch(74% 0.010 286.2)",
+          "oklch(85% 0.010 286.2)",
+          "oklch(95% 0.010 286.2)"
+        ],
+        "dark": "#3b3c42"
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover",
+        "canonical": "#f2f2f5",
+        "tonalRamp": [
+          "oklch(15% 0.004 286.3)",
+          "oklch(26% 0.004 286.3)",
+          "oklch(38% 0.004 286.3)",
+          "oklch(50% 0.004 286.3)",
+          "oklch(62% 0.004 286.3)",
+          "oklch(74% 0.004 286.3)",
+          "oklch(85% 0.004 286.3)",
+          "oklch(95% 0.004 286.3)"
+        ],
+        "dark": "#24252a"
+      },
+      "press": {
+        "role": "neutral",
+        "displayName": "Press",
+        "canonical": "#e9e9ee",
+        "tonalRamp": [
+          "oklch(15% 0.007 286.3)",
+          "oklch(26% 0.007 286.3)",
+          "oklch(38% 0.007 286.3)",
+          "oklch(50% 0.007 286.3)",
+          "oklch(62% 0.007 286.3)",
+          "oklch(74% 0.007 286.3)",
+          "oklch(85% 0.007 286.3)",
+          "oklch(95% 0.007 286.3)"
+        ],
+        "dark": "#2c2d33"
+      },
+      "focus": {
+        "role": "tertiary",
+        "displayName": "Focus Indigo",
+        "canonical": "#3e63dd",
+        "tonalRamp": [
+          "oklch(15% 0.191 267.0)",
+          "oklch(26% 0.191 267.0)",
+          "oklch(38% 0.191 267.0)",
+          "oklch(50% 0.191 267.0)",
+          "oklch(62% 0.191 267.0)",
+          "oklch(74% 0.191 267.0)",
+          "oklch(85% 0.191 267.0)",
+          "oklch(95% 0.191 267.0)"
+        ],
+        "dark": "#8da4ef"
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Graphite Primary",
+        "canonical": "#16181d",
+        "tonalRamp": [
+          "oklch(15% 0.010 268.2)",
+          "oklch(26% 0.010 268.2)",
+          "oklch(38% 0.010 268.2)",
+          "oklch(50% 0.010 268.2)",
+          "oklch(62% 0.010 268.2)",
+          "oklch(74% 0.010 268.2)",
+          "oklch(85% 0.010 268.2)",
+          "oklch(95% 0.010 268.2)"
+        ],
+        "dark": "#ededf0"
+      },
+      "primary-ink": {
+        "role": "primary",
+        "displayName": "Primary Ink",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 89.9)",
+          "oklch(26% 0.000 89.9)",
+          "oklch(38% 0.000 89.9)",
+          "oklch(50% 0.000 89.9)",
+          "oklch(62% 0.000 89.9)",
+          "oklch(74% 0.000 89.9)",
+          "oklch(85% 0.000 89.9)",
+          "oklch(95% 0.000 89.9)"
+        ],
+        "dark": "#111214"
+      },
+      "danger": {
+        "role": "secondary",
+        "displayName": "Danger Red",
+        "canonical": "#ce2c31",
+        "tonalRamp": [
+          "oklch(15% 0.197 25.2)",
+          "oklch(26% 0.197 25.2)",
+          "oklch(38% 0.197 25.2)",
+          "oklch(50% 0.197 25.2)",
+          "oklch(62% 0.197 25.2)",
+          "oklch(74% 0.197 25.2)",
+          "oklch(85% 0.197 25.2)",
+          "oklch(95% 0.197 25.2)"
+        ],
+        "dark": "#e5484d"
+      },
+      "danger-ink": {
+        "role": "secondary",
+        "displayName": "Danger Ink",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 89.9)",
+          "oklch(26% 0.000 89.9)",
+          "oklch(38% 0.000 89.9)",
+          "oklch(50% 0.000 89.9)",
+          "oklch(62% 0.000 89.9)",
+          "oklch(74% 0.000 89.9)",
+          "oklch(85% 0.000 89.9)",
+          "oklch(95% 0.000 89.9)"
+        ]
+      },
+      "safe": {
+        "role": "secondary",
+        "displayName": "Safe Green",
+        "canonical": "#218358",
+        "tonalRamp": [
+          "oklch(15% 0.112 159.5)",
+          "oklch(26% 0.112 159.5)",
+          "oklch(38% 0.112 159.5)",
+          "oklch(50% 0.112 159.5)",
+          "oklch(62% 0.112 159.5)",
+          "oklch(74% 0.112 159.5)",
+          "oklch(85% 0.112 159.5)",
+          "oklch(95% 0.112 159.5)"
+        ],
+        "dark": "#3dd68c"
+      },
+      "review": {
+        "role": "secondary",
+        "displayName": "Check-first Amber",
+        "canonical": "#d97706",
+        "tonalRamp": [
+          "oklch(15% 0.157 58.3)",
+          "oklch(26% 0.157 58.3)",
+          "oklch(38% 0.157 58.3)",
+          "oklch(50% 0.157 58.3)",
+          "oklch(62% 0.157 58.3)",
+          "oklch(74% 0.157 58.3)",
+          "oklch(85% 0.157 58.3)",
+          "oklch(95% 0.157 58.3)"
+        ],
+        "dark": "#ffb224"
+      },
+      "review-ink": {
+        "role": "secondary",
+        "displayName": "Check-first Amber Text",
+        "canonical": "#92400e",
+        "tonalRamp": [
+          "oklch(15% 0.125 46.2)",
+          "oklch(26% 0.125 46.2)",
+          "oklch(38% 0.125 46.2)",
+          "oklch(50% 0.125 46.2)",
+          "oklch(62% 0.125 46.2)",
+          "oklch(74% 0.125 46.2)",
+          "oklch(85% 0.125 46.2)",
+          "oklch(95% 0.125 46.2)"
+        ],
+        "dark": "#ffb224"
+      },
+      "keep": {
+        "role": "neutral",
+        "displayName": "Keep Grey",
+        "canonical": "#8b8d98",
+        "tonalRamp": [
+          "oklch(15% 0.016 277.7)",
+          "oklch(26% 0.016 277.7)",
+          "oklch(38% 0.016 277.7)",
+          "oklch(50% 0.016 277.7)",
+          "oklch(62% 0.016 277.7)",
+          "oklch(74% 0.016 277.7)",
+          "oklch(85% 0.016 277.7)",
+          "oklch(95% 0.016 277.7)"
+        ],
+        "dark": "#8f919c"
+      },
+      "hatch": {
+        "role": "neutral",
+        "displayName": "Hatch",
+        "canonical": "#d9d8de",
+        "tonalRamp": [
+          "oklch(15% 0.008 293.9)",
+          "oklch(26% 0.008 293.9)",
+          "oklch(38% 0.008 293.9)",
+          "oklch(50% 0.008 293.9)",
+          "oklch(62% 0.008 293.9)",
+          "oklch(74% 0.008 293.9)",
+          "oklch(85% 0.008 293.9)",
+          "oklch(95% 0.008 293.9)"
+        ],
+        "dark": "#3b3c42"
+      },
+      "category-applications": {
+        "role": "category",
+        "displayName": "Applications (category)",
+        "canonical": "#3E63DD",
+        "tonalRamp": [
+          "oklch(15% 0.191 267.0)",
+          "oklch(26% 0.191 267.0)",
+          "oklch(38% 0.191 267.0)",
+          "oklch(50% 0.191 267.0)",
+          "oklch(62% 0.191 267.0)",
+          "oklch(74% 0.191 267.0)",
+          "oklch(85% 0.191 267.0)",
+          "oklch(95% 0.191 267.0)"
+        ]
+      },
+      "category-documents": {
+        "role": "category",
+        "displayName": "Documents (category)",
+        "canonical": "#978365",
+        "tonalRamp": [
+          "oklch(15% 0.049 77.7)",
+          "oklch(26% 0.049 77.7)",
+          "oklch(38% 0.049 77.7)",
+          "oklch(50% 0.049 77.7)",
+          "oklch(62% 0.049 77.7)",
+          "oklch(74% 0.049 77.7)",
+          "oklch(85% 0.049 77.7)",
+          "oklch(95% 0.049 77.7)"
+        ]
+      },
+      "category-downloads": {
+        "role": "category",
+        "displayName": "Downloads (category)",
+        "canonical": "#EF5F00",
+        "tonalRamp": [
+          "oklch(15% 0.195 43.5)",
+          "oklch(26% 0.195 43.5)",
+          "oklch(38% 0.195 43.5)",
+          "oklch(50% 0.195 43.5)",
+          "oklch(62% 0.195 43.5)",
+          "oklch(74% 0.195 43.5)",
+          "oklch(85% 0.195 43.5)",
+          "oklch(95% 0.195 43.5)"
+        ]
+      },
+      "category-photos": {
+        "role": "category",
+        "displayName": "Photos (category)",
+        "canonical": "#CF3897",
+        "tonalRamp": [
+          "oklch(15% 0.207 346.7)",
+          "oklch(26% 0.207 346.7)",
+          "oklch(38% 0.207 346.7)",
+          "oklch(50% 0.207 346.7)",
+          "oklch(62% 0.207 346.7)",
+          "oklch(74% 0.207 346.7)",
+          "oklch(85% 0.207 346.7)",
+          "oklch(95% 0.207 346.7)"
+        ]
+      },
+      "category-music": {
+        "role": "category",
+        "displayName": "Music (category)",
+        "canonical": "#8E4EC6",
+        "tonalRamp": [
+          "oklch(15% 0.183 305.9)",
+          "oklch(26% 0.183 305.9)",
+          "oklch(38% 0.183 305.9)",
+          "oklch(50% 0.183 305.9)",
+          "oklch(62% 0.183 305.9)",
+          "oklch(74% 0.183 305.9)",
+          "oklch(85% 0.183 305.9)",
+          "oklch(95% 0.183 305.9)"
+        ]
+      },
+      "category-icloud": {
+        "role": "category",
+        "displayName": "Icloud (category)",
+        "canonical": "#0D74CE",
+        "tonalRamp": [
+          "oklch(15% 0.162 252.2)",
+          "oklch(26% 0.162 252.2)",
+          "oklch(38% 0.162 252.2)",
+          "oklch(50% 0.162 252.2)",
+          "oklch(62% 0.162 252.2)",
+          "oklch(74% 0.162 252.2)",
+          "oklch(85% 0.162 252.2)",
+          "oklch(95% 0.162 252.2)"
+        ]
+      },
+      "category-mail-messages": {
+        "role": "category",
+        "displayName": "Mail messages (category)",
+        "canonical": "#0D7D72",
+        "tonalRamp": [
+          "oklch(15% 0.091 184.0)",
+          "oklch(26% 0.091 184.0)",
+          "oklch(38% 0.091 184.0)",
+          "oklch(50% 0.091 184.0)",
+          "oklch(62% 0.091 184.0)",
+          "oklch(74% 0.091 184.0)",
+          "oklch(85% 0.091 184.0)",
+          "oklch(95% 0.091 184.0)"
+        ]
+      },
+      "category-ios-backups": {
+        "role": "category",
+        "displayName": "Ios backups (category)",
+        "canonical": "#5B5BD6",
+        "tonalRamp": [
+          "oklch(15% 0.184 278.3)",
+          "oklch(26% 0.184 278.3)",
+          "oklch(38% 0.184 278.3)",
+          "oklch(50% 0.184 278.3)",
+          "oklch(62% 0.184 278.3)",
+          "oklch(74% 0.184 278.3)",
+          "oklch(85% 0.184 278.3)",
+          "oklch(95% 0.184 278.3)"
+        ]
+      },
+      "category-developer": {
+        "role": "category",
+        "displayName": "Developer (category)",
+        "canonical": "#107D98",
+        "tonalRamp": [
+          "oklch(15% 0.097 220.8)",
+          "oklch(26% 0.097 220.8)",
+          "oklch(38% 0.097 220.8)",
+          "oklch(50% 0.097 220.8)",
+          "oklch(62% 0.097 220.8)",
+          "oklch(74% 0.097 220.8)",
+          "oklch(85% 0.097 220.8)",
+          "oklch(95% 0.097 220.8)"
+        ]
+      },
+      "category-trash": {
+        "role": "category",
+        "displayName": "Trash (category)",
+        "canonical": "#AD7F58",
+        "tonalRamp": [
+          "oklch(15% 0.078 61.0)",
+          "oklch(26% 0.078 61.0)",
+          "oklch(38% 0.078 61.0)",
+          "oklch(50% 0.078 61.0)",
+          "oklch(62% 0.078 61.0)",
+          "oklch(74% 0.078 61.0)",
+          "oklch(85% 0.078 61.0)",
+          "oklch(95% 0.078 61.0)"
+        ]
+      },
+      "category-home-other": {
+        "role": "category",
+        "displayName": "Home other (category)",
+        "canonical": "#C9A988",
+        "tonalRamp": [
+          "oklch(15% 0.059 67.6)",
+          "oklch(26% 0.059 67.6)",
+          "oklch(38% 0.059 67.6)",
+          "oklch(50% 0.059 67.6)",
+          "oklch(62% 0.059 67.6)",
+          "oklch(74% 0.059 67.6)",
+          "oklch(85% 0.059 67.6)",
+          "oklch(95% 0.059 67.6)"
+        ]
+      },
+      "category-other-users": {
+        "role": "category",
+        "displayName": "Other users (category)",
+        "canonical": "#A18072",
+        "tonalRamp": [
+          "oklch(15% 0.046 44.2)",
+          "oklch(26% 0.046 44.2)",
+          "oklch(38% 0.046 44.2)",
+          "oklch(50% 0.046 44.2)",
+          "oklch(62% 0.046 44.2)",
+          "oklch(74% 0.046 44.2)",
+          "oklch(85% 0.046 44.2)",
+          "oklch(95% 0.046 44.2)"
+        ]
+      },
+      "category-app-data": {
+        "role": "category",
+        "displayName": "App data (category)",
+        "canonical": "#5B5A63",
+        "tonalRamp": [
+          "oklch(15% 0.014 290.9)",
+          "oklch(26% 0.014 290.9)",
+          "oklch(38% 0.014 290.9)",
+          "oklch(50% 0.014 290.9)",
+          "oklch(62% 0.014 290.9)",
+          "oklch(74% 0.014 290.9)",
+          "oklch(85% 0.014 290.9)",
+          "oklch(95% 0.014 290.9)"
+        ]
+      },
+      "category-caches": {
+        "role": "category",
+        "displayName": "Caches (category)",
+        "canonical": "#77757F",
+        "tonalRamp": [
+          "oklch(15% 0.015 295.1)",
+          "oklch(26% 0.015 295.1)",
+          "oklch(38% 0.015 295.1)",
+          "oklch(50% 0.015 295.1)",
+          "oklch(62% 0.015 295.1)",
+          "oklch(74% 0.015 295.1)",
+          "oklch(85% 0.015 295.1)",
+          "oklch(95% 0.015 295.1)"
+        ]
+      },
+      "category-logs": {
+        "role": "category",
+        "displayName": "Logs (category)",
+        "canonical": "#9C9AA4",
+        "tonalRamp": [
+          "oklch(15% 0.015 295.2)",
+          "oklch(26% 0.015 295.2)",
+          "oklch(38% 0.015 295.2)",
+          "oklch(50% 0.015 295.2)",
+          "oklch(62% 0.015 295.2)",
+          "oklch(74% 0.015 295.2)",
+          "oklch(85% 0.015 295.2)",
+          "oklch(95% 0.015 295.2)"
+        ]
+      },
+      "category-system-files": {
+        "role": "category",
+        "displayName": "System files (category)",
+        "canonical": "#46454D",
+        "tonalRamp": [
+          "oklch(15% 0.013 291.5)",
+          "oklch(26% 0.013 291.5)",
+          "oklch(38% 0.013 291.5)",
+          "oklch(50% 0.013 291.5)",
+          "oklch(62% 0.013 291.5)",
+          "oklch(74% 0.013 291.5)",
+          "oklch(85% 0.013 291.5)",
+          "oklch(95% 0.013 291.5)"
+        ]
+      },
+      "category-macos": {
+        "role": "category",
+        "displayName": "Macos (category)",
+        "canonical": "#26252B",
+        "tonalRamp": [
+          "oklch(15% 0.011 293.3)",
+          "oklch(26% 0.011 293.3)",
+          "oklch(38% 0.011 293.3)",
+          "oklch(50% 0.011 293.3)",
+          "oklch(62% 0.011 293.3)",
+          "oklch(74% 0.011 293.3)",
+          "oklch(85% 0.011 293.3)",
+          "oklch(95% 0.011 293.3)"
+        ]
+      },
+      "category-not-visible": {
+        "role": "category",
+        "displayName": "Not visible (category)",
+        "canonical": "#B8B6C0",
+        "tonalRamp": [
+          "oklch(15% 0.014 295.2)",
+          "oklch(26% 0.014 295.2)",
+          "oklch(38% 0.014 295.2)",
+          "oklch(50% 0.014 295.2)",
+          "oklch(62% 0.014 295.2)",
+          "oklch(74% 0.014 295.2)",
+          "oklch(85% 0.014 295.2)",
+          "oklch(95% 0.014 295.2)"
+        ]
+      },
+      "category-fallback": {
+        "role": "category",
+        "displayName": "Fallback (category)",
+        "canonical": "#8B8D98",
+        "tonalRamp": [
+          "oklch(15% 0.016 277.7)",
+          "oklch(26% 0.016 277.7)",
+          "oklch(38% 0.016 277.7)",
+          "oklch(50% 0.016 277.7)",
+          "oklch(62% 0.016 277.7)",
+          "oklch(74% 0.016 277.7)",
+          "oklch(85% 0.016 277.7)",
+          "oklch(95% 0.016 277.7)"
+        ]
+      },
+      "site-ground": {
+        "role": "neutral",
+        "displayName": "Site Ground",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 89.9)",
+          "oklch(26% 0.000 89.9)",
+          "oklch(38% 0.000 89.9)",
+          "oklch(50% 0.000 89.9)",
+          "oklch(62% 0.000 89.9)",
+          "oklch(74% 0.000 89.9)",
+          "oklch(85% 0.000 89.9)",
+          "oklch(95% 0.000 89.9)"
+        ],
+        "dark": "#111214"
+      },
+      "site-band": {
+        "role": "neutral",
+        "displayName": "Site Band",
+        "canonical": "#f4f4f6",
+        "tonalRamp": [
+          "oklch(15% 0.003 286.4)",
+          "oklch(26% 0.003 286.4)",
+          "oklch(38% 0.003 286.4)",
+          "oklch(50% 0.003 286.4)",
+          "oklch(62% 0.003 286.4)",
+          "oklch(74% 0.003 286.4)",
+          "oklch(85% 0.003 286.4)",
+          "oklch(95% 0.003 286.4)"
+        ],
+        "dark": "#17181b"
+      },
+      "mark-tile": {
+        "role": "brand",
+        "displayName": "Mark Tile",
+        "canonical": "#16181d",
+        "tonalRamp": [
+          "oklch(15% 0.010 268.2)",
+          "oklch(26% 0.010 268.2)",
+          "oklch(38% 0.010 268.2)",
+          "oklch(50% 0.010 268.2)",
+          "oklch(62% 0.010 268.2)",
+          "oklch(74% 0.010 268.2)",
+          "oklch(85% 0.010 268.2)",
+          "oklch(95% 0.010 268.2)"
+        ],
+        "dark": "#2c2d33"
+      },
+      "mark-tile-dark": {
+        "role": "brand",
+        "displayName": "Mark Tile (dark grounds)",
+        "canonical": "#2c2d33",
+        "tonalRamp": [
+          "oklch(15% 0.011 278.2)",
+          "oklch(26% 0.011 278.2)",
+          "oklch(38% 0.011 278.2)",
+          "oklch(50% 0.011 278.2)",
+          "oklch(62% 0.011 278.2)",
+          "oklch(74% 0.011 278.2)",
+          "oklch(85% 0.011 278.2)",
+          "oklch(95% 0.011 278.2)"
+        ]
+      },
+      "mark-safe": {
+        "role": "brand",
+        "displayName": "Mark Green",
+        "canonical": "#3dd68c",
+        "tonalRamp": [
+          "oklch(15% 0.165 157.3)",
+          "oklch(26% 0.165 157.3)",
+          "oklch(38% 0.165 157.3)",
+          "oklch(50% 0.165 157.3)",
+          "oklch(62% 0.165 157.3)",
+          "oklch(74% 0.165 157.3)",
+          "oklch(85% 0.165 157.3)",
+          "oklch(95% 0.165 157.3)"
+        ]
+      },
+      "window-close": {
+        "role": "brand",
+        "displayName": "Window Light: Close",
+        "canonical": "#ff5f57",
+        "tonalRamp": [
+          "oklch(15% 0.196 26.4)",
+          "oklch(26% 0.196 26.4)",
+          "oklch(38% 0.196 26.4)",
+          "oklch(50% 0.196 26.4)",
+          "oklch(62% 0.196 26.4)",
+          "oklch(74% 0.196 26.4)",
+          "oklch(85% 0.196 26.4)",
+          "oklch(95% 0.196 26.4)"
+        ]
+      },
+      "window-minimize": {
+        "role": "brand",
+        "displayName": "Window Light: Minimise",
+        "canonical": "#febc2e",
+        "tonalRamp": [
+          "oklch(15% 0.161 80.9)",
+          "oklch(26% 0.161 80.9)",
+          "oklch(38% 0.161 80.9)",
+          "oklch(50% 0.161 80.9)",
+          "oklch(62% 0.161 80.9)",
+          "oklch(74% 0.161 80.9)",
+          "oklch(85% 0.161 80.9)",
+          "oklch(95% 0.161 80.9)"
+        ]
+      },
+      "window-zoom": {
+        "role": "brand",
+        "displayName": "Window Light: Zoom",
+        "canonical": "#28c840",
+        "tonalRamp": [
+          "oklch(15% 0.217 144.7)",
+          "oklch(26% 0.217 144.7)",
+          "oklch(38% 0.217 144.7)",
+          "oklch(50% 0.217 144.7)",
+          "oklch(62% 0.217 144.7)",
+          "oklch(74% 0.217 144.7)",
+          "oklch(85% 0.217 144.7)",
+          "oklch(95% 0.217 144.7)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The safe-to-delete figure on Free up space; green."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Used-space figure, onboarding and scanning titles."
+      },
+      "title": {
+        "displayName": "Page title",
+        "purpose": "h1 on Apps, History, Settings and List screens."
+      },
+      "sheet-title": {
+        "displayName": "Sheet title",
+        "purpose": "Review sheet question."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "In-page h2 such as 'More you could free'."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Suggestion sizes, sheet total, History totals."
+      },
+      "bar-label": {
+        "displayName": "Bar label",
+        "purpose": "Uppercase names inside storage-bar blocks and treemap cells."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descriptions and sentences, 58-70ch."
+      },
+      "body-strong": {
+        "displayName": "Row title",
+        "purpose": "Suggestion titles; item names at 14.5px/600."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Buttons, nav items, tabs, back links."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Verdict words, counts, legend, meta."
+      },
+      "path": {
+        "displayName": "Path",
+        "purpose": "Selectable file paths under plain names."
+      },
+      "site-hero": {
+        "displayName": "Site hero",
+        "purpose": "Website homepage h1; its one green word is 'safe'."
+      },
+      "site-heading": {
+        "displayName": "Site heading",
+        "purpose": "Website section h2s."
+      },
+      "article-title": {
+        "displayName": "Article title",
+        "purpose": "h1 on guide, comparison and pricing pages."
+      },
+      "article-heading": {
+        "displayName": "Article heading",
+        "purpose": "h2s inside articles and the pitch block."
+      },
+      "price-figure": {
+        "displayName": "Price figure",
+        "purpose": "The price, with 'once' beside it at 0.32em."
+      },
+      "ledger-size": {
+        "displayName": "Ledger size",
+        "purpose": "Sizes in the website verdict ledger; 24px under 860px."
+      },
+      "site-body": {
+        "displayName": "Site body",
+        "purpose": "Website reading text, 68ch; 16px at 480px and below."
+      },
+      "article-lead": {
+        "displayName": "Article lead",
+        "purpose": "The direct answer under an article title."
+      },
+      "site-control": {
+        "displayName": "Site control",
+        "purpose": "Website buttons; small nav button 14px."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sheet",
+        "value": "0 1px 2px rgb(22 24 29 / 6%), 0 8px 24px rgb(22 24 29 / 8%)",
+        "dark": "0 1px 2px rgb(0 0 0 / 40%), 0 12px 32px rgb(0 0 0 / 45%)",
+        "purpose": "Review sheet only, paired with inset 1px rule ring over a 40% scrim."
+      },
+      {
+        "name": "shadow-up",
+        "value": "0 -1px 0 var(--rule), 0 -8px 24px rgb(22 24 29 / 6%)",
+        "dark": "0 -1px 0 var(--rule), 0 -8px 24px rgb(0 0 0 / 35%)",
+        "purpose": "Selection bar rising from the content foot."
+      },
+      {
+        "name": "segment-lift",
+        "value": "0 1px 2px rgb(0 0 0 / 12%)",
+        "purpose": "Active segment in a segmented control."
+      },
+      {
+        "name": "inset-ring",
+        "value": "inset 0 0 0 1px var(--rule-strong)",
+        "purpose": "Outline for quiet buttons, suggestion rows, chips and receipts, in place of borders."
+      },
+      {
+        "name": "window",
+        "value": "0 0 0 1px var(--rule-strong), 0 1px 2px rgb(22 24 29 / 6%), 0 18px 48px rgb(22 24 29 / 14%)",
+        "dark": "0 0 0 1px var(--rule-strong), 0 1px 2px rgb(0 0 0 / 40%), 0 18px 48px rgb(0 0 0 / 50%)",
+        "purpose": "Website app window frame only: hairline ring plus one soft shadow."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state",
+        "value": "120ms ease-out",
+        "purpose": "Background, shadow, filter changes on hover."
+      },
+      {
+        "name": "press",
+        "value": "80ms ease-out translateY(1px)",
+        "purpose": "Button active press."
+      },
+      {
+        "name": "rise-in",
+        "value": "200ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Review sheet, selection bar (180ms), live scan rows (220ms): fade up 10px from 0.985 scale."
+      },
+      {
+        "name": "fade-in",
+        "value": "140ms ease-out",
+        "purpose": "Sheet backdrop."
+      },
+      {
+        "name": "chevron",
+        "value": "160ms ease-out rotate(180deg)",
+        "purpose": "Row expand."
+      },
+      {
+        "name": "meter",
+        "value": "220ms ease-out scaleX",
+        "purpose": "Scan meter fill; removal meter at 160ms."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "none",
+        "purpose": "prefers-reduced-motion disables all animation and transitions."
+      },
+      {
+        "name": "site-state",
+        "value": "140ms ease-out",
+        "purpose": "Website button background, ring and press."
+      },
+      {
+        "name": "site-settle",
+        "value": "900ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Hero app window on load: rises 28px from 0.985 scale and 3px blur. Off under reduced motion."
+      },
+      {
+        "name": "site-chevron",
+        "value": "160ms ease-out",
+        "purpose": "FAQ chevron turn; guide-link chevron slides 4px on hover."
+      },
+      {
+        "name": "site-nav-blur",
+        "value": "saturate(1.4) blur(12px)",
+        "purpose": "Backdrop filter behind the website nav bar over a 92% ground."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "rail",
+        "value": "900px",
+        "purpose": "Viewport: sidebar collapses to a 64px icon rail."
+      },
+      {
+        "name": "compact-rows",
+        "value": "620px",
+        "purpose": "Content container: rows drop verdict column and app split."
+      },
+      {
+        "name": "site-compact",
+        "value": "860px",
+        "purpose": "Website: nav goes static with a scrollable link row (Pricing first); sections tighten to 68px; feature and guide grids go to one column; ledger rows restack."
+      },
+      {
+        "name": "site-phone",
+        "value": "700px",
+        "purpose": "Website: window lights removed, phone crops served, storage screenshot replaced by the drawn storage bar, tables stack into labelled blocks."
+      },
+      {
+        "name": "site-narrow",
+        "value": "480px",
+        "purpose": "Website: body text 16px, hero buttons full width."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one obvious action per screen, e.g. 'Free up 7.6 GB'.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Free up 7.6 GB</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 13px;border:0;border-radius:8px;font:600 13px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;white-space:nowrap;transition:background 120ms ease-out,transform 80ms ease-out}.ds-btn:active{transform:translateY(1px)}.ds-btn:focus-visible{outline:2px solid var(--focus,#3e63dd);outline-offset:2px}.ds-btn-primary{background:var(--primary,#16181d);color:var(--primary-ink,#fff)}.ds-btn-primary:hover{background:color-mix(in srgb,var(--primary,#16181d) 86%,var(--ground,#f4f4f6))}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Secondary actions: 'See what's included', 'Scan again', 'Allow access'.",
+      "html": "<button class=\"ds-btn-quiet\">See what's included</button>",
+      "css": ".ds-btn-quiet{display:inline-flex;align-items:center;height:30px;padding:0 13px;border:0;border-radius:8px;font:600 13px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink,#16181d);background:var(--sheet,#fff);box-shadow:inset 0 0 0 1px var(--rule-strong,#cfcfd6);transition:background 120ms ease-out}.ds-btn-quiet:hover{background:var(--hover,#f2f2f5)}.ds-btn-quiet:active{transform:translateY(1px)}.ds-btn-quiet:focus-visible{outline:2px solid var(--focus,#3e63dd);outline-offset:2px}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Final remove action in the review sheet only.",
+      "html": "<button class=\"ds-btn-danger\">Remove 29 items</button>",
+      "css": ".ds-btn-danger{display:inline-flex;align-items:center;height:30px;padding:0 13px;border:0;border-radius:8px;font:600 13px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#fff;background:var(--danger,#ce2c31);transition:background 120ms ease-out}.ds-btn-danger:hover{background:color-mix(in srgb,var(--danger,#ce2c31) 88%,black)}.ds-btn-danger:focus-visible{outline:2px solid var(--focus,#3e63dd);outline-offset:2px}"
+    },
+    {
+      "name": "Sidebar Nav",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Source-list navigation with tabular counts.",
+      "html": "<nav class=\"ds-nav\"><button class=\"ds-nav-item ds-active\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M12 3v18M3 12h18\"/></svg><span class=\"ds-nav-label\">Free up space</span><span class=\"ds-nav-size\">7.6 GB</span></button><button class=\"ds-nav-item\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 3v9h9\"/></svg><span class=\"ds-nav-label\">What's using space</span></button></nav>",
+      "css": ".ds-nav{width:236px;padding:10px;background:var(--sidebar,#ececf0)}.ds-nav-item{display:flex;align-items:center;gap:9px;width:100%;height:30px;padding:0 9px;border:0;border-radius:7px;background:none;font:500 13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink,#16181d);text-align:left}.ds-nav-item svg{color:var(--ink-2,#555761)}.ds-nav-item:hover{background:color-mix(in srgb,var(--ink,#16181d) 6%,transparent)}.ds-nav-item.ds-active{background:color-mix(in srgb,var(--ink,#16181d) 11%,transparent);font-weight:600}.ds-nav-item:focus-visible{outline:2px solid var(--focus,#3e63dd);outline-offset:2px}.ds-nav-label{flex:1}.ds-nav-size{font-size:12px;color:var(--ink-3,#6f717b);font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "filter-chip",
+      "description": "Pill filters with counts above lists.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip ds-active\">All <span>30</span></button><button class=\"ds-chip\">Safe to delete <span>22</span></button></div>",
+      "css": ".ds-chips{display:flex;gap:6px}.ds-chip{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 12px;border:0;border-radius:999px;background:none;font:600 12.5px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink,#16181d);box-shadow:inset 0 0 0 1px var(--rule-strong,#cfcfd6)}.ds-chip span{opacity:.7;font-variant-numeric:tabular-nums}.ds-chip:hover{background:var(--hover,#f2f2f5)}.ds-chip.ds-active{background:var(--primary,#16181d);color:var(--primary-ink,#fff);box-shadow:none}.ds-chip:focus-visible{outline:2px solid var(--focus,#3e63dd);outline-offset:2px}"
+    },
+    {
+      "name": "Verdict",
+      "kind": "custom",
+      "refersTo": "verdict",
+      "description": "A dot plus its word; never colour alone.",
+      "html": "<div class=\"ds-verdicts\"><span class=\"ds-verdict ds-safe\"><i></i>Safe to delete</span><span class=\"ds-verdict ds-review\"><i></i>Check first</span><span class=\"ds-verdict ds-keep\"><i></i>Keep</span></div>",
+      "css": ".ds-verdicts{display:flex;gap:18px}.ds-verdict{display:inline-flex;align-items:center;gap:6px;font:600 12px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink-2,#555761)}.ds-verdict i{width:9px;height:9px;border-radius:50%}.ds-safe{color:var(--safe,#218358)}.ds-safe i{background:var(--safe,#218358)}.ds-review i{background:var(--review,#d97706)}.ds-keep i{box-shadow:inset 0 0 0 1.5px var(--keep,#8b8d98)}"
+    },
+    {
+      "name": "Suggestion Row",
+      "kind": "card",
+      "refersTo": "suggestion-row",
+      "description": "Full-width home suggestion: one size, one verb.",
+      "html": "<button class=\"ds-suggestion\"><span class=\"ds-s-text\"><b>Rebuildable files in code projects</b><span>node_modules, build output and Python environments.</span></span><span class=\"ds-s-size\">75.5 GB</span><span class=\"ds-s-action\">Review ›</span></button>",
+      "css": ".ds-suggestion{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:16px;width:100%;padding:14px 16px;border:0;border-radius:12px;text-align:left;background:var(--sheet,#fff);color:var(--ink,#16181d);box-shadow:inset 0 0 0 1px var(--rule-strong,#cfcfd6);font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;transition:background 120ms ease-out}.ds-suggestion:hover{background:var(--hover,#f2f2f5)}.ds-suggestion:focus-visible{outline:2px solid var(--focus,#3e63dd);outline-offset:2px}.ds-s-text{display:flex;flex-direction:column;gap:2px}.ds-s-text b{font-size:15px;font-weight:650}.ds-s-text span{font-size:13px;color:var(--ink-2,#555761)}.ds-s-size{font:800 24px 'Sofia Sans Extra Condensed','Arial Narrow',sans-serif;font-variant-numeric:tabular-nums}.ds-s-action{font-size:13px;font-weight:600;color:var(--ink-2,#555761)}"
+    },
+    {
+      "name": "Notice",
+      "kind": "card",
+      "refersTo": "notice",
+      "description": "Amber-tinted note, e.g. 'X not checked yet' with Allow access.",
+      "html": "<div class=\"ds-notice\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/></svg><p><b>95.4 GB not checked yet.</b> Some of this is in folders macOS keeps private.</p><button>Allow access</button></div>",
+      "css": ".ds-notice{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--review,#d97706) 10%,var(--sheet,#fff));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--review,#d97706) 30%,transparent);font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}.ds-notice svg{color:var(--review,#d97706)}.ds-notice p{flex:1;margin:0;font-size:13px;color:var(--ink-2,#555761)}.ds-notice b{color:var(--ink,#16181d)}.ds-notice button{height:30px;padding:0 13px;border:0;border-radius:8px;font:600 13px inherit;background:var(--sheet,#fff);box-shadow:inset 0 0 0 1px var(--rule-strong,#cfcfd6)}.ds-notice button:hover{background:var(--hover,#f2f2f5)}"
+    },
+    {
+      "name": "Storage Bar",
+      "kind": "custom",
+      "refersTo": "storage-bar",
+      "description": "Signature: flat category blocks, labelled when wide, legend beneath.",
+      "html": "<div class=\"ds-bar\"><button class=\"ds-block\" style=\"flex:94;background:#978365;color:#fff\"><b>Documents</b><span>93.8 GB</span></button><button class=\"ds-block ds-thin\" style=\"flex:21;background:#107D98\"></button><button class=\"ds-block ds-thin\" style=\"flex:13;background:#3E63DD\"></button><div class=\"ds-block ds-free\" style=\"flex:170\"><b>Free</b><span>170 GB</span></div></div><ul class=\"ds-legend\"><li><i style=\"background:#107D98\"></i>Developer 20.6 GB</li><li><i style=\"background:#3E63DD\"></i>Applications 12.6 GB</li></ul>",
+      "css": ".ds-bar{display:flex;gap:2px;height:68px}.ds-block{display:flex;flex-direction:column;justify-content:flex-end;min-width:3px;padding:8px 10px;border:0;border-radius:4px;overflow:hidden;text-align:left;transition:filter 120ms ease-out,transform 120ms ease-out}.ds-block.ds-thin{padding:0}button.ds-block:hover{filter:brightness(1.08) saturate(1.05);transform:translateY(-2px)}.ds-block b{font:800 18px/1 'Sofia Sans Extra Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.02em}.ds-block span{margin-top:3px;font:600 12px -apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums;opacity:.9}.ds-free{outline:1.5px dashed var(--rule-strong,#cfcfd6);outline-offset:-1.5px;color:var(--ink-2,#555761)}.ds-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;padding:0;list-style:none;font:12px -apple-system,system-ui,sans-serif;color:var(--ink-2,#555761)}.ds-legend li{display:flex;align-items:center;gap:6px}.ds-legend i{width:10px;height:10px;border-radius:3px}"
+    },
+    {
+      "name": "Website Buttons",
+      "kind": "button",
+      "refersTo": "site-button-primary",
+      "description": "Website primary and quiet buttons; the hero primary carries the price.",
+      "html": "<div class=\"ds-site-actions\"><a class=\"ds-site-btn ds-site-btn-primary\" href=\"#\">Download for Mac<span>$9.99</span></a><a class=\"ds-site-btn ds-site-btn-quiet\" href=\"#\">See how it works</a></div>",
+      "css": ".ds-site-actions{display:flex;flex-wrap:wrap;gap:12px}.ds-site-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:10px;font:600 16px -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;text-decoration:none;white-space:nowrap;transition:background 140ms ease-out,transform 140ms ease-out}.ds-site-btn:active{transform:translateY(1px)}.ds-site-btn:focus-visible{outline:2px solid var(--focus,#3e63dd);outline-offset:3px}.ds-site-btn-primary{background:var(--primary,#16181d);color:var(--primary-ink,#fff)}.ds-site-btn-primary:hover{background:color-mix(in srgb,var(--primary,#16181d) 86%,var(--ground,#fff))}.ds-site-btn-primary span{font-weight:500;opacity:.72}.ds-site-btn-quiet{color:var(--ink,#16181d);box-shadow:inset 0 0 0 1px var(--rule-strong,#cfcfd6)}.ds-site-btn-quiet:hover{background:var(--hover,#f2f2f5)}"
+    },
+    {
+      "name": "Website Nav",
+      "kind": "nav",
+      "refersTo": "site-nav",
+      "description": "Mark and wordmark, quiet links, small Download button. Sticky on desktop; static with a scrollable link row on phones.",
+      "html": "<div class=\"ds-site-nav\"><a class=\"ds-site-brand\" href=\"#\"><svg viewBox=\"0 0 64 64\" width=\"28\" height=\"28\"><rect width=\"64\" height=\"64\" rx=\"15\" fill=\"#16181d\"/><rect x=\"8\" y=\"21\" width=\"20\" height=\"22\" rx=\"4\" fill=\"#fff\"/><rect x=\"32\" y=\"21\" width=\"10\" height=\"22\" rx=\"4\" fill=\"#8b8d98\"/><rect x=\"46\" y=\"21\" width=\"10\" height=\"22\" rx=\"4\" fill=\"#3dd68c\"/></svg>StorageJanitor</a><nav><a href=\"#\">System Data</a><a href=\"#\">vs DaisyDisk</a><a href=\"#\" aria-current=\"page\">Pricing</a></nav><a class=\"ds-site-nav-btn\" href=\"#\">Download</a></div>",
+      "css": ".ds-site-nav{display:flex;align-items:center;gap:28px;height:60px;padding:0 20px;background:color-mix(in srgb,var(--ground,#fff) 92%,transparent);border-bottom:1px solid var(--rule,#e6e6eb);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}.ds-site-brand{display:flex;align-items:center;gap:10px;margin-right:auto;font:800 25px/1 'Sofia Sans Extra Condensed','Arial Narrow',sans-serif;color:var(--ink,#16181d);text-decoration:none}.ds-site-nav nav{display:flex;gap:24px;font-size:15px;font-weight:500}.ds-site-nav nav a{color:var(--ink-2,#555761);text-decoration:none}.ds-site-nav nav a:hover,.ds-site-nav nav a[aria-current=page]{color:var(--ink,#16181d)}.ds-site-nav-btn{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;background:var(--primary,#16181d);color:var(--primary-ink,#fff)}.ds-site-nav a:focus-visible{outline:2px solid var(--focus,#3e63dd);outline-offset:3px}"
+    },
+    {
+      "name": "App Window",
+      "kind": "custom",
+      "refersTo": "app-window",
+      "description": "Signature: a real app capture inside a drawn Mac window edge, captioned as demo data. The placeholder stands in for the capture.",
+      "html": "<figure class=\"ds-shot\"><div class=\"ds-window\"><div class=\"ds-window-capture\"></div></div><figcaption>From a demo scan, not a real Mac.</figcaption></figure>",
+      "css": ".ds-shot{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}.ds-window{position:relative;container-type:inline-size;border-radius:14px;overflow:hidden;background:var(--sheet,#fff);box-shadow:0 0 0 1px var(--rule-strong,#cfcfd6),0 1px 2px rgb(22 24 29 / 6%),0 18px 48px rgb(22 24 29 / 14%)}.ds-window::before{content:'';position:absolute;top:1.9cqw;left:1.7cqw;width:1.15cqw;height:1.15cqw;border-radius:50%;background:#ff5f57;box-shadow:1.85cqw 0 0 #febc2e,3.7cqw 0 0 #28c840}.ds-window-capture{aspect-ratio:2240/1440;background:var(--sheet,#fff)}.ds-shot figcaption{margin-top:12px;font-size:13.5px;color:var(--ink-3,#6f717b)}"
+    },
+    {
+      "name": "Verdict Ledger",
+      "kind": "custom",
+      "refersTo": "ledger-row",
+      "description": "Website list that reads like the app: name and reason, dot-plus-word verdict, condensed size.",
+      "html": "<ul class=\"ds-ledger\"><li><span class=\"ds-ledger-name\">Chrome cache<span>Chrome downloads it again as you browse.</span></span><span class=\"ds-ledger-verdict ds-ledger-safe\">Safe to delete</span><span class=\"ds-ledger-size\">4.6 GB</span></li><li><span class=\"ds-ledger-name\">iPhone backup<span>Goes to the Trash, so you can get it back.</span></span><span class=\"ds-ledger-verdict ds-ledger-review\">Check first</span><span class=\"ds-ledger-size\">18.9 GB</span></li><li><span class=\"ds-ledger-name\">Photos library<span>StorageJanitor never removes it.</span></span><span class=\"ds-ledger-verdict ds-ledger-keep\">Keep</span><span class=\"ds-ledger-size\">48.2 GB</span></li></ul>",
+      "css": ".ds-ledger{margin:0;padding:0;list-style:none;border-top:1px solid var(--rule-strong,#cfcfd6);font:17px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;color:var(--ink,#16181d)}.ds-ledger li{display:grid;grid-template-columns:minmax(0,1fr) 130px 92px;gap:20px;align-items:center;padding:16px 0;border-bottom:1px solid var(--rule,#e6e6eb)}.ds-ledger-name{font-weight:600}.ds-ledger-name span{display:block;font-size:15px;font-weight:400;color:var(--ink-2,#555761)}.ds-ledger-verdict{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;white-space:nowrap}.ds-ledger-verdict::before{content:'';width:9px;height:9px;border-radius:50%;background:currentColor}.ds-ledger-safe{color:var(--safe,#218358)}.ds-ledger-review{color:var(--review-ink,#92400e)}.ds-ledger-review::before{background:var(--review,#d97706)}.ds-ledger-keep{color:var(--ink-2,#555761)}.ds-ledger-keep::before{background:transparent;box-shadow:inset 0 0 0 2px var(--keep,#8b8d98)}.ds-ledger-size{font:800 26px 'Sofia Sans Extra Condensed','Arial Narrow',sans-serif;text-align:right;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "FAQ Row",
+      "kind": "custom",
+      "refersTo": "faq-row",
+      "description": "Native disclosure row with a drawn chevron; also the shape of guide links.",
+      "html": "<div class=\"ds-faq\"><details><summary>Will it delete my files?</summary><p>Only what you choose. Everything that does not rebuild itself goes to the Trash.</p></details><details><summary>How much does it cost?</summary><p>$9.99, paid once.</p></details></div>",
+      "css": ".ds-faq{max-width:820px;border-top:1px solid var(--rule-strong,#cfcfd6);font:17px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;color:var(--ink,#16181d)}.ds-faq details{border-bottom:1px solid var(--rule,#e6e6eb)}.ds-faq summary{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 0;font-size:18px;font-weight:600;cursor:pointer;list-style:none}.ds-faq summary::-webkit-details-marker{display:none}.ds-faq summary::after{content:'';flex:none;width:10px;height:10px;border-right:2px solid var(--ink-3,#6f717b);border-bottom:2px solid var(--ink-3,#6f717b);transform:rotate(45deg) translate(-3px,-3px);transition:transform 160ms ease-out}.ds-faq details[open] summary::after{transform:rotate(-135deg) translate(-3px,-3px)}.ds-faq summary:focus-visible{outline:2px solid var(--focus,#3e63dd);outline-offset:3px}.ds-faq p{margin:0;padding:0 0 20px;max-width:68ch;color:var(--ink-2,#555761)}"
+    },
+    {
+      "name": "Callout",
+      "kind": "card",
+      "refersTo": "callout",
+      "description": "Amber-tinted caution for articles, and its neutral note variant.",
+      "html": "<div class=\"ds-callouts\"><div class=\"ds-callout\"><p>Do not delete folders inside ~/Library by hand unless you know which app owns them.</p></div><div class=\"ds-callout ds-callout-note\"><p>Sizes are bytes on disk, in decimal GB, the way Finder measures.</p></div></div>",
+      "css": ".ds-callouts{display:grid;gap:16px;font:17px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}.ds-callout{padding:18px 20px;border-radius:12px;background:color-mix(in srgb,var(--review,#d97706) 9%,var(--sheet,#fff));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--review,#d97706) 32%,transparent)}.ds-callout p{margin:0;color:var(--ink,#16181d)}.ds-callout-note{background:var(--band,#f4f4f6);box-shadow:inset 0 0 0 1px var(--rule,#e6e6eb)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Quiet Mac Sheet",
+    "overview": "StorageJanitor looks like a well-made native macOS window: a graphite or near-white ground, a slightly darker sidebar, one white (or charcoal) sheet for content, and hairline rules doing the structural work. The voice is plain and the layout is sparse. Each screen does one job and has one obvious action. The only loud element is a figure. Big numbers are set in a heavy extra-condensed face, and on the home screen that figure is green because it is the amount that is safe to delete.\n\nColour carries meaning, not decoration. Green means safe, amber means check first, red means danger, and nothing else uses those hues. Storage categories get flat, saturated label colours so the storage bar reads at a glance. The categories macOS folds into \"System Data\" share one slate family, so they read as a group. Verdicts always pair a dot with a word.\n\nThe system rejects the category's dashboard of equal-weight tiles, glowing accents and scare totals. Depth is tonal and ruled rather than shadowed. Only floating layers cast shadows: the review sheet and the selection bar.\n\nThe marketing website is the same sheet turned outward. It uses the app's tokens, a white ground with a cool-grey band for alternating sections, and the same condensed face at a larger marketing scale. The product is the pitch: real app screens sit inside a drawn Mac window, the verdict list reads like the app's own rows, and the price sits beside the download button. Pages are ruled, not carded.",
+    "keyCharacteristics": [
+      "macOS system font for all UI; Sofia Sans Extra Condensed only for figures, headings and bar labels.",
+      "Tabular numbers on every size and count.",
+      "Hairline-ruled, full-width lists instead of cards.",
+      "Semantic colours used for one meaning each: safe, check first, danger.",
+      "Flat category colour blocks, chips and legend squares shared by the bar, the category rows and the sidebar.",
+      "Full light and dark themes that follow the system appearance.",
+      "On the website: white and cool-grey bands, real app captures in a drawn window frame, ruled lists and tables, no eyebrow labels, icon-card grids or testimonials."
+    ],
+    "rules": [
+      {
+        "name": "The Three Meanings Rule",
+        "body": "Green, amber and red each have exactly one meaning: safe, check first and danger. Category colours never use these hues. Developer, trash and documents were moved to teal, clay and khaki to keep that true.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Green Figure Rule",
+        "body": "A screen shows at most one large green figure, and it is always the amount that is safe to free.",
+        "section": "colors"
+      },
+      {
+        "name": "The Condensed Only For Figures Rule",
+        "body": "The condensed face is for figures, h1/h2 headings and bar labels. Sentences, controls and lists use the system font. On the website it also sets the wordmark, comparison-table column heads and ledger sizes.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Numbers Rule",
+        "body": "Every size, count and progress figure uses `font-variant-numeric: tabular-nums`, so columns of sizes align.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Job Per Screen Rule",
+        "body": "Each screen leads with one figure or title and offers one primary action. Secondary actions are quiet buttons. Nothing is laid out as a grid of equal-weight tiles.",
+        "section": "layout"
+      },
+      {
+        "name": "The Inset Ring Rule",
+        "body": "Outlines are drawn as `inset 0 0 0 1px` rings in rule-strong, not with CSS borders. Drop shadows are reserved for the sheet and the selection bar, and on the website for the app window frame.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Dot Plus Word Rule",
+        "body": "A verdict is a 9px dot followed by its word (\"Safe to delete\", \"Check first\" or \"Keep\"). It is never shown by colour alone. For Safe, both the dot and the word are green. Check first has an amber dot and an ink-2 word. Keep is a hollow grey ring.",
+        "section": "components"
+      },
+      {
+        "name": "The Real Caution Rule",
+        "body": "On the website, green appears only where something is safe (the hero's word \"safe\" and the \"Safe to delete\" verdict), and amber only on a real caution (the \"Check first\" verdict and the caution callout). Feature and included-list dots are ink-3, never green.",
+        "section": "colors"
+      },
+      {
+        "name": "The Real Capture Rule",
+        "body": "Every screenshot on the website is a real capture of the app holding synthetic demo data, shown inside the drawn window frame and captioned as a demo (\"From a demo scan, not a real Mac.\"). Example sizes in the ledger carry the same note.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do keep green for safe, amber for check first and red for danger, and choose category colours outside those hues.",
+      "Do show every verdict as a dot plus its word.",
+      "Do set figures and h1/h2 in Sofia Sans Extra Condensed 800, and everything else in the system font.",
+      "Do use tabular numbers for every size and count.",
+      "Do separate list rows with 1px rule hairlines and draw outlines as inset rings.",
+      "Do name items in plain words first, with the path beneath in mono.",
+      "Do define every colour for both light and dark themes through the `:root` custom properties.",
+      "Do honour `prefers-reduced-motion`: all animation and transitions switch off.",
+      "Do alternate website sections between the white ground and the cool-grey band, separated by 1px rules.",
+      "Do show the app on the website as a real capture with synthetic demo data, inside the drawn window frame, with a caption saying it is a demo.",
+      "Do keep website list and feature dots neutral (ink-3) so green stays free to mean safe.",
+      "Do restack website comparison tables into labelled blocks under 700px instead of scrolling them sideways."
+    ],
+    "donts": [
+      "Don't build dashboards of equal-weight tiles or cards; one figure leads each screen.",
+      "Don't use glows, gradients or neon accents. The locked-space hatch is the only pattern fill.",
+      "Don't put more than one large green figure on a screen, or use green for anything other than safe.",
+      "Don't use uppercase outside storage-bar or treemap labels and the wordmark, and don't add eyebrow or kicker labels above headings.",
+      "Don't add drop shadows to rows, suggestions or notices; shadows are only for the sheet, the selection bar and the website's app window frame.",
+      "Don't use amber on the website for anything but a real caution; a neutral aside uses the note variant.",
+      "Don't add icon-card grids, testimonials or mock screenshots to the website."
+    ]
+  }
+}

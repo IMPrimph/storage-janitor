@@ -2,30 +2,26 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>StorageJanitor</title>
 
-    <!-- Paint the window dark instantly, before CSS/JS/fonts load (kills white flash). -->
+    <!-- Paint the window in the system's appearance before CSS/JS load (no flash). -->
     <style>
       html,
       body,
       #root {
         margin: 0;
         height: 100%;
-        background: #0e0f12;
+        background: #f4f4f6;
+      }
+      @media (prefers-color-scheme: dark) {
+        html,
+        body,
+        #root {
+          background: #111214;
+        }
       }
     </style>
-
-    <!-- Fonts loaded non-render-blocking with swap fallback. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=JetBrains+Mono:wght@400;500;600&display=swap"
-      media="print"
-      onload="this.media='all'"
-    />
   </head>
 
   <body>

@@ -10,34 +10,11 @@ Design doc: [`docs/plans/2026-06-02-storage-janitor-design.md`](docs/plans/2026-
 
 ## Status
 
-- **Core engine (Rust): ✅ complete, 18 passing tests.**
-- **Tauri command layer + minimal React Cleanup/History UI: ✅ wired, compiles.**
-- Built and verified with the **Command Line Tools only — no Xcode required.**
-
-| Layer | Component | Tests |
-|---|---|---|
-| `core` | `classifier` — path → tier, default-deny, longest-match-wins | 6 |
-| `core` | `rules` — embedded `default-rules.json` safety database | 1 |
-| `core` | `clean` — 4 guards (tier · containment · symlink-escape · root-owned) + dry-run plan | 6 |
-| `core` | `audit` — append-only JSONL, crash-safe | 2 |
-| `core` | `scanner` — `walkdir`, no symlink follow | 2 |
-| `core` | `aggregator` — per-app cache-vs-data rollup | 1 |
-| app | `src-tauri/src/commands.rs` — `get_groups`/`plan_app`/`clean_app`/`get_history` | — |
-| ui | `src/App.tsx` — Cleanup table + confirm-preview + History | — |
-
-## Layout
-
-```
-Cargo.toml                 workspace (src-tauri + crates/core)
-crates/core/               pure Rust engine, NO tauri dep → fast `cargo test`
-  src/{classifier,rules,clean,audit,scanner,aggregator,tier}.rs
-  src/default-rules.json   the safety database (embedded via include_str!)
-src-tauri/                 the Tauri app (Rust)
-  src/commands.rs          thin #[tauri::command] adapters over core
-  src/lib.rs               builder + handler registration
-src/                       React + TS frontend (App.tsx)
-docs/plans/                design doc
-```
+Being rebuilt from a developer-cache cleaner into a whole-disk storage explainer
+for any Mac user: one scan, plain-English explanations for everything big, and
+safe removal (delete what rebuilds itself, Trash the rest). See
+[`docs/plans/2026-09-29-full-disk-explainer.md`](docs/plans/2026-09-29-full-disk-explainer.md)
+and `CLAUDE.md` §3–4 for the architecture and safety model.
 
 ## Develop
 
@@ -62,11 +39,10 @@ compiling the ~300-crate webview stack.
 
 ## Safety model
 
-Every deletion flows through `core::clean::Cleaner`, which refuses anything not on
-the curated `safe` allowlist, anything resolving outside the allowed roots
-(including via symlink), and anything root-owned — and `plan()` previews exact
-paths + sizes before `clean()` deletes. "Delete cache, never data" is four
-independent guards, not a hope. Each deletion is appended to
+Every removal flows through `core::clean::Cleaner`: nothing is removed unless the
+last scan's knowledge base allows it, anything the user might want goes to the
+Trash (never deleted), and five independent guards refuse protected, out-of-bounds,
+symlink-escaping, system-owned, or in-use items. Each removal is appended to
 `~/Library/Application Support/StorageJanitor/history.jsonl`.
 
 ## Distribution & auto-updates
@@ -115,11 +91,3 @@ Open**, or run `xattr -dr com.apple.quarantine /Applications/StorageJanitor.app`
 Before sharing widely, add notarization (Apple Developer account, $99/yr →
 Developer ID cert + App Store Connect API key as CI secrets); the build pipeline
 then signs + notarizes automatically.
-
-## Next
-
-- **Full Disk Access:** the app needs it (System Settings → Privacy) to see all
-  caches; without it the scan degrades.
-- Remaining tabs from the design: **Overview** (disk donut) and **Explore**
-  (treemap); broaden `default-rules.json`.
-- **Before public release:** add Apple notarization to the release workflow.

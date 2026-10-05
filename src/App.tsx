@@ -1,712 +1,530 @@
-import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { homeDir } from "@tauri-apps/api/path";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
+import { AppWindow, History, Lock, PieChart, RotateCw, Settings, ShieldCheck, Sparkles, X } from "lucide-react";
+import { api, type AppRow, type BoxDetail, type Fix, type Growth, type Home, type Licence, type Overview, type RemovalReport } from "./api";
+import { FixSheet } from "./components/Fixes";
+import { ReviewSheet, SelectionBar } from "./components/Selection";
+import { UnlockSheet } from "./components/Unlock";
+import { formatBytes, formatRelative } from "./format";
+import { diskSegments, systemDataSize } from "./segments";
+import { appSelection, AppsScreen } from "./screens/AppsScreen";
+import { HistoryScreen } from "./screens/HistoryScreen";
+import { HomeScreen } from "./screens/HomeScreen";
+import { ListScreen } from "./screens/ListScreen";
+import { Onboarding } from "./screens/Onboarding";
+import { Scanning } from "./screens/Scanning";
+import { SettingsScreen } from "./screens/SettingsScreen";
+import { SpaceScreen, type SpaceTab } from "./screens/SpaceScreen";
 import "./App.css";
 
-interface AppGroup {
-  id: string;
-  displayName: string;
-  cacheBytes: number;
-  dataBytes: number;
-  regenerates: boolean;
-}
+type Phase = "onboarding" | "access" | "scanning" | "ready" | "failed";
+type Section = "home" | "space" | "apps" | "history" | "settings";
+/** What a list screen shows. Suggestion items are read from the latest data on every render, and a
+ *  category is read again whenever `dataVersion` changes, so a removal never leaves stale rows behind. */
+type ListRoute = { kind: "safe" } | { kind: "recommendation"; id: string } | { kind: "category"; id: string };
 
-interface CleanPlanItem {
-  path: string;
-  estimatedBytes: number;
-}
+const WELCOMED_KEY = "storage-janitor.welcomed";
+const ALWAYS_TRASH_KEY = "storage-janitor.always-trash";
 
-interface AuditEntry {
-  timestamp: string;
-  path: string;
-  bytesFreed: number;
-  status: string;
-}
-
-interface DiskUsage {
-  totalBytes: number;
-  usedBytes: number;
-  freeBytes: number;
-}
-
-interface ChildEntry {
-  name: string;
-  path: string;
-  size: number;
-  isDir: boolean;
-}
-
-interface TreeListing {
-  path: string;
-  children: ChildEntry[];
-}
-
-interface PendingClean {
-  title: string;
-  note: string;
-  items: { label: string; bytes: number }[];
-  total: number;
-  affectedIds: string[];
-  run: () => Promise<void>;
-}
-
-type Tab = "overview" | "cleanup" | "explore" | "history";
-
-// ── helpers ──────────────────────────────────────────────────────────
-function formatBytes(bytes: number): string {
-  if (bytes <= 0) return "0 B";
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  const exponent = Math.min(
-    Math.floor(Math.log(bytes) / Math.log(1024)),
-    units.length - 1,
-  );
-  const value = bytes / Math.pow(1024, exponent);
-  const decimals = value >= 10 || exponent === 0 ? 0 : 1;
-  return `${value.toFixed(decimals)} ${units[exponent]}`;
-}
-
-function formatTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-interface TreeRect {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-interface Placed {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  item: ChildEntry;
-}
-
-// Squarified treemap (Bruls et al.) — tiles `bounds` with rects whose areas are
-// proportional to each item's size, preferring near-square aspect ratios.
-function squarify(items: ChildEntry[], bounds: TreeRect): Placed[] {
-  const placed: Placed[] = [];
-  const positive = items.filter((entry) => entry.size > 0);
-  const total = positive.reduce((sum, entry) => sum + entry.size, 0);
-  if (total <= 0) return placed;
-
-  let { x, y, w, h } = bounds;
-  const scale = (w * h) / total;
-  const queue = positive
-    .map((entry) => ({ area: entry.size * scale, item: entry }))
-    .sort((left, right) => right.area - left.area);
-
-  const worst = (rowItems: { area: number }[], side: number): number => {
-    if (!rowItems.length) return Infinity;
-    const areas = rowItems.map((entry) => entry.area);
-    const sum = areas.reduce((acc, area) => acc + area, 0);
-    const max = Math.max(...areas);
-    const min = Math.min(...areas);
-    return Math.max((side * side * max) / (sum * sum), (sum * sum) / (side * side * min));
-  };
-
-  const layoutRow = (rowItems: { area: number; item: ChildEntry }[]) => {
-    const sum = rowItems.reduce((acc, entry) => acc + entry.area, 0);
-    if (w >= h) {
-      const colWidth = sum / h;
-      let cursor = y;
-      for (const entry of rowItems) {
-        const tileHeight = entry.area / colWidth;
-        placed.push({ x, y: cursor, w: colWidth, h: tileHeight, item: entry.item });
-        cursor += tileHeight;
-      }
-      x += colWidth;
-      w -= colWidth;
-    } else {
-      const rowHeight = sum / w;
-      let cursor = x;
-      for (const entry of rowItems) {
-        const tileWidth = entry.area / rowHeight;
-        placed.push({ x: cursor, y, w: tileWidth, h: rowHeight, item: entry.item });
-        cursor += tileWidth;
-      }
-      y += rowHeight;
-      h -= rowHeight;
-    }
-  };
-
-  let row: { area: number; item: ChildEntry }[] = [];
-  for (const cell of queue) {
-    const side = Math.min(w, h);
-    if (!row.length || worst([...row, cell], side) <= worst(row, side)) {
-      row.push(cell);
-    } else {
-      layoutRow(row);
-      row = [cell];
-    }
+function readFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === "yes";
+  } catch {
+    return false;
   }
-  if (row.length) layoutRow(row);
-  return placed;
 }
 
-// Collapse the long tail of small dirs into one "Other (N)" tile so a few huge
-// folders don't fray the map into unreadable slivers.
-function groupLongTail(children: ChildEntry[]): ChildEntry[] {
-  const total = children.reduce((sum, child) => sum + child.size, 0);
-  if (total <= 0) return children;
-  const threshold = total * 0.015; // tiles below 1.5% of the parent
-  const big = children.filter((child) => child.size >= threshold);
-  const small = children.filter((child) => child.size < threshold);
-  if (small.length <= 1) return children; // not worth a bucket
-  const otherSize = small.reduce((sum, child) => sum + child.size, 0);
-  return [
-    ...big,
-    {
-      name: `Other (${small.length} items)`,
-      path: "", // empty path → not drillable
-      size: otherSize,
-      isDir: false,
-    },
-  ];
+function writeFlag(key: string, value: boolean) {
+  try {
+    localStorage.setItem(key, value ? "yes" : "no");
+  } catch {
+    // storage unavailable: the choice lasts until the app closes
+  }
 }
 
-// Virtual layout space (16:9) the treemap container mirrors via aspect-ratio.
-const TREE_W = 1600;
-const TREE_H = 900;
+const readWelcomed = () => readFlag(WELCOMED_KEY);
+const rememberWelcomed = () => writeFlag(WELCOMED_KEY, true);
+
+/** Dev-only: `?screen=space` etc. opens a screen directly (for the headless screenshot harness). */
+const devScreen = import.meta.env.DEV ? new URLSearchParams(window.location.search).get("screen") : null;
+const DEV_SPACE_TABS: Record<string, SpaceTab> = { grew: "grew", categories: "categories", folders: "folders" };
 
 function App() {
-  const [tab, setTab] = useState<Tab>("overview");
-  const [groups, setGroups] = useState<AppGroup[]>([]);
-  const [history, setHistory] = useState<AuditEntry[]>([]);
-  const [disk, setDisk] = useState<DiskUsage | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const [pending, setPending] = useState<PendingClean | null>(null);
+  const [phase, setPhase] = useState<Phase>(
+    devScreen === "welcome" ? "onboarding" : devScreen === "access" ? "access" : readWelcomed() || devScreen ? "scanning" : "onboarding",
+  );
+  const [home, setHome] = useState<Home | null>(null);
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [apps, setApps] = useState<AppRow[] | null>(null);
+  const [licence, setLicence] = useState<Licence | null>(null);
+  const [unlocking, setUnlocking] = useState(false);
+  const [fixes, setFixes] = useState<Fix[]>([]);
+  const [openFix, setOpenFix] = useState<Fix | null>(null);
+  const [growth, setGrowth] = useState<Growth | null>(null);
+  const [exclusions, setExclusions] = useState<string[]>([]);
+  const [expectedBytes, setExpectedBytes] = useState(0);
+  const [scannedAt, setScannedAt] = useState<Date | null>(null);
+  const [section, setSection] = useState<Section>(
+    devScreen && devScreen in DEV_SPACE_TABS
+      ? "space"
+      : devScreen === "space" || devScreen === "apps" || devScreen === "history" || devScreen === "settings"
+        ? devScreen
+        : "home",
+  );
+  const [spaceTab, setSpaceTab] = useState<SpaceTab>((devScreen && DEV_SPACE_TABS[devScreen]) || "biggest");
+  // "See what's in it" on Home opens By category at the System Data heading.
+  const [atSystemData, setAtSystemData] = useState(false);
+  const [folder, setFolder] = useState<string | null>(null);
+  const [alwaysTrash, setAlwaysTrash] = useState(() => readFlag(ALWAYS_TRASH_KEY));
+  /** What went wrong keeping the screen up to date, as a short sentence; shown above the content. */
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [list, setList] = useState<ListRoute | null>(null);
+  const [selection, setSelection] = useState<Map<string, BoxDetail>>(new Map());
+  const [reviewPaths, setReviewPaths] = useState<string[] | null>(null);
+  /** Goes up whenever something was removed, so lists that load their own data read it again. */
+  const [dataVersion, setDataVersion] = useState(0);
+  const [homePath, setHomePath] = useState("");
+  const [scanError, setScanError] = useState<string | null>(null);
   const [update, setUpdate] = useState<Update | null>(null);
   const [updating, setUpdating] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+  const firstScanStarted = useRef(false);
+  const [, setClock] = useState(0);
 
-  // Explore tab state
-  const [treeRoot, setTreeRoot] = useState("");
-  const [homeRoot, setHomeRoot] = useState("");
-  const [treeChildren, setTreeChildren] = useState<ChildEntry[]>([]);
-  const [treeLoading, setTreeLoading] = useState(false);
-
-  async function scan() {
-    const [nextGroups, nextHistory, nextDisk] = await Promise.all([
-      invoke<AppGroup[]>("get_groups"),
-      invoke<AuditEntry[]>("get_history"),
-      invoke<DiskUsage>("get_disk"),
+  const refresh = useCallback(async () => {
+    const [nextHome, nextOverview, nextApps, nextLicence, nextFixes, nextGrowth, nextExclusions] = await Promise.all([
+      api.home(),
+      api.overview(),
+      api.apps(),
+      api.licence(),
+      api.fixes(),
+      api.growth(),
+      api.exclusions(),
     ]);
-    setGroups(nextGroups);
-    setHistory(nextHistory);
-    setDisk(nextDisk);
-    setLoaded(true);
-  }
+    setHome(nextHome);
+    setOverview(nextOverview);
+    setApps(nextApps);
+    setLicence(nextLicence);
+    setFixes(nextFixes ?? []);
+    setGrowth(nextGrowth);
+    setExclusions(nextExclusions ?? []);
+  }, []);
 
-  async function loadHistory() {
-    setHistory(await invoke<AuditEntry[]>("get_history"));
-  }
-
-  async function loadTree(path?: string) {
-    setTreeLoading(true);
+  const scan = useCallback(async () => {
+    rememberWelcomed();
+    setPhase("scanning");
+    setSelection(new Map());
+    setList(null);
+    setFolder(null);
+    setScanError(null);
+    setRefreshError(null);
+    // A sheet left open would come back after the scan showing items that are no longer there.
+    setReviewPaths(null);
+    setOpenFix(null);
+    setUnlocking(false);
     try {
-      const listing = await invoke<TreeListing>("get_tree", { path: path ?? null });
-      setTreeRoot(listing.path);
-      setTreeChildren(listing.children);
-      if (!homeRoot) setHomeRoot(listing.path);
-    } finally {
-      setTreeLoading(false);
+      await api.startScan();
+      await refresh();
+      setScannedAt(new Date());
+      setPhase("ready");
+    } catch (scanFailure) {
+      setScanError(String(scanFailure));
+      setPhase("failed");
     }
+  }, [refresh]);
+
+  useEffect(() => {
+    homeDir()
+      .then((path) => setHomePath(path.replace(/\/$/, "")))
+      .catch(() => undefined);
+    check()
+      .then((available) => available && setUpdate(available))
+      .catch(() => undefined);
+    // In development StrictMode runs this effect twice; a second scan would cancel the first.
+    if (phase === "scanning" && !firstScanStarted.current) {
+      firstScanStarted.current = true;
+      scan();
+    }
+    const timer = setInterval(() => setClock((tick) => tick + 1), 30_000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (phase !== "scanning") return;
+    api.disk().then((disk) => {
+      const dataVolume = disk?.volumes.find((volume) => volume.mountPoint === "/System/Volumes/Data");
+      if (dataVolume) setExpectedBytes(dataVolume.usedBytes);
+    });
+  }, [phase]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const sheetOpen = reviewPaths !== null || openFix !== null || unlocking;
+      if (event.metaKey && event.key.toLowerCase() === "r" && phase === "ready" && !sheetOpen) {
+        event.preventDefault();
+        scan();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [phase, scan, reviewPaths, openFix, unlocking]);
+
+  // Dev harness: open one list screen, or the removal sheet, directly.
+  useEffect(() => {
+    if (home && devScreen === "categories") setAtSystemData(true);
+    if (home && devScreen === "review") setReviewPaths(home.safe.map((item) => item.path));
+    if (home && devScreen === "unlock") setUnlocking(true);
+    if (home && devScreen === "fix" && fixes.length > 0) setOpenFix(fixes[0]);
+    if (!home || !devScreen?.startsWith("list:")) return;
+    const id = devScreen.slice(5);
+    if (id === "safe") {
+      select(home.safe, true);
+      setList({ kind: "safe" });
+    } else if (home.recommendations.some((candidate) => candidate.id === id)) {
+      setList({ kind: "recommendation", id });
+    } else {
+      setList({ kind: "category", id });
+    }
+  }, [home]);
+
+  const segments = useMemo(() => (overview ? diskSegments(overview) : []), [overview]);
+
+  /** Re-reads every view; says so above the content if that fails. */
+  const refreshOrReport = () =>
+    refresh().then(
+      () => setRefreshError(null),
+      () => setRefreshError("Couldn't update the numbers."),
+    );
+
+  const toggle = (item: BoxDetail) =>
+    setSelection((current) => {
+      const next = new Map(current);
+      if (next.has(item.path)) next.delete(item.path);
+      else next.set(item.path, item);
+      return next;
+    });
+
+  const select = (items: BoxDetail[], selected: boolean) =>
+    setSelection((current) => {
+      const next = new Map(current);
+      items.forEach((item) => (selected ? next.set(item.path, item) : next.delete(item.path)));
+      return next;
+    });
+
+  const toggleApp = (app: AppRow) => select(appSelection(app), !selection.has(app.path));
+  const toggleAppData = (app: AppRow) => {
+    const data = appSelection(app).slice(1);
+    select(data, !data.every((item) => selection.has(item.path)));
+  };
+
+  async function onRemoved(report: RemovalReport) {
+    setSelection((current) => {
+      const next = new Map(current);
+      report.results.forEach((result) => next.delete(result.path));
+      return next;
+    });
+    setDataVersion((version) => version + 1);
+    await refreshOrReport();
   }
 
-  async function checkForUpdates() {
-    try {
-      const available = await check();
-      if (available) setUpdate(available);
-    } catch (updateError) {
-      console.error("Update check failed:", updateError);
-    }
-  }
+  // Never suggest a folder again (or allow it again); the suggestions are re-read without it.
+  const setExcluded = (path: string, excluded: boolean) =>
+    api
+      .setExcluded(path, excluded)
+      .then(() => {
+        setSelection((current) => {
+          const next = new Map(current);
+          if (excluded) next.delete(path);
+          return next;
+        });
+        return refreshOrReport();
+      })
+      .catch(() => setRefreshError("Couldn't save that choice."));
 
   async function installUpdate() {
     if (!update || updating) return;
     setUpdating(true);
+    setUpdateError(null);
     try {
       await update.downloadAndInstall();
       await relaunch();
     } catch (installError) {
-      console.error("Update install failed:", installError);
+      setUpdateError(String(installError));
       setUpdating(false);
     }
   }
 
-  useEffect(() => {
-    scan();
-    checkForUpdates();
-  }, []);
-
-  // Lazily scan the home tree the first time Explore opens.
-  useEffect(() => {
-    if (tab === "explore" && !treeChildren.length && !treeLoading) {
-      loadTree();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab]);
-
-  async function clean(group: AppGroup) {
-    const plan = await invoke<CleanPlanItem[]>("plan_app", { appId: group.id });
-    if (plan.length === 0) return;
-    const total = plan.reduce((sum, item) => sum + item.estimatedBytes, 0);
-    setPending({
-      title: `Clean ${group.displayName}`,
-      note: "Permanently deletes these cache paths. They regenerate on next use.",
-      items: plan.map((item) => ({ label: item.path, bytes: item.estimatedBytes })),
-      total,
-      affectedIds: [group.id],
-      run: async () => {
-        await invoke("clean_app", { appId: group.id });
-      },
-    });
-  }
-
-  function cleanAll() {
-    const targets = groups.filter((group) => group.cacheBytes > 0);
-    if (targets.length === 0) return;
-    const total = targets.reduce((sum, group) => sum + group.cacheBytes, 0);
-    setPending({
-      title: "Clean all safe caches",
-      note: `Permanently deletes caches for ${targets.length} apps. They regenerate on next use.`,
-      items: targets.map((group) => ({ label: group.displayName, bytes: group.cacheBytes })),
-      total,
-      affectedIds: targets.map((group) => group.id),
-      run: async () => {
-        for (const group of targets) {
-          await invoke("clean_app", { appId: group.id });
-        }
-      },
-    });
-  }
-
-  async function confirmPending() {
-    if (!pending) return;
-    const cleanedIds = new Set(pending.affectedIds);
-    setBusy(true);
-    try {
-      await pending.run();
-      setGroups((previous) =>
-        previous.map((group) =>
-          cleanedIds.has(group.id) ? { ...group, cacheBytes: 0 } : group,
-        ),
-      );
-      await loadHistory();
-    } finally {
-      setBusy(false);
-      setPending(null);
-    }
-  }
-
-  const totalReclaimable = groups.reduce((sum, group) => sum + group.cacheBytes, 0);
-
-  if (!loaded) {
+  if (phase === "onboarding" || phase === "access") {
     return (
-      <div className="app">
-        <header className="titlebar" data-tauri-drag-region>
-          <span className="wordmark">
-            Storage<b>Janitor</b>
-          </span>
-        </header>
-        <div className="loading">
-          <div className="spinner" />
-          <p>Scanning your disk…</p>
-          <span className="loading-hint">reading caches across your home folder</span>
-        </div>
-      </div>
+      <Onboarding
+        onScan={scan}
+        startAtAccess={phase === "access"}
+        onCancel={home && overview ? () => setPhase("ready") : undefined}
+      />
     );
   }
+  if (phase === "failed") {
+    return (
+      <main className="scanning" data-tauri-drag-region>
+        <div className="scanning-card">
+          <h1 className="scanning-title">The scan didn't finish.</h1>
+          <p className="scan-hint">{scanError}</p>
+          <button className="button button-primary" onClick={scan}>
+            Try again
+          </button>
+        </div>
+      </main>
+    );
+  }
+  if (phase === "scanning" || !home || !overview || !licence) {
+    return <Scanning expectedBytes={expectedBytes} onCancel={() => api.cancelScan()} />;
+  }
 
-  const tabs: { id: Tab; label: string }[] = [
-    { id: "overview", label: "Overview" },
-    { id: "cleanup", label: "Cleanup" },
-    { id: "explore", label: "Explore" },
-    { id: "history", label: "History" },
-  ];
+  const go = (next: Section) => {
+    setList(null);
+    setAtSystemData(false);
+    setSection(next);
+  };
+  const navItem = (id: Section, label: string, icon: React.ReactNode, trailing?: string) => {
+    const active = section === id && !list;
+    return (
+      <button className={`nav-item${active ? " active" : ""}`} aria-current={active ? "page" : undefined} onClick={() => go(id)} title={label}>
+        {icon}
+        <span className="nav-label">{label}</span>
+        {trailing && <span className="nav-size">{trailing}</span>}
+      </button>
+    );
+  };
+  const openCategory = (id: string) => setList({ kind: "category", id });
+  // The list's title, description and items, from the latest data.
+  const listView = (() => {
+    if (!list) return null;
+    if (list.kind === "safe") {
+      return {
+        title: "Safe to delete",
+        description: "Caches, logs and build files that apps rebuild on their own. Untick anything you'd rather keep.",
+        items: home.safe,
+      };
+    }
+    if (list.kind === "recommendation") {
+      const recommendation = home.recommendations.find((candidate) => candidate.id === list.id);
+      return recommendation
+        ? { title: recommendation.title, description: recommendation.detail, items: recommendation.items }
+        : { title: "All done", description: "Nothing left here.", items: [] };
+    }
+    const category = overview.categories.find((candidate) => candidate.id === list.id);
+    return { title: category?.name ?? "Category", description: category?.description ?? "", categoryId: list.id };
+  })();
+  // The toolbar names where you are; Apps, History and Settings carry their own heading instead.
+  const toolbarTitle = { home: "Free up space", space: "What's using space", apps: "", history: "", settings: "" }[section];
 
   return (
     <div className="app">
-      <header className="titlebar" data-tauri-drag-region>
-        <nav className="tabs">
-          {tabs.map((entry) => (
-            <button
-              key={entry.id}
-              className={`tab${tab === entry.id ? " active" : ""}`}
-              onClick={() => setTab(entry.id)}
-            >
-              {entry.label}
-            </button>
-          ))}
+      <aside className="sidebar">
+        <div className="sidebar-drag" data-tauri-drag-region />
+        <nav className="sidebar-nav" aria-label="Main">
+          {navItem("home", "Free up space", <Sparkles size={17} />, home.safeBytes > 0 ? formatBytes(home.safeBytes) : undefined)}
+          {navItem("space", "What's using space", <PieChart size={17} />)}
+          {navItem("apps", "Apps", <AppWindow size={17} />, apps ? String(apps.length) : undefined)}
+          {navItem("history", "History", <History size={17} />)}
         </nav>
-        <div className="titlebar-actions">
-          <button
-            className="rescan"
-            disabled={busy}
-            onClick={() => {
-              setLoaded(false);
-              setTreeChildren([]);
-              setHomeRoot("");
-              scan();
-            }}
-          >
-            Rescan
-          </button>
-          <span className="wordmark">
-            Storage<b>Janitor</b>
-          </span>
+        <div className="sidebar-foot">
+          {navItem("settings", "Settings", <Settings size={17} />)}
+          {home.fullDiskAccess === false ? (
+            <button className="access-pill off" onClick={() => setPhase("access")} title="Allow Full Disk Access">
+              <Lock size={14} /> <span className="nav-label">Allow Full Disk Access</span>
+            </button>
+          ) : (
+            <span className="access-pill on">
+              <ShieldCheck size={14} /> <span className="nav-label">Full Disk Access on</span>
+            </span>
+          )}
         </div>
-      </header>
+      </aside>
 
-      {update && (
-        <div className="update-banner">
-          <span className="update-text">
-            A new version is available — <b>v{update.version}</b>
+      <div className="main">
+        <header className="toolbar" data-tauri-drag-region>
+          <div className="toolbar-title" data-tauri-drag-region>
+            {toolbarTitle}
+          </div>
+          <span className="toolbar-meta" data-tauri-drag-region>
+            {scannedAt && `Scanned ${formatRelative(scannedAt)}`}
           </span>
-          <button className="update-install" onClick={installUpdate} disabled={updating}>
-            {updating ? "Installing…" : "Install & Restart"}
+          <button className="button button-quiet" onClick={scan} title="Scan again (⌘R)">
+            <RotateCw size={15} /> Scan again
           </button>
-          <button
-            className="update-dismiss"
-            onClick={() => setUpdate(null)}
-            disabled={updating}
-            aria-label="Dismiss update"
-          >
-            ✕
-          </button>
-        </div>
-      )}
+        </header>
 
-      <div className="content">
-        {tab === "overview" && (
-          <Overview disk={disk} reclaimable={totalReclaimable} groups={groups} />
+        {update && (
+          <div className="update-banner" role="status">
+            <span>
+              {updateError ? (
+                <>
+                  <b>The update couldn't be installed.</b> {updateError}
+                </>
+              ) : (
+                <>
+                  A new version is available — <b>v{update.version}</b>
+                </>
+              )}
+            </span>
+            <button className="button button-primary" onClick={installUpdate} disabled={updating}>
+              {updating ? "Installing…" : updateError ? "Try again" : "Install & restart"}
+            </button>
+            <button className="icon-button" onClick={() => setUpdate(null)} disabled={updating} aria-label="Dismiss update">
+              <X size={15} />
+            </button>
+          </div>
         )}
 
-        {tab === "cleanup" && (
-          <Cleanup
-            groups={groups}
-            busy={busy}
-            reclaimable={totalReclaimable}
-            onClean={clean}
-            onCleanAll={cleanAll}
-          />
-        )}
-
-        {tab === "explore" && (
-          <Explore
-            root={treeRoot}
-            homeRoot={homeRoot}
-            children={treeChildren}
-            loading={treeLoading}
-            onDrill={(path) => loadTree(path)}
-          />
-        )}
-
-        {tab === "history" && <History history={history} />}
-      </div>
-
-      {pending && (
-        <div className="modal-backdrop" onClick={() => !busy && setPending(null)}>
-          <div className="modal" onClick={(event) => event.stopPropagation()}>
-            <div className="modal-title">{pending.title}</div>
-            <div className="modal-note">{pending.note}</div>
-            <div className="modal-list">
-              {pending.items.map((item, index) => (
-                <div className="modal-row" key={index}>
-                  <span className="modal-path">{item.label}</span>
-                  <span className="modal-size">{formatBytes(item.bytes)}</span>
-                </div>
-              ))}
-            </div>
-            <div className="modal-total">
-              <span>Frees</span>
-              <span>{formatBytes(pending.total)}</span>
-            </div>
-            <div className="modal-actions">
-              <button className="btn-ghost" disabled={busy} onClick={() => setPending(null)}>
-                Cancel
-              </button>
-              <button className="btn-primary" disabled={busy} onClick={confirmPending}>
-                {busy ? "Cleaning…" : "Delete & reclaim"}
+        <main className="content">
+          {refreshError && (
+            <div className="notice" role="alert">
+              <p>
+                <b>{refreshError}</b> What you see may be out of date.
+              </p>
+              <button className="button button-quiet" onClick={scan}>
+                Scan again
               </button>
             </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ── Overview ─────────────────────────────────────────────────────────
-function Overview({
-  disk,
-  reclaimable,
-  groups,
-}: {
-  disk: DiskUsage | null;
-  reclaimable: number;
-  groups: AppGroup[];
-}) {
-  const total = disk?.totalBytes ?? 0;
-  const used = disk?.usedBytes ?? 0;
-  const free = disk?.freeBytes ?? 0;
-  const reclaimableShown = Math.min(reclaimable, used);
-  const otherUsed = Math.max(0, used - reclaimableShown);
-  const usedPct = total > 0 ? Math.round((used / total) * 100) : 0;
-
-  const reclaimDeg = total > 0 ? (reclaimableShown / total) * 360 : 0;
-  const usedDeg = total > 0 ? (used / total) * 360 : 0;
-  const donutStyle = {
-    background: `conic-gradient(var(--accent) 0deg ${reclaimDeg}deg, #5b6472 ${reclaimDeg}deg ${usedDeg}deg, rgba(255,255,255,0.07) ${usedDeg}deg 360deg)`,
-  };
-
-  const topApps = [...groups]
-    .filter((group) => group.cacheBytes > 0)
-    .slice(0, 5);
-  const maxCache = topApps.reduce((max, group) => Math.max(max, group.cacheBytes), 1);
-
-  return (
-    <div className="overview">
-      <div className="overview-top">
-        <div className="donut-wrap">
-          <div className="donut" style={donutStyle}>
-            <div className="donut-hole">
-              <span className="donut-pct">{usedPct}%</span>
-              <span className="donut-sub">used</span>
-            </div>
-          </div>
-          <div className="donut-legend">
-            <span className="legend-item">
-              <i className="sw sw-cache" /> {formatBytes(reclaimableShown)} reclaimable
-            </span>
-            <span className="legend-item">
-              <i className="sw sw-used" /> {formatBytes(otherUsed)} other used
-            </span>
-            <span className="legend-item">
-              <i className="sw sw-free" /> {formatBytes(free)} free
-            </span>
-          </div>
-        </div>
-
-        <div className="stat-cards">
-          <div className="stat-card accent">
-            <span className="stat-val">{formatBytes(reclaimable)}</span>
-            <span className="stat-label">Reclaimable</span>
-          </div>
-          <div className="stat-card">
-            <span className="stat-val">{formatBytes(used)}</span>
-            <span className="stat-label">Used</span>
-          </div>
-          <div className="stat-card">
-            <span className="stat-val">{formatBytes(free)}</span>
-            <span className="stat-label">Free</span>
-          </div>
-          <div className="stat-card">
-            <span className="stat-val">{formatBytes(total)}</span>
-            <span className="stat-label">Disk</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="section-label">Top reclaimable</div>
-      <div className="hog-list">
-        {topApps.length === 0 ? (
-          <p className="history-empty">Nothing reclaimable right now.</p>
-        ) : (
-          topApps.map((group) => (
-            <div className="hog-row" key={group.id}>
-              <span className="hog-name">{group.displayName}</span>
-              <span className="hog-bar">
-                <span
-                  className="hog-fill"
-                  style={{ width: `${(group.cacheBytes / maxCache) * 100}%` }}
-                />
-              </span>
-              <span className="hog-size">{formatBytes(group.cacheBytes)}</span>
-            </div>
-          ))
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ── Cleanup ──────────────────────────────────────────────────────────
-function Cleanup({
-  groups,
-  busy,
-  reclaimable,
-  onClean,
-  onCleanAll,
-}: {
-  groups: AppGroup[];
-  busy: boolean;
-  reclaimable: number;
-  onClean: (group: AppGroup) => void;
-  onCleanAll: () => void;
-}) {
-  return (
-    <div className="cleanup">
-      <div className="cleanup-head">
-        <div>
-          <div className="cleanup-total">{formatBytes(reclaimable)}</div>
-          <div className="cleanup-sub">reclaimable across {groups.length} apps</div>
-        </div>
-        <button
-          className="clean-all"
-          disabled={busy || reclaimable === 0}
-          onClick={onCleanAll}
-        >
-          {busy ? "Cleaning…" : "Clean all safe caches"}
-        </button>
-      </div>
-
-      <div className="list-head">
-        <span className="list-title">By app</span>
-        <span className="legend">
-          <span className="legend-item">
-            <i className="sw sw-cache" /> reclaimable cache
-          </span>
-          <span className="legend-item">
-            <i className="sw sw-data" /> app data kept
-          </span>
-        </span>
-      </div>
-      <div className="app-list">
-        {groups.map((group, index) => {
-          const total = group.cacheBytes + group.dataBytes;
-          const cachePct = total > 0 ? (group.cacheBytes / total) * 100 : 0;
-          return (
-            <div className="app-row" key={group.id} style={{ animationDelay: `${index * 45}ms` }}>
-              <div>
-                <div className="app-name">{group.displayName}</div>
-                {group.regenerates && <span className="app-regen">regenerates</span>}
-              </div>
-              <div className="bar">
-                {group.cacheBytes > 0 && (
-                  <div className="bar-cache" style={{ width: `${cachePct}%` }} />
-                )}
-                {group.dataBytes > 0 && (
-                  <div className="bar-data" style={{ width: `${100 - cachePct}%` }} />
-                )}
-              </div>
-              <div className="sizes">
-                <div className="size-cache">{formatBytes(group.cacheBytes)}</div>
-                {group.dataBytes > 0 && (
-                  <div className="size-data">{formatBytes(group.dataBytes)} kept</div>
-                )}
-              </div>
-              <button
-                className="clean-btn"
-                disabled={busy || group.cacheBytes === 0}
-                onClick={() => onClean(group)}
-              >
-                Clean
+          )}
+          {home.partial && (
+            <div className="notice partial-notice" role="status">
+              <p>
+                <b>The scan was stopped early,</b> so these numbers are incomplete.
+              </p>
+              <button className="button button-quiet" onClick={scan}>
+                Scan again
               </button>
             </div>
-          );
-        })}
+          )}
+          {listView ? (
+            <ListScreen
+              key={list ? `${list.kind}-${"id" in list ? list.id : ""}` : ""}
+              title={listView.title}
+              description={listView.description}
+              categoryId={"categoryId" in listView ? listView.categoryId : undefined}
+              items={"items" in listView ? listView.items : undefined}
+              selection={selection}
+              onToggle={toggle}
+              onSelect={select}
+              onBack={() => {
+                // "See what's included" ticked everything safe; leaving the list unticks it again.
+                if (list?.kind === "safe") select(home.safe, false);
+                setList(null);
+              }}
+              home={homePath}
+              dataVersion={dataVersion}
+              onExclude={list?.kind === "category" ? undefined : (item) => setExcluded(item.path, true)}
+            />
+          ) : section === "home" ? (
+            <HomeScreen
+              home={home}
+              onFreeSafe={() => setReviewPaths(home.safe.map((item) => item.path))}
+              onReviewSafe={() => {
+                select(home.safe, true);
+                setList({ kind: "safe" });
+              }}
+              onOpenRecommendation={(recommendation) =>
+                recommendation.locked ? setUnlocking(true) : setList({ kind: "recommendation", id: recommendation.id })
+              }
+              onAllowAccess={() => setPhase("access")}
+              licence={licence}
+              onUnlock={() => setUnlocking(true)}
+              fixes={fixes}
+              onOpenFix={setOpenFix}
+              onFreePaths={setReviewPaths}
+              homePath={homePath}
+              systemDataSize={systemDataSize(segments)}
+              onOpenSystemData={() => {
+                setSpaceTab("categories");
+                setAtSystemData(true);
+                setSection("space");
+              }}
+            />
+          ) : section === "space" ? (
+            <SpaceScreen
+              overview={overview}
+              segments={segments}
+              home={homePath}
+              selection={selection}
+              onToggle={toggle}
+              onOpenCategory={openCategory}
+              onAllowAccess={() => setPhase("access")}
+              growth={growth}
+              licensed={licence.licensed}
+              tab={spaceTab}
+              onTab={(tab) => {
+                setSpaceTab(tab);
+                setAtSystemData(false);
+              }}
+              atSystemData={atSystemData}
+              folder={folder}
+              onFolder={setFolder}
+              dataVersion={dataVersion}
+              onUnlock={() => setUnlocking(true)}
+            />
+          ) : section === "apps" ? (
+            <AppsScreen apps={apps} selection={selection} onToggleApp={toggleApp} onToggleData={toggleAppData} />
+          ) : section === "settings" ? (
+            <SettingsScreen
+              alwaysTrash={alwaysTrash}
+              onAlwaysTrash={(value) => {
+                setAlwaysTrash(value);
+                writeFlag(ALWAYS_TRASH_KEY, value);
+              }}
+              fullDiskAccess={home.fullDiskAccess}
+              onAllowAccess={() => setPhase("access")}
+              home={homePath}
+              licence={licence}
+              onUnlock={() => setUnlocking(true)}
+              onLicenceChanged={refreshOrReport}
+              exclusions={exclusions}
+              onAllowAgain={(path) => setExcluded(path, false)}
+            />
+          ) : (
+            <HistoryScreen home={homePath} refreshKey={dataVersion} />
+          )}
+        </main>
+
+        <SelectionBar selection={selection} onClear={() => setSelection(new Map())} onReview={() => setReviewPaths([...selection.keys()])} />
       </div>
-    </div>
-  );
-}
 
-// ── Explore (treemap) ──────────────────────────────────────────────────
-function Explore({
-  root,
-  homeRoot,
-  children,
-  loading,
-  onDrill,
-}: {
-  root: string;
-  homeRoot: string;
-  children: ChildEntry[];
-  loading: boolean;
-  onDrill: (path: string) => void;
-}) {
-  const cells = squarify(groupLongTail(children), { x: 0, y: 0, w: TREE_W, h: TREE_H });
-  const atHome = !homeRoot || root === homeRoot;
-  const parent = root.includes("/") ? root.slice(0, root.lastIndexOf("/")) : root;
-  const here = root.split("/").pop() || root;
-
-  return (
-    <div className="explore">
-      <div className="breadcrumb">
-        <button className="up-btn" disabled={loading || atHome} onClick={() => onDrill(parent)}>
-          ↑ Up
-        </button>
-        <span className="crumb-path">{here}</span>
-      </div>
-
-      {loading ? (
-        <div className="treemap-loading">
-          <div className="spinner" />
-          <span>Scanning {here}…</span>
-        </div>
-      ) : cells.length === 0 ? (
-        <p className="history-empty">Nothing to show here.</p>
-      ) : (
-        <div className="treemap">
-          {cells.map((cell) => {
-            const wide = cell.w / TREE_W > 0.08;
-            const tall = cell.h / TREE_H > 0.08;
-            const showLabel = wide && tall;
-            return (
-              <div
-                key={cell.item.path || cell.item.name}
-                className={`cell${cell.item.isDir ? " dir" : ""}`}
-                style={{
-                  left: `${(cell.x / TREE_W) * 100}%`,
-                  top: `${(cell.y / TREE_H) * 100}%`,
-                  width: `${(cell.w / TREE_W) * 100}%`,
-                  height: `${(cell.h / TREE_H) * 100}%`,
-                }}
-                onClick={cell.item.isDir ? () => onDrill(cell.item.path) : undefined}
-                title={`${cell.item.name} — ${formatBytes(cell.item.size)}`}
-              >
-                {showLabel && (
-                  <>
-                    <span className="cell-name">{cell.item.name}</span>
-                    <span className="cell-size">{formatBytes(cell.item.size)}</span>
-                  </>
-                )}
-              </div>
-            );
-          })}
-        </div>
+      {reviewPaths && (
+        <ReviewSheet
+          paths={reviewPaths}
+          details={new Map([...home.safe.map((item) => [item.path, item] as const), ...selection])}
+          home={homePath}
+          defaultAlwaysTrash={alwaysTrash}
+          licence={licence}
+          onUnlock={() => setUnlocking(true)}
+          onClose={() => setReviewPaths(null)}
+          onRemoved={onRemoved}
+        />
       )}
-    </div>
-  );
-}
-
-// ── History ────────────────────────────────────────────────────────────
-function History({ history }: { history: AuditEntry[] }) {
-  return (
-    <div className="history">
-      <div className="section-label">Deletion history</div>
-      {history.length === 0 ? (
-        <p className="history-empty">No deletions yet.</p>
-      ) : (
-        <ul className="history-list">
-          {history.map((entry, index) => (
-            <li className="history-item" key={index}>
-              <span className="history-time">{formatTime(entry.timestamp)}</span>
-              <span className="history-freed">{formatBytes(entry.bytesFreed)}</span>
-              <span className="history-path">{entry.path}</span>
-            </li>
-          ))}
-        </ul>
+      {openFix && (
+        <FixSheet
+          fix={openFix}
+          onClose={() => setOpenFix(null)}
+          onDone={() => {
+            setDataVersion((version) => version + 1);
+            refreshOrReport();
+          }}
+        />
+      )}
+      {unlocking && (
+        <UnlockSheet
+          licence={licence}
+          onClose={() => setUnlocking(false)}
+          onActivated={() => {
+            setUnlocking(false);
+            // The licence changes what the backend shows and allows, so every view is re-read.
+            refreshOrReport();
+          }}
+        />
       )}
     </div>
   );

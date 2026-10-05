@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>What is System Data on Mac, and what's safe to delete?</title>
+    <meta name="description" content="System Data is everything macOS can't sort into another storage category: app data, caches, logs and snapshots. What's inside and what is safe to delete." />
+    <link rel="canonical" href="https://storage-janitor.vercel.app/what-is-system-data-on-mac/" />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:site_name" content="StorageJanitor" />
+    <meta property="og:title" content="What is System Data on Mac, and what's safe to delete?" />
+    <meta property="og:description" content="System Data is everything macOS can't sort into another storage category: app data, caches, logs and snapshots. What's inside and what is safe to delete." />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://storage-janitor.vercel.app/what-is-system-data-on-mac/" />
+    <meta property="og:image" content="https://storage-janitor.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "What is System Data on Mac, and what's safe to delete?",
+      "description": "System Data is everything macOS can't sort into another storage category: app data, caches, logs and snapshots. What's inside and what is safe to delete.",
+      "datePublished": "2026-10-01",
+      "dateModified": "2026-10-01",
+      "image": "https://storage-janitor.vercel.app/og.png",
+      "author": {
+        "@type": "Organization",
+        "name": "StorageJanitor",
+        "url": "https://storage-janitor.vercel.app/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "StorageJanitor",
+        "url": "https://storage-janitor.vercel.app/"
+      },
+      "mainEntityOfPage": "https://storage-janitor.vercel.app/what-is-system-data-on-mac/"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "StorageJanitor",
+          "item": "https://storage-janitor.vercel.app/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "What is System Data on Mac?",
+          "item": "https://storage-janitor.vercel.app/what-is-system-data-on-mac/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is System Data on a Mac?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "System Data is the storage category macOS uses for everything it can't place in another category such as Applications, Documents or Photos. It is mostly app data, caches, logs, local snapshots and system files."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it safe to delete System Data?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Parts of it. Caches, logs and files in the Trash are safe to remove because apps recreate them. App data, such as message history and app settings, is not. You can't delete System Data as a whole; you remove specific items inside it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why is System Data so large?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Because it is a leftover figure, it grows with anything macOS doesn't classify: browser and app caches, chat app media, local Time Machine snapshots, and for developers, tools like Xcode and Docker."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does restarting reduce System Data?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sometimes. A restart clears temporary files and swap space, which can free a few gigabytes. It doesn't remove caches or app data."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I see what is inside System Data?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "System Settings doesn't show it. You can inspect ~/Library in Finder folder by folder, or use an app such as StorageJanitor that splits System Data into named parts and lists the largest items."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "StorageJanitor",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "macOS (Apple Silicon)",
+      "description": "StorageJanitor is a Mac app that shows what is using your disk, explains each item in plain English (including System Data), says what is safe to delete, and removes only what you choose. Free to scan and to remove up to 2 GB in total; $9.99 once for the full version.",
+      "url": "https://storage-janitor.vercel.app/",
+      "image": "https://storage-janitor.vercel.app/og.png",
+      "downloadUrl": "https://github.com/IMPrimph/storage-janitor/releases/latest",
+      "offers": [
+        {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD",
+          "description": "Free version: scan, and remove up to 2 GB in total"
+        },
+        {
+          "@type": "Offer",
+          "price": "9.99",
+          "priceCurrency": "USD",
+          "description": "Full version, one-time purchase"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="preload" href="/fonts/sofia-sans-extra-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="nav">
+      <div class="wrap nav-inner">
+        <a class="brand" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#16181d"/><rect x="8" y="21" width="20" height="22" rx="4" fill="#fff"/><rect x="32" y="21" width="10" height="22" rx="4" fill="#8b8d98"/><rect x="46" y="21" width="10" height="22" rx="4" fill="#3dd68c"/></svg>StorageJanitor</a>
+        <nav class="nav-links" aria-label="Main"><a href="/what-is-system-data-on-mac/" aria-current="page">System Data</a><a href="/storagejanitor-vs-daisydisk/">vs DaisyDisk</a><a href="/storagejanitor-vs-cleanmymac/">vs CleanMyMac</a><a href="/pricing/">Pricing</a></nav>
+        <a class="button button-primary button-small" href="https://github.com/IMPrimph/storage-janitor/releases/latest">Download</a>
+      </div>
+    </header>
+    <main id="main">
+      <header class="article-head">
+        <div class="wrap">
+          <p class="crumbs"><a href="/">StorageJanitor</a> / What is System Data on Mac?</p>
+          <h1>What is System Data on Mac, and what's safe to delete?</h1>
+          <p class="answer">System Data is the storage category macOS uses for everything it can't sort into another category. It is mostly app data, caches, logs, local snapshots and system files. Caches, logs and the Trash are safe to delete. App data is not.</p>
+          <p class="updated">Updated 1 October 2026 · Free to scan · $9.99 once · <a href="/">What is StorageJanitor?</a></p>
+        </div>
+      </header>
+      <article class="article">
+        <div class="wrap">
+          <h2>Why macOS shows it as one block</h2>
+          <p>Open <strong>System Settings → General → Storage</strong> and you'll see categories such as Applications, Documents and Photos, and then System Data. macOS works out the named categories first. System Data is what remains: used space that didn't fit anywhere else. Howard Oakley of The Eclectic Light Company describes it as a category of leftovers, not a real one (<a href="https://eclecticlight.co/2025/02/11/what-is-system-data-in-storage-settings/">source</a>).</p>
+          <p>That is why the number can be 50 GB on one Mac and 200 GB on another, and why there is no button to open it.</p>
+
+          <h2>What is usually inside</h2>
+          <div class="table-scroll wide">
+            <table>
+              <thead><tr><th>Part</th><th>What it is</th><th>Where it lives</th></tr></thead>
+              <tbody>
+                <tr><th>App data</th><td data-label="What it is">Settings, databases and downloaded content apps keep for you</td><td data-label="Where it lives"><span><code>~/Library/Application Support</code>, <code>~/Library/Containers</code></span></td></tr>
+                <tr><th>App caches</th><td data-label="What it is">Temporary files apps keep to work faster</td><td data-label="Where it lives"><code>~/Library/Caches</code></td></tr>
+                <tr><th>Logs</th><td data-label="What it is">Diagnostic records from apps and macOS</td><td data-label="Where it lives"><code>~/Library/Logs</code></td></tr>
+                <tr><th>Local snapshots</th><td data-label="What it is">Time Machine copies kept on the internal disk</td><td data-label="Where it lives">Managed by macOS</td></tr>
+                <tr><th>System files</th><td data-label="What it is">Shared components, swap space and temporary files</td><td data-label="Where it lives"><span><code>/Library</code>, <code>/private/var</code></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>On a developer's Mac the largest parts are often tools: Xcode build files and simulators, Docker disk images, and package manager caches for npm, Yarn or pip.</p>
+
+          <h2>What is safe to delete, and what isn't</h2>
+          <ul class="ledger verdicts wide">
+            <li><span class="ledger-name">Browser caches<span class="ledger-why">Chrome, Safari and others download them again as you browse.</span></span><span class="verdict safe">Safe to delete</span></li>
+            <li><span class="ledger-name">Logs<span class="ledger-why">Only useful when reporting a problem.</span></span><span class="verdict safe">Safe to delete</span></li>
+            <li><span class="ledger-name">Files in the Trash<span class="ledger-why">Already deleted; emptying gives the space back.</span></span><span class="verdict safe">Safe to delete</span></li>
+            <li><span class="ledger-name">Other app caches<span class="ledger-why">Most rebuild, but some hold downloads, such as offline music in Spotify.</span></span><span class="verdict review">Check first</span></li>
+            <li><span class="ledger-name">Data left by deleted apps<span class="ledger-why">Usually unwanted, but check the app really is gone.</span></span><span class="verdict review">Check first</span></li>
+            <li><span class="ledger-name">App data<span class="ledger-why">Message history, app settings and saved work live here.</span></span><span class="verdict keep">Keep</span></li>
+            <li><span class="ledger-name">System files<span class="ledger-why">macOS manages these itself.</span></span><span class="verdict keep">Keep</span></li>
+          </ul>
+          <div class="callout"><p><strong>Don't delete folders from <code>~/Library</code> because they are large.</strong> Size says nothing about safety. Application Support holds things like your Messages history and app licenses.</p></div>
+
+          <h2>How to clear System Data on Mac</h2>
+          <ol class="steps">
+            <li><strong>Restart your Mac.</strong> This clears temporary files and swap space.</li>
+            <li><strong>Empty the Trash.</strong> Files in the Trash still use space.</li>
+            <li><strong>Clear your browser's cache</strong> from the browser's own settings.</li>
+            <li><strong>Check local snapshots.</strong> In Terminal, <code>tmutil listlocalsnapshots /</code> lists them. macOS removes them on its own when space runs low, so only delete one by hand (<code>tmutil deletelocalsnapshots</code> followed by its date) if you need the space now.</li>
+            <li><strong>Remove data left by apps you've deleted.</strong> Look in <code>~/Library/Application Support</code> for folders named after apps you no longer have.</li>
+          </ol>
+
+          <h2>How StorageJanitor shows it</h2>
+          <p>StorageJanitor scans the whole disk and draws one bar. The part macOS calls System Data is bracketed and split into app data, caches, system files and logs. Below it, the biggest items are listed with a plain name and a verdict.</p>
+          <p>This figure is measured from the files themselves, so it won't match System Settings exactly. Developer tools, device backups and snapshots, which macOS also counts as System Data, are shown as their own categories.</p>
+          <div class="wide"><figure class="shot wide-only"><div class="window"><picture><source srcset="/img/space-dark.webp" media="(prefers-color-scheme: dark)" /><img src="/img/space-light.webp" width="2240" height="1440" alt="StorageJanitor's storage bar with System Data bracketed at 46.4 GB and split into named parts, above a list of the biggest items with verdicts" loading="lazy" /></picture></div><figcaption>From a demo scan, not a real Mac.</figcaption></figure><figure class="diskbar" role="img" aria-label="A 245 GB disk as one bar. System Data, 46.4 GB, is split into app data, app caches, system files and logs."><div class="diskbar-rail"><div class="diskbar-bracket" style="left:64.2%;width:18.9%"><span>What macOS calls System Data · 46.4 GB</span></div></div><div class="diskbar-row"><span style="flex:52.3;background:#CF3897"></span><span style="flex:28.6;background:#978365"></span><span style="flex:21.4;background:#3E63DD"></span><span style="flex:18.9;background:#5B5BD6"></span><span style="flex:9.8;background:#0D7D72"></span><span style="flex:7.4;background:#EF5F00"></span><span style="flex:6.1;background:#8E4EC6"></span><span style="flex:5.0;background:#C9A988"></span><span style="flex:4.2;background:#0D74CE"></span><span style="flex:3.7;background:#AD7F58"></span><span style="flex:22.6;background:#5B5A63"></span><span style="flex:13.1;background:#77757F"></span><span style="flex:9.4;background:#46454D"></span><span style="flex:1.3;background:#9C9AA4"></span><span style="flex:9.9;background:#26252B"></span><span class="free" style="flex:31.4"></span></div><ul class="diskbar-legend"><li><span class="chip" style="background:#CF3897"></span>Photos & videos <b>52.3 GB</b></li><li><span class="chip" style="background:#978365"></span>Documents <b>28.6 GB</b></li><li><span class="chip" style="background:#3E63DD"></span>Applications <b>21.4 GB</b></li><li><span class="chip" style="background:#5B5A63"></span>App data <b>22.6 GB</b></li><li><span class="chip" style="background:#77757F"></span>App caches <b>13.1 GB</b></li><li><span class="chip" style="background:#46454D"></span>System files <b>9.4 GB</b></li><li><span class="chip" style="background:#9C9AA4"></span>Logs <b>1.3 GB</b></li></ul><figcaption>From a demo scan, not a real Mac. Measured from the files, so it won't match System Settings exactly.</figcaption></figure></div>
+          <section class="pitch wide">
+            <h2>See what's in your System Data</h2>
+            <p>One scan shows what each part is and which items are safe to remove. Nothing is removed until you've seen the list.</p>
+            <div class="hero-actions"><a class="button button-primary" href="https://github.com/IMPrimph/storage-janitor/releases/latest">Download for Mac</a><a class="button button-quiet" href="/">See how it works</a></div><p class="hero-terms"><b>Free to scan and to remove up to 2 GB in total.</b> The full version is $9.99 once. For Apple Silicon Macs.</p><p class="hero-terms hero-caveat">Not notarized by Apple yet: the first launch needs one Terminal command. <a href="/#first-launch">How</a>.</p>
+          </section>
+          <h2>Questions people ask</h2>
+          <div class="faq"><details><summary>What is System Data on a Mac?</summary><p>System Data is the storage category macOS uses for everything it can't place in another category such as Applications, Documents or Photos. It is mostly app data, caches, logs, local snapshots and system files.</p></details><details><summary>Is it safe to delete System Data?</summary><p>Parts of it. Caches, logs and files in the Trash are safe to remove because apps recreate them. App data, such as message history and app settings, is not. You can't delete System Data as a whole; you remove specific items inside it.</p></details><details><summary>Why is System Data so large?</summary><p>Because it is a leftover figure, it grows with anything macOS doesn't classify: browser and app caches, chat app media, local Time Machine snapshots, and for developers, tools like Xcode and Docker.</p></details><details><summary>Does restarting reduce System Data?</summary><p>Sometimes. A restart clears temporary files and swap space, which can free a few gigabytes. It doesn't remove caches or app data.</p></details><details><summary>How do I see what is inside System Data?</summary><p>System Settings doesn't show it. You can inspect <code>~/Library</code> in Finder folder by folder, or use an app such as StorageJanitor that splits System Data into named parts and lists the largest items.</p></details></div>
+        </div>
+      </article>
+    </main>
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <a class="brand" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#16181d"/><rect x="8" y="21" width="20" height="22" rx="4" fill="#fff"/><rect x="32" y="21" width="10" height="22" rx="4" fill="#8b8d98"/><rect x="46" y="21" width="10" height="22" rx="4" fill="#3dd68c"/></svg>StorageJanitor</a>
+        <nav aria-label="Pages"><a href="/what-is-system-data-on-mac/">What is System Data?</a><a href="/mac-storage-full/">Mac storage full</a><a href="/storagejanitor-vs-daisydisk/">vs DaisyDisk</a><a href="/storagejanitor-vs-cleanmymac/">vs CleanMyMac</a><a href="/pricing/">Pricing</a><a href="/what-it-touches/">What it touches</a></nav>
+        <p class="footer-note">A storage explainer for Apple Silicon Macs. Free to scan; $9.99 once for the full version. Nothing leaves your Mac.</p>
+      </div>
+    </footer>
+  </body>
+</html>

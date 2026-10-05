@@ -2,5 +2,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
+    // Run by the low-disk launch agent: check, maybe notify, and exit without opening a window.
+    if std::env::args().any(|argument| argument == "--check-disk") {
+        tauri_app_lib::check_disk();
+        return;
+    }
     tauri_app_lib::run()
 }

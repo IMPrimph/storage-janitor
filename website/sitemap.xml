@@ -2,8 +2,30 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://storage-janitor.vercel.app/</loc>
-    <lastmod>2026-06-04</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <lastmod>2026-10-01</lastmod>
+  </url>
+  <url>
+    <loc>https://storage-janitor.vercel.app/what-is-system-data-on-mac/</loc>
+    <lastmod>2026-10-01</lastmod>
+  </url>
+  <url>
+    <loc>https://storage-janitor.vercel.app/mac-storage-full/</loc>
+    <lastmod>2026-10-01</lastmod>
+  </url>
+  <url>
+    <loc>https://storage-janitor.vercel.app/storagejanitor-vs-daisydisk/</loc>
+    <lastmod>2026-10-01</lastmod>
+  </url>
+  <url>
+    <loc>https://storage-janitor.vercel.app/storagejanitor-vs-cleanmymac/</loc>
+    <lastmod>2026-10-01</lastmod>
+  </url>
+  <url>
+    <loc>https://storage-janitor.vercel.app/pricing/</loc>
+    <lastmod>2026-10-01</lastmod>
+  </url>
+  <url>
+    <loc>https://storage-janitor.vercel.app/what-it-touches/</loc>
+    <lastmod>2026-10-01</lastmod>
   </url>
 </urlset>

@@ -1,12 +1,35 @@
-import { defineConfig } from "vite";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
-// @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST;
+
+/**
+ * Dev server only: serves real-scan fixtures from ./dev-fixtures (written by the
+ * `dev_fixtures` example) for the browser screenshot harness. Kept out of `public/`
+ * so they can never be copied into a build.
+ */
+const devFixtures: Plugin = {
+  name: "dev-fixtures",
+  apply: "serve",
+  configureServer(server) {
+    server.middlewares.use("/dev-fixtures", async (request, response) => {
+      const file = path.join(server.config.root, "dev-fixtures", path.basename(request.url ?? ""));
+      try {
+        response.setHeader("Content-Type", "application/json");
+        response.end(await readFile(file));
+      } catch {
+        response.statusCode = 404;
+        response.end();
+      }
+    });
+  },
+};
 
 // https://vite.dev/config/
 export default defineConfig(async () => ({
-  plugins: [react()],
+  plugins: [react(), devFixtures],
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
