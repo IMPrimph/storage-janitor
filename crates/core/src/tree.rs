@@ -94,8 +94,14 @@ impl ScanProgress {
 
 /// Folders worth announcing while scanning: top-level ones (`/Applications`) and
 /// those directly inside a home folder (`/Users/you/Documents`). Depth 2 is a home itself.
-fn is_area(depth: usize) -> bool {
-    depth == 1 || depth == 3
+fn is_area(path: &Path, depth: usize) -> bool {
+    let in_a_home = || path.ancestors().nth(2).and_then(Path::file_name).is_some_and(|name| name == "Users");
+    depth == 1 || (depth == 3 && in_a_home())
+}
+
+/// What a folder's rolled-up small files are called in a list: "1 small file", "9 small files".
+pub fn small_files_name(file_count: u64) -> String {
+    format!("{file_count} small file{}", if file_count == 1 { "" } else { "s" })
 }
 
 /// Inodes of multi-linked files already counted, sharded to keep lock contention low.
@@ -144,7 +150,7 @@ fn counted_size(entry: &Entry, seen: &Seen) -> u64 {
 }
 
 fn scan_folder(path: &Path, name: String, depth: usize, progress: &ScanProgress, seen: &Seen) -> Node {
-    if is_area(depth) {
+    if is_area(path, depth) {
         progress.entering(&name);
     }
     let mut folder = Node::leaf(name, NodeKind::Folder, 0, 0);
@@ -201,10 +207,10 @@ fn scan_folder(path: &Path, name: String, depth: usize, progress: &ScanProgress,
         folder.file_count += child.file_count;
         folder.unreadable += child.unreadable;
     }
-    children.sort_by(|left, right| right.size.cmp(&left.size));
+    children.sort_by_key(|child| std::cmp::Reverse(child.size));
     folder.children = children.into_boxed_slice();
     // "Users" and each home are containers, not areas: their insides are announced instead.
-    if is_area(depth) && &*folder.name != "Users" {
+    if is_area(path, depth) && &*folder.name != "Users" {
         progress.finished_area(&folder.name, folder.size);
     }
     folder
@@ -349,6 +355,18 @@ mod tests {
         assert!(finished.contains(&"Applications".to_string()), "{finished:?}");
         assert!(finished.contains(&"Documents".to_string()), "{finished:?}");
         assert!(!finished.contains(&"Users".to_string()), "a container, not an area");
+    }
+
+    #[test]
+    fn a_folder_three_levels_down_outside_a_home_is_not_an_area() {
+        let root = tempdir().unwrap();
+        write_file(&root.path().join("Applications/Big.app/Contents/binary"), 3 << 20);
+        write_file(&root.path().join("Users/test/Documents/file.bin"), 2 << 20);
+        let progress = ScanProgress::default();
+        scan(root.path(), &progress);
+        let finished: Vec<String> = progress.finished.lock().unwrap().iter().map(|(name, _)| name.clone()).collect();
+        assert!(!finished.contains(&"Contents".to_string()), "the inside of an app is not an area: {finished:?}");
+        assert!(finished.contains(&"Documents".to_string()), "{finished:?}");
     }
 
     #[test]

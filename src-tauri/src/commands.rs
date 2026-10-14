@@ -298,7 +298,7 @@ pub struct LiveProgress {
 pub fn scan_progress(state: tauri::State<'_, ScanState>) -> LiveProgress {
     let progress = state.progress.lock().map(|current| current.clone()).unwrap_or_default();
     let mut found = progress.finished.lock().map(|finished| finished.clone()).unwrap_or_default();
-    found.sort_by(|left, right| right.1.cmp(&left.1));
+    found.sort_by_key(|area| std::cmp::Reverse(area.1));
     found.truncate(6);
     LiveProgress {
         files: progress.files.load(Ordering::Relaxed),
@@ -322,9 +322,7 @@ pub fn get_home(state: tauri::State<'_, ScanState>) -> Option<Home> {
     // The button says what the removal sheet will: the same plan decides both.
     let paths: Vec<String> = home.safe.iter().map(|item| item.path.clone()).collect();
     let plans = plan_batch(&snapshot, &cleaner(RunningApps::current()), &paths, false, entitlement.allowance_left());
-    let planned_bytes = |wanted: fn(&Planned) -> bool| plans.iter().filter(|plan| wanted(plan)).map(|plan| plan.removal.bytes).sum();
-    home.free_now_bytes = planned_bytes(Planned::going);
-    home.over_free_limit_bytes = planned_bytes(|plan| plan.needs_licence);
+    settle_one_click(&mut home, &plans);
     Some(home)
 }
 
@@ -677,7 +675,9 @@ fn describe_rejection(reason: CleanRejection, path: &str) -> String {
         CleanRejection::SystemOwned if path.starts_with("/Applications/") => {
             "Installed by the App Store or an installer — drag it to the Trash in Finder (asks for your password)".into()
         }
-        CleanRejection::SystemOwned => "Owned by macOS".into(),
+        // Only reached inside the home folder (elsewhere is refused first, as out of bounds),
+        // where a root-owned item was put there with administrator rights, not by macOS.
+        CleanRejection::SystemOwned => "Owned by the administrator account, not by you".into(),
         CleanRejection::NoTrash => "Trash isn't available".into(),
     }
 }
@@ -694,6 +694,11 @@ struct Planned {
 impl Planned {
     fn going(&self) -> bool {
         self.rejection.is_none() && !self.needs_licence
+    }
+
+    /// Stopped by a guard that quitting an app won't lift: the app can never remove it.
+    fn never_going(&self) -> bool {
+        self.rejection.is_some_and(|reason| reason != CleanRejection::AppRunning)
     }
 }
 
@@ -738,6 +743,20 @@ fn plan_batch(snapshot: &Snapshot, cleaner: &Cleaner, paths: &[String], always_t
             return stopped.into_iter().zip(cleared).filter_map(|(stop, clear)| stop.or(clear)).collect();
         }
     }
+}
+
+/// Makes the home screen say what the removal sheet will, from the plan for its safe items
+/// (one plan per item, in order). The button frees what the plan lets through. An item that
+/// only waits for its app to be quit stays in the one-click set; one a guard will always
+/// refuse (a cache owned by the administrator account) is not "safe to delete right now",
+/// so it is left out of the set and its total.
+fn settle_one_click(home: &mut Home, plans: &[Planned]) {
+    let planned_bytes = |wanted: fn(&Planned) -> bool| plans.iter().filter(|plan| wanted(plan)).map(|plan| plan.removal.bytes).sum();
+    home.free_now_bytes = planned_bytes(Planned::going);
+    home.over_free_limit_bytes = planned_bytes(|plan| plan.needs_licence);
+    let mut plan_of_each = plans.iter();
+    home.safe.retain(|_| !plan_of_each.next().is_some_and(Planned::never_going));
+    home.safe_bytes = home.safe.iter().map(|item| item.bytes).sum();
 }
 
 /// Dry run of a removal: what happens to each item, and what would be skipped and why.
@@ -1028,6 +1047,45 @@ mod tests {
 
     fn licensed() -> Entitlement {
         Entitlement::new(Some(license::Licence::for_tests()), &[])
+    }
+
+    #[test]
+    fn a_root_owned_item_in_the_home_folder_is_not_blamed_on_macos() {
+        let reason = describe_rejection(CleanRejection::SystemOwned, "/Users/test/Library/Caches/node-gyp");
+        assert!(!reason.contains("macOS") && reason.contains("administrator"), "{reason}");
+    }
+
+    #[test]
+    fn what_the_app_can_never_remove_is_left_out_of_the_one_click_set() {
+        let volume = tempfile::tempdir().unwrap();
+        for (cache, bytes) in [("Google/Chrome", 3_000_000), ("pip", 2_000_000), ("Yarn", 1_000_000)] {
+            write_file(&volume.path().join("Users/test/Library/Caches").join(cache).join("data"), bytes);
+        }
+        let scanned = tree::scan(volume.path(), &ScanProgress::default());
+        let snapshot = Snapshot::from_parts("/Users/test", scanned, Vec::new(), std::iter::empty(), false);
+        let mut home = views::home(&snapshot, None, Some(true), &licensed(), &[]);
+        let caches: Vec<String> = home.safe.iter().map(|item| item.path.rsplit('/').next().unwrap().to_string()).collect();
+        assert_eq!(caches, vec!["Chrome", "pip", "Yarn"], "largest first");
+        let (chrome, yarn) = (home.safe[0].bytes, home.safe[2].bytes);
+
+        // Chrome is open, pip's cache belongs to the administrator account, Yarn's can go.
+        let stopped_by = [Some(CleanRejection::AppRunning), Some(CleanRejection::SystemOwned), None];
+        let plans: Vec<Planned> = home
+            .safe
+            .iter()
+            .zip(stopped_by)
+            .map(|(item, rejection)| Planned {
+                removal: views::Removal { tier: Tier::Safe, disposal: Disposal::Delete, owner_hints: Vec::new(), bytes: item.bytes },
+                rejection,
+                needs_licence: false,
+            })
+            .collect();
+        settle_one_click(&mut home, &plans);
+
+        let left: Vec<&str> = home.safe.iter().map(|item| item.path.rsplit('/').next().unwrap()).collect();
+        assert_eq!(left, vec!["Chrome", "Yarn"], "quitting Chrome frees its cache; nothing frees pip's");
+        assert_eq!(home.safe_bytes, chrome + yarn);
+        assert_eq!(home.free_now_bytes, yarn);
     }
 
     #[test]

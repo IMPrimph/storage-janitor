@@ -14,11 +14,11 @@ pub(crate) fn append_line(file_path: &Path, line: &str) -> std::io::Result<()> {
     }
     let mut file = OpenOptions::new().create(true).read(true).append(true).open(file_path)?;
     let length = file.metadata()?.len();
-    let mut last_byte = [b'\n'];
+    let mut last_byte = *b"\n";
     if length > 0 {
         file.read_exact_at(&mut last_byte, length - 1)?;
     }
-    let separator = if last_byte == [b'\n'] { "" } else { "\n" };
+    let separator = if last_byte == *b"\n" { "" } else { "\n" };
     file.write_all(format!("{separator}{line}\n").as_bytes())
 }
 

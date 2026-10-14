@@ -3,10 +3,9 @@
 //! A naive walk does one `readdir` + one `stat` *per file*; on a cache with
 //! hundreds of thousands of files those syscalls dominate. `getattrlistbulk`
 //! returns a batch of entries **with their sizes** in a single syscall, so we
-//! pay roughly one syscall per ~hundreds of files. Recursion across
-//! subdirectories is parallelised with rayon. Sizes are logical (data-fork
-//! length, matching `stat`'s `st_size`), so totals stay consistent with the
-//! rest of the app — nothing is cached.
+//! pay roughly one syscall per ~hundreds of files. Each entry carries both its
+//! logical size and the bytes allocated on disk; the scan in `tree.rs` counts
+//! the bytes on disk and walks subfolders in parallel with rayon. Nothing is cached.
 
 use std::ffi::CString;
 use std::os::raw::{c_int, c_void};

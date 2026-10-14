@@ -11,7 +11,9 @@ use storage_janitor_core::findings::{self, Finding, Findings};
 use storage_janitor_core::fixes::time_machine_dates;
 use storage_janitor_core::growth::{grown_since, ScanRecord, RECORDED_FROM_BYTES};
 use storage_janitor_core::license::{Entitlement, Feature};
-use storage_janitor_core::inventory::{build_inventory, explain_path, CategoryTotal, InventoryBox, KnowledgeBase, Location, Verdict};
+use storage_janitor_core::inventory::{
+    build_inventory, contents_location, explain_path, CategoryTotal, InventoryBox, KnowledgeBase, Location, Verdict,
+};
 use storage_janitor_core::running::RunningApps;
 use storage_janitor_core::tier::Tier;
 use storage_janitor_core::tree::{self, Node, NodeKind, ScanProgress};
@@ -392,7 +394,7 @@ pub fn overview(snapshot: &Snapshot, disk: Option<DiskBreakdown>, access: Option
         })
         .collect();
     let mut biggest: Vec<&InventoryBox> = snapshot.boxes().filter(|item| !item.path.is_empty()).collect();
-    biggest.sort_by(|left, right| right.bytes.cmp(&left.bytes));
+    biggest.sort_by_key(|item| std::cmp::Reverse(item.bytes));
     Overview {
         not_visible_bytes: data_volume_used(disk.as_ref()).saturating_sub(snapshot.scanned_bytes()),
         disk,
@@ -455,7 +457,7 @@ pub struct Home {
     purgeable_bytes: u64,
     /// Everything safe to delete (rebuilds itself), largest first — the one-click set.
     pub(crate) safe: Vec<BoxDetail>,
-    safe_bytes: u64,
+    pub(crate) safe_bytes: u64,
     /// What removing the safe items would free right now: those the guards and the free
     /// allowance let through. Filled in by the command, which knows what is running.
     pub(crate) free_now_bytes: u64,
@@ -528,7 +530,7 @@ pub fn home(
         .chain(snapshot.findings.app_caches.iter().map(|finding| snapshot.finding_detail(finding)))
         .collect();
     safe.retain(|item| !is_excluded(&item.path, excluded));
-    safe.sort_by(|left, right| right.bytes.cmp(&left.bytes));
+    safe.sort_by_key(|item| std::cmp::Reverse(item.bytes));
 
     let installers = [".dmg", ".pkg", ".zip", ".iso", ".xip"];
     let now = chrono::Utc::now();
@@ -544,7 +546,7 @@ pub fn home(
         .filter(|item| !item.path.is_empty() && item.bytes >= LEFTOVER_MIN_BYTES && snapshot.is_leftover(item))
         .map(|item| snapshot.detail(item))
         .collect();
-    leftovers.sort_by(|left, right| right.bytes.cmp(&left.bytes));
+    leftovers.sort_by_key(|item| std::cmp::Reverse(item.bytes));
 
     let mut recommendations: Vec<Recommendation> = [
         recommendation(
@@ -607,7 +609,7 @@ pub fn home(
         recommendation.item_count = recommendation.items.len();
     }
     recommendations.retain(|recommendation| recommendation.bytes > 0);
-    recommendations.sort_by(|left, right| right.bytes.cmp(&left.bytes));
+    recommendations.sort_by_key(|recommendation| std::cmp::Reverse(recommendation.bytes));
     if !entitlement.allows(Feature::Suggestions) {
         for recommendation in &mut recommendations {
             if !FREE_SUGGESTIONS.contains(&recommendation.id.as_str()) {
@@ -646,7 +648,7 @@ pub fn home(
         })
         .map(|item| snapshot.detail(item))
         .collect();
-    shrinkable.sort_by(|left, right| right.bytes.cmp(&left.bytes));
+    shrinkable.sort_by_key(|item| std::cmp::Reverse(item.bytes));
 
     let total_bytes = disk.as_ref().map(|breakdown| breakdown.container_bytes).unwrap_or(0);
     let free_bytes = disk.as_ref().map(|breakdown| breakdown.free_bytes).unwrap_or(0);
@@ -893,7 +895,7 @@ pub fn apps(snapshot: &Snapshot) -> Vec<AppRow> {
             }
         })
         .collect();
-    rows.sort_by(|left, right| (right.bytes + right.data_bytes).cmp(&(left.bytes + left.data_bytes)));
+    rows.sort_by_key(|row| std::cmp::Reverse(row.bytes + row.data_bytes));
     rows
 }
 
@@ -920,6 +922,24 @@ pub struct TreeListing {
     children: Vec<TreeChild>,
 }
 
+/// What a row in "Folders" says about the folder or file at `path`. A rule about the things
+/// inside a folder (`/Applications`: each app is "Check first") doesn't describe the folder:
+/// on the folder's own row its verdict would read as advice about the whole folder, which is
+/// never removed as one. Such a folder is shown as its category, and kept.
+fn folder_explanation(snapshot: &Snapshot, path: &str) -> Option<Location> {
+    let mut explanation = snapshot.knowledge.locations[explain_path(path, &snapshot.home, &snapshot.knowledge)?].clone();
+    let about_its_contents = contents_location(path, &snapshot.home, &snapshot.knowledge).is_some();
+    if about_its_contents && explanation.verdict != Verdict::Keep {
+        if let Some(category) = snapshot.knowledge.categories.iter().find(|category| category.id == explanation.category) {
+            explanation.title = category.name.clone();
+            explanation.description = category.description.clone();
+        }
+        explanation.verdict = Verdict::Keep;
+        explanation.why = None;
+    }
+    Some(explanation)
+}
+
 pub fn tree_listing(snapshot: &Snapshot, requested: Option<&str>) -> TreeListing {
     let relative = requested.unwrap_or_default().trim_matches('/');
     let (folder_path, folder) = match snapshot.tree.find(relative) {
@@ -935,13 +955,10 @@ pub fn tree_listing(snapshot: &Snapshot, requested: Option<&str>) -> TreeListing
         })
         .map(|child| {
             let (name, path) = match child.kind {
-                NodeKind::SmallFiles => (format!("{} small files", child.file_count), String::new()),
+                NodeKind::SmallFiles => (tree::small_files_name(child.file_count), String::new()),
                 _ => (child.name.to_string(), format!("{}/{}", folder_path.trim_end_matches('/'), child.name)),
             };
-            let explanation = (!path.is_empty())
-                .then(|| explain_path(&path, &snapshot.home, &snapshot.knowledge))
-                .flatten()
-                .map(|index| snapshot.knowledge.locations[index].clone());
+            let explanation = (!path.is_empty()).then(|| folder_explanation(snapshot, &path)).flatten();
             TreeChild {
                 name,
                 path,
@@ -1398,6 +1415,31 @@ mod tests {
         forget_removed(&mut snapshot, &["/Users/test/Documents/web", "/Applications/Kept.app"], 0);
         assert!(snapshot.find_finding("/Users/test/Documents/web/node_modules").is_none(), "its project is gone");
         assert!(apps(&snapshot).is_empty(), "the uninstalled app is off the Apps screen");
+    }
+
+    #[test]
+    fn a_folder_whose_rule_is_about_its_contents_is_not_given_their_verdict() {
+        let (_disk, snapshot) = snapshot();
+        let row = |folder: Option<&str>, path: &str| {
+            let listing = tree_listing(&snapshot, folder);
+            let child = listing.children.into_iter().find(|child| child.path == path).unwrap_or_else(|| panic!("no row for {path}"));
+            let explanation = child.explanation.expect("an explanation");
+            (explanation.title, explanation.verdict)
+        };
+        assert_eq!(row(None, "/Applications"), ("Applications".to_string(), Verdict::Keep), "the folder is never removed as a whole");
+        assert_eq!(row(Some("/Applications"), "/Applications/Kept.app"), ("Application".to_string(), Verdict::Review), "each app keeps its own verdict");
+        assert_eq!(row(Some("/Users/test/Library"), "/Users/test/Library/Logs"), ("Logs".to_string(), Verdict::Keep));
+        assert_eq!(row(None, "/Users"), ("Accounts".to_string(), Verdict::Keep), "a Keep folder is already described as itself");
+        let applications = tree_listing(&snapshot, None).children.into_iter().find(|child| child.path == "/Applications").unwrap();
+        assert_eq!(applications.explanation.unwrap().why, None, "the advice about removing an app belongs to each app");
+    }
+
+    #[test]
+    fn one_small_file_in_a_folder_listing_is_singular() {
+        let (_disk, snapshot) = snapshot();
+        let listing = tree_listing(&snapshot, Some("/Applications/Kept.app/Contents"));
+        let names: Vec<&str> = listing.children.iter().map(|child| child.name.as_str()).collect();
+        assert_eq!(names, vec!["1 small file"]);
     }
 
     #[test]

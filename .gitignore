@@ -34,7 +34,7 @@ src-tauri/gen/
 *.key.pub
 
 # Local-only: real scan data, screenshots and research that contain personal paths
-# or private data. Never commit these (the repo is public).
+# or private data. Never commit these, whoever can see the repo.
 dev-fixtures/
 .impeccable/review/
 reports/

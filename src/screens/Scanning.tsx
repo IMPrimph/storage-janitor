@@ -40,8 +40,9 @@ export function Scanning({ expectedBytes, onCancel }: { expectedBytes: number; o
           <div className="scan-found">
             <h2 className="scan-found-title">Found so far</h2>
             <ul>
-              {progress.found.map(([name, bytes]) => (
-                <li key={name}>
+              {/* Two areas can share a name (Library at the top of the disk and in your home), so the name alone is no key. */}
+              {progress.found.map(([name, bytes], index) => (
+                <li key={`${index}-${name}`}>
                   <span className="scan-found-name">{name}</span>
                   <span className="scan-found-bar" aria-hidden="true">
                     <span style={{ width: `${Math.max((bytes / progress.found[0][1]) * 100, 2)}%` }} />

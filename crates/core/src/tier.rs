@@ -1,13 +1,13 @@
 use serde::{Deserialize, Serialize};
 
-/// Safety classification for a scanned path. Controls what the UI may do with it.
+/// Safety classification for a scanned path. Controls what the Cleaner may do with it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Tier {
-    /// On the curated allowlist of regenerable caches — eligible for deletion.
+    /// Rebuilds itself (a known cache, a log, build output): may be deleted outright.
     Safe,
-    /// Large/unknown, neither clearly cache nor explicitly protected — shown for awareness only.
+    /// The user might want it: only ever moved to the Trash.
     Review,
-    /// Application data, system, or other protected location — never deletable.
+    /// Never touched: the user's files, app data, system files, and anything not found in the last scan.
     Protected,
 }

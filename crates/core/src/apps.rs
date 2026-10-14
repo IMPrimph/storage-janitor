@@ -43,7 +43,17 @@ pub fn installed_apps(folders: &[PathBuf]) -> Vec<InstalledApp> {
     // A bundle that doesn't resolve (a dangling `Foo.app` symlink) makes `mdls` stop
     // at it, losing the values of every bundle after it in the same call.
     bundles.retain(|bundle| bundle.exists());
+    // A link to an app that lives elsewhere (Safari in /Applications points into /System) is
+    // listed where the app really is, so macOS's own apps are told apart from installed ones.
+    for bundle in &mut bundles {
+        if bundle.is_symlink() {
+            if let Ok(real) = std::fs::canonicalize(&*bundle) {
+                *bundle = real;
+            }
+        }
+    }
     bundles.sort();
+    bundles.dedup();
 
     let mut apps = Vec::with_capacity(bundles.len());
     for chunk in bundles.chunks(64) {
@@ -146,7 +156,8 @@ pub fn is_leftover(folder_name: &str, known_ids: &HashSet<String>) -> bool {
     let Some(id) = bundle_id_in(folder_name) else { return false };
     let id = id.to_lowercase();
     // Apple's own, and shared runtimes/helpers many apps use, are never called leftovers.
-    const SHARED: [&str; 6] = ["com.apple.", "com.github.electron", "com.electron.", "org.chromium.", "org.python.", "org.mozilla."];
+    const SHARED: [&str; 7] =
+        ["com.apple.", "com.github.electron", "com.electron.", "org.chromium.", "org.python.", "org.mozilla.", "io.branch."];
     if SHARED.iter().any(|prefix| id.starts_with(prefix)) || id.contains(".helper") {
         return false;
     }
@@ -201,6 +212,26 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         std::os::unix::fs::symlink(folder.path().join("Gone.app"), folder.path().join("Foo.app")).unwrap();
         assert!(installed_apps(&[folder.path().to_path_buf()]).is_empty());
+    }
+
+    #[test]
+    fn an_app_linked_from_another_folder_is_listed_where_it_really_is() {
+        let folder = tempfile::tempdir().unwrap();
+        let real = folder.path().join("elsewhere/Real.app");
+        std::fs::create_dir_all(real.join("Contents")).unwrap();
+        let applications = folder.path().join("Applications");
+        std::fs::create_dir_all(&applications).unwrap();
+        // How Safari sits in /Applications: a link to the app inside /System.
+        std::os::unix::fs::symlink(&real, applications.join("Linked.app")).unwrap();
+        let apps = installed_apps(&[applications]);
+        assert_eq!(apps.len(), 1);
+        assert_eq!(apps[0].path, std::fs::canonicalize(&real).unwrap().to_string_lossy());
+    }
+
+    #[test]
+    fn a_cache_named_after_a_shared_component_is_not_a_leftover() {
+        let known = known_ids(["com.google.Chrome"].into_iter());
+        assert!(!is_leftover("io.branch.network.cache", &known), "apps that embed Branch keep writing to it");
     }
 
     #[test]

@@ -50,7 +50,7 @@ pub fn disk_breakdown() -> Option<DiskBreakdown> {
             used_bytes: mount.used_bytes,
         })
         .collect();
-    volumes.sort_by(|left, right| right.used_bytes.cmp(&left.used_bytes));
+    volumes.sort_by_key(|volume| std::cmp::Reverse(volume.used_bytes));
 
     let used_by_mounted: u64 = volumes.iter().map(|volume| volume.used_bytes).sum();
     let container_used = data.total_bytes.saturating_sub(data.free_bytes);

@@ -3,7 +3,7 @@
 //! into boxes (the items a user reads and acts on), each tied to the location
 //! entry that explains it.
 
-use crate::tree::{Node, NodeKind};
+use crate::tree::{small_files_name, Node, NodeKind};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -185,6 +185,18 @@ pub fn explain_path(path: &str, home: &str, knowledge: &KnowledgeBase) -> Option
     best
 }
 
+/// Index of the location entry `path` is the folder of, when that entry's rule is about the
+/// things inside it (`/Applications`: each app in it) rather than about the folder itself.
+pub fn contents_location(path: &str, home: &str, knowledge: &KnowledgeBase) -> Option<usize> {
+    let patterns = pattern_trie(home, knowledge);
+    let own = path
+        .split('/')
+        .filter(|part| !part.is_empty())
+        .try_fold(&patterns, |node, component| node.child(component))?
+        .location?;
+    (knowledge.locations[own].boxes == BoxMode::Children).then_some(own)
+}
+
 /// Sorts `root` (a scan of the Data volume) into categories. `home` is the user's
 /// home as a user-facing path, e.g. `/Users/you`.
 pub fn build_inventory(root: &Node, home: &str, knowledge: &KnowledgeBase) -> Vec<CategoryTotal> {
@@ -204,9 +216,9 @@ pub fn build_inventory(root: &Node, home: &str, knowledge: &KnowledgeBase) -> Ve
         .filter(|total| total.bytes > 0)
         .collect();
     for total in &mut totals {
-        total.boxes.sort_by(|left, right| right.bytes.cmp(&left.bytes));
+        total.boxes.sort_by_key(|item| std::cmp::Reverse(item.bytes));
     }
-    totals.sort_by(|left, right| right.bytes.cmp(&left.bytes));
+    totals.sort_by_key(|total| std::cmp::Reverse(total.bytes));
     totals
 }
 
@@ -228,7 +240,7 @@ impl Sorter<'_> {
     ) {
         for child in &node.children {
             if child.kind == NodeKind::SmallFiles {
-                self.add_box(child, format!("{} small files", child.file_count), String::new(), inherited);
+                self.add_box(child, small_files_name(child.file_count), String::new(), inherited);
                 continue;
             }
             let child_path = format!("{path}/{}", child.name);
@@ -248,7 +260,7 @@ impl Sorter<'_> {
             }) {
                 for grandchild in &child.children {
                     let (name, grandchild_path) = match grandchild.kind {
-                        NodeKind::SmallFiles => (format!("{} small files", grandchild.file_count), String::new()),
+                        NodeKind::SmallFiles => (small_files_name(grandchild.file_count), String::new()),
                         _ => (grandchild.name.to_string(), format!("{child_path}/{}", grandchild.name)),
                     };
                     self.add_box(grandchild, name, grandchild_path, governing);
@@ -410,6 +422,29 @@ mod tests {
         assert_eq!(title("/Users/someone").as_deref(), Some("Another account"));
         assert_eq!(title("/Users/test/Projects").as_deref(), Some("Your home folder"));
         assert_eq!(title("/etc").as_deref(), Some("System files"));
+    }
+
+    #[test]
+    fn tells_a_folder_whose_rule_is_about_its_contents_from_an_item() {
+        let knowledge = KnowledgeBase::load_default().unwrap();
+        let rule = |path: &str| contents_location(path, "/Users/test", &knowledge).map(|index| knowledge.locations[index].title.clone());
+        assert_eq!(rule("/Applications").as_deref(), Some("Application"));
+        assert_eq!(rule("/Users/test/Library/Caches").as_deref(), Some("App cache"));
+        assert_eq!(rule("/private/var/folders/ab/cd/C").as_deref(), Some("Private cache"), "a wildcard stands for one folder");
+        assert_eq!(rule("/Applications/Foo.app"), None, "an item inside such a folder");
+        assert_eq!(rule("/Users/test/Library/Caches/Google/Chrome"), None, "a rule about the folder itself");
+        assert_eq!(rule("/Users/test/Projects"), None, "a folder with no rule of its own");
+    }
+
+    #[test]
+    fn a_single_small_file_is_not_called_files() {
+        let disk = tempdir().unwrap();
+        write_file(&disk.path().join("Users/test/Documents/note.txt"), 10);
+        write_file(&disk.path().join("Users/test/Downloads/a.txt"), 10);
+        write_file(&disk.path().join("Users/test/Downloads/b.txt"), 10);
+        let (totals, _) = inventory_of(disk.path());
+        assert_eq!(category(&totals, "documents").boxes[0].name, "1 small file");
+        assert_eq!(category(&totals, "downloads").boxes[0].name, "2 small files");
     }
 
     #[test]

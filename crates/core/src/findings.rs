@@ -147,8 +147,8 @@ pub fn find(root: &Node, home: &str, now: i64, min_file_bytes: u64, min_age_days
         walk(child, &format!("{home}/{}", child.name), now, min_file_bytes, min_age_seconds, synced, &mut findings);
     }
     findings.app_caches = app_caches(home_node, home);
-    findings.build_folders.sort_by(|left, right| right.bytes.cmp(&left.bytes));
-    findings.large_old_files.sort_by(|left, right| right.bytes.cmp(&left.bytes));
+    findings.build_folders.sort_by_key(|finding| std::cmp::Reverse(finding.bytes));
+    findings.large_old_files.sort_by_key(|finding| std::cmp::Reverse(finding.bytes));
     findings
 }
 
@@ -181,7 +181,7 @@ fn app_caches(home_node: &Node, home: &str) -> Vec<Finding> {
             caches.push(finding(storage, &format!("{app_path}/Service Worker/CacheStorage"), FindingKind::AppCache));
         }
     }
-    caches.sort_by(|left, right| right.bytes.cmp(&left.bytes));
+    caches.sort_by_key(|finding| std::cmp::Reverse(finding.bytes));
     caches
 }
 
