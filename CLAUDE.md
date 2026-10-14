@@ -69,6 +69,7 @@ crates/core/                   pure Rust engine (NO tauri dep) — the safety co
   src/volume.rs                whole-disk accounting: APFS volumes, free, purgeable, local snapshots
   src/locations.json           knowledge base: categories + known locations (description, verdict, why, owner apps)
   src/inventory.rs             sorts the tree into categories/items by longest-matching location
+  src/findings.rs              things found by shape: build folders in code projects, Electron app caches, large old files
   src/apps.rs                  installed apps (Spotlight + Info.plist) and leftovers of deleted apps
   src/running.rs               running apps (lsappinfo) for the "app is open" guard
   src/clean.rs                 Cleaner: 5 guards; Delete (Safe only) or move to Trash (Safe/Review)
@@ -87,8 +88,8 @@ src-tauri/                     the Tauri app (Rust)
   tauri.conf.json              window/bundle/updater config (+ embedded pubkey)
 src/                           React + TS frontend (Vite)
   App.tsx                      shell: sidebar (Free up space / What's using space / Apps / History), routing, selection
-  screens/                     Home, Space (biggest items / categories / folders), List, Apps, History, Onboarding, Scanning
-  components/                  ItemList, Selection (bar + review sheet), StorageBar, Verdict
+  screens/                     Home, Space (biggest items / what grew / categories / folders), Files, List, Apps, History, Settings, Onboarding, Scanning
+  components/                  ItemList, Selection (bar + review sheet), Fixes, Unlock, StorageBar, Verdict
   devHarness.ts                DEV ONLY: fixture-backed commands for headless screenshots
 index.html                     app webview entry (NOT the website)
 website/                       the marketing landing page (deployed to Vercel)
@@ -103,7 +104,9 @@ Removal: UI sends paths → `views::plan_removal` decides tier/disposal from the
 **Tauri commands:** `start_scan`, `cancel_scan`, `scan_progress`, `get_disk`,
 `get_home`, `get_overview`, `get_category`, `get_tree`, `get_apps`, `get_history`,
 `get_access`, `open_full_disk_access_settings`, `reveal_in_finder`, `get_app_icon`,
-`quit_app`, `preview_removal`, `remove_items`. Heavy ones are `async fn`.
+`quit_app`, `preview_removal`, `remove_items`, `get_fixes`, `run_fix`, `get_growth`,
+`get_low_disk_warning`, `set_low_disk_warning`, `get_exclusions`, `set_excluded`, plus the four
+licence commands in §4a. Heavy ones are `async fn`.
 
 ## 4. The safety model (the heart — do not weaken)
 
@@ -166,6 +169,16 @@ customer list. Everything below works offline.
 - App files under `~/Library/Application Support/StorageJanitor/`: `history.jsonl`, `licence.key`,
   `licence.jsonl`, `scans.jsonl`, `exclusions.json`, `low-disk-warned`. The low-disk agent is
   `~/Library/LaunchAgents/com.storagejanitor.lowdisk.plist` (only when the user turns the warning on).
+- **The free allowance is counted twice** (2026-10-13): from the metered removals in `history.jsonl`, and from
+  `license::AllowanceMark`, a plain number in `~/Library/Preferences/com.storagejanitor.app.allowance` that only
+  goes up. The larger wins, so deleting the support folder or reinstalling no longer resets the 2 GB. It is a
+  speed bump, not a lock: deleting both resets it, and nothing offline can stop that. The website says a note
+  stays after uninstalling but does not print its path (owner may choose to print it). When the app is signed
+  with a Developer ID, keep the mark in the Keychain too (unsigned, macOS would ask for the password after
+  every update). The stronger, separate hole is key sharing: a licence works on any Mac until Polar's
+  activation is wired.
+- **Audience (owner, 2026-10-13): both, equally.** Non-technical Mac owners and developers. The homepage has a
+  section for each, built from the rules (`ANY_MAC`, `DEVELOPER_MAC` in the generator).
 
 ## 5. Key technical decisions / gotchas (learn from these)
 
@@ -188,7 +201,7 @@ customer list. Everything below works offline.
   right after the returned-attrs header (a past parse-order bug read out of bounds).
 - **Scan the Data volume (`/System/Volumes/Data`), not `/`** — firmlinks would double-count.
   On APFS, per-volume "used" comes from `ATTR_VOL_SPACEUSED`, not `statfs` (container-wide).
-- **Toolchain: Command Line Tools only, NO Xcode.** Rust 1.94, Node 22. `cargo
+- **Toolchain: Command Line Tools only, NO Xcode.** Rust stable (1.99 on 2026-10-10), Node 22. `cargo
   build`/`run`/`test` and `npm run tauri dev` all work. (`swift test` does NOT — a
   past Swift detour hit a missing dylib; Swift was fully removed.)
 - **Tauri sync vs async commands:** sync commands run on the **main thread** and
@@ -272,32 +285,62 @@ solo project commits to `main` and releases by tag.
 
 Static site in `website/`, deployed on Vercel at https://storage-janitor.vercel.app. The root
 `vercel.json` pins `framework: null`, empty build command, `outputDirectory: website`, so Vercel
-serves the folder as-is. **Pushing to `main` auto-redeploys.**
+serves the folder as-is; it also redirects to trailing-slash addresses and caches `fonts/` and `img/`.
+**Pushing to `main` auto-redeploys.**
 
-- **Pages** (rebuilt 2026-10-01 for the general-user product and AEO): `/`, `/pricing/`,
-  `/what-is-system-data-on-mac/`, `/mac-storage-full/`, `/storagejanitor-vs-daisydisk/`,
-  `/storagejanitor-vs-cleanmymac/`, `/what-it-touches/` (the rules, generated from `locations.json`). Each article opens with a direct answer and ends with FAQs.
-- **Generated, then committed:** `python3 scripts/build_website.py` writes the seven pages,
-  `sitemap.xml`, `llms.txt` and `favicon.svg` (shared nav, footer, JSON-LD: SoftwareApplication,
-  FAQPage, Article, BreadcrumbList). Edit copy in that script, not in the HTML. `style.css`,
-  `img/`, `fonts/`, `og.png`, `favicon.ico` and `apple-touch-icon.png` are kept by hand.
-- **Look:** the app's own world (`DESIGN.md`): white and cool-grey grounds, Sofia Sans Extra
-  Condensed (self-hosted in `fonts/`) for headlines, system font for text, green only for "safe".
-  Light and dark follow the visitor's system setting. The mark is a three-block storage bar.
+- **Pages** (12, rebuilt 2026-10-13 with a new look and for search): `/`, `/guides/` (the hub), `/pricing/`,
+  `/about/`, `/what-it-touches/` (the rules, generated from `locations.json`), five guides
+  (`/what-is-system-data-on-mac/`, `/mac-storage-full/`, `/clear-cache-on-mac/`,
+  `/time-machine-local-snapshots/`, `/free-up-space-mac-developers/`) and two comparisons
+  (`/storagejanitor-vs-daisydisk/`, `/storagejanitor-vs-cleanmymac/`). Each reading page opens with a direct
+  answer, then "In short", then the detail, then FAQs and "Read next". Guides quote the app's own rules with
+  `rules([...paths])`, so they can't drift from what ships.
+- **Generated, then committed:** `python3 scripts/build_website.py` writes every page, `404.html`,
+  `sitemap.xml`, `robots.txt`, `llms.txt`, the IndexNow key file and `favicon.svg` (shared nav, footer and
+  closing band; JSON-LD: Organization, WebSite, WebPage, SoftwareApplication, Article, FAQPage, HowTo,
+  BreadcrumbList, ItemList). Edit copy in that script, not in the HTML; a new guide is one `article(...)` call
+  plus a line in `GUIDES`, `PUBLISHED` and `LAST_MODIFIED`. Bump `LAST_MODIFIED` only for pages you edit.
+  `style.css`, `site.js`, `img/`, `fonts/`, `og.png`, `favicon.ico` and `apple-touch-icon.png` are kept by hand.
+- **Look** (`DESIGN.md`, "Website"): its own look, not the app's. Deep pine (`#0b3b2c`) opens and closes
+  every page, mint (`#5ee6a8`) is the primary action, the middle is white with a pale green band, and
+  headlines are Bricolage Grotesque (self-hosted in `fonts/`). No storage category is green, so green stays
+  the product's colour. Light and dark follow the visitor's system setting.
+- **`site.js` is an extra, never a requirement:** the phone menu, the storage bar's switch, the example list's
+  running totals, the rules search and the contents marker. Every page must read and work with it turned off.
 - **Screenshots** (`img/*.webp`) are real app captures with **synthetic demo data**, taken through
   the dev harness; never publish captures of a real disk. To re-capture: move `dev-fixtures/` aside,
   copy `scripts/demo-fixtures/*.json` into a fresh `dev-fixtures/` (plus `home-free.json`, a copy of
   `home.json`), capture `?screen=home|space|review` at 1120×720 @2x (phone crops from a 584-wide
-  window), convert with `cwebp`, then put the real fixtures back. Desktop and phone crops, light and dark.
+  window), convert with `cwebp`, then put the real fixtures back. `pane-*` and `sheet-*` are cut out of
+  `space-*` and `review-*` (the content pane without the 512 px sidebar; the review sheet at x 501, y 49,
+  1238×1342): re-cut them after a re-capture. Cutting is fine; never redraw a screenshot.
 - **Claims:** price is $9.99 one-time. Every claim must be true of the app as built, and competitor
-  claims must not go beyond the competitor's own pages (re-read 2026-10-01, dated and linked).
-  No testimonials, user counts or benchmarks exist; do not add any.
+  claims must not go beyond the competitor's own pages (re-read 2026-10-01, dated and linked). Facts about
+  macOS are stated in Apple's or the tool's own terms and linked (Apple Support, `man tmutil`).
+  No testimonials, user counts, ratings or benchmarks exist; do not add any, in the copy or in the JSON-LD.
+- **Search (SEO, and AI answers):** Google's own guidance (its generative-AI search guide, 2026-07) is that
+  AI answers use the same index and ranking as Search, so there is no separate trick: indexable pages, helpful
+  first-hand content, text that matches the page data, good page experience. What the site does for it: one
+  h1 and ordered headings, a direct answer first, dated and sourced claims, canonical addresses, a sitemap with
+  real change dates, page data on every page, `robots.txt` naming the search and AI crawlers that must be
+  allowed to be quoted (OpenAI, Anthropic, Perplexity each document this), and `llms.txt` (Google ignores it;
+  some other tools read it). **Don't** add pages that only reword another page for a different search phrase:
+  Google treats that as spam. Google no longer shows FAQ results, and shows its app result only with a real
+  rating, so the page data describes the app without earning those. Checks run on 2026-10-13: Lighthouse
+  (SEO 100), a link, heading and page-data audit, Chrome and WebKit at ten widths.
+- **After a deploy:** run `./scripts/indexnow.sh` (tells Bing and other IndexNow engines the pages changed;
+  it refuses to run until the key file is live). Once, by the owner: add the site in Google Search Console and
+  Bing Webmaster Tools and submit `sitemap.xml`. When the site moves to its own domain, change `BASE` in the
+  generator and rebuild.
 - **Do not deploy the new site before the paid build is released:** the Download buttons point at
   `releases/latest`, which is still the old free v0.1.0, and there is no checkout yet.
 
 ## 10. Current state & possible next work
 
 - ✅ v0.1.0 shipped (old UI), auto-update live, website live.
+- 📋 **Launch to-do list** (2026-10-13): `docs/plans/2026-10-13-launch-todo.md`. Every open item, split
+  into what only the owner can do, the decisions owed, and what Claude does next. The owner wants to
+  come back to it at the end; tick items there as they are done.
 - 🚧 Task-first rebuild in progress — status and task list in
   `docs/plans/2026-09-29-full-disk-explainer.md`. Launch work (notarization,
   pricing, licensing, marketing) is deliberately last; research in `reports/`.

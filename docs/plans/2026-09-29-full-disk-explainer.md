@@ -31,7 +31,8 @@ Explore drill-in re-walked the subtree each click (up to ~13 s per click).
 A non-technical Mac owner (often 256 GB) whose Mac says "storage almost full" and shows a huge,
 unexplained "System Data". They are anxious, distrust "cleaner" apps (CleanMyMac deleted real
 data for people), and want: *what is using my space, can I delete it, and will I break anything?*
-Developers are a secondary audience (Xcode, Docker, npm…).
+Developers (Xcode, Docker, npm…) were a secondary audience in this plan; since 2026-10-13 the owner's
+decision is **both audiences, equally**.
 
 ## UX structure (to be refined + visually designed with impeccable before building)
 **Form factor:** native-feeling macOS window — sidebar + content, default ~1040×720, min ~760×520,

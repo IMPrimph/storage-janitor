@@ -1,10 +1,10 @@
 # StorageJanitor
 
-A native macOS (Apple Silicon) storage analyzer and **safe** cache cleaner for
-developers, built with **Tauri (Rust backend + React/TS UI)**. It groups disk
-usage by the app that owns it and reclaims regenerable caches behind guards that
-make deleting application *data* structurally impossible — with a full audit log
-of every deletion.
+A native macOS (Apple Silicon) desktop app, built with **Tauri (Rust backend +
+React/TS UI)**, that scans the whole disk, explains in plain English what is using
+space (including macOS's opaque "System Data"), and removes only what the user
+chooses — deleting things that rebuild themselves (caches, logs, build files) and
+moving everything else to the Trash. Every removal is recorded in an audit log.
 
 Design doc: [`docs/plans/2026-06-02-storage-janitor-design.md`](docs/plans/2026-06-02-storage-janitor-design.md)
 
@@ -15,6 +15,31 @@ for any Mac user: one scan, plain-English explanations for everything big, and
 safe removal (delete what rebuilds itself, Trash the rest). See
 [`docs/plans/2026-09-29-full-disk-explainer.md`](docs/plans/2026-09-29-full-disk-explainer.md)
 and `CLAUDE.md` §3–4 for the architecture and safety model.
+
+## Running it on another Mac
+
+There is no `.env` file and none is needed: the app has no server, no API keys and no accounts.
+
+1. Install the Xcode Command Line Tools (`xcode-select --install`; full Xcode is not needed).
+2. Install Rust stable with rustup, Node 22 and Python 3 (Python only builds the website).
+3. Clone the repository (it is private: the owner adds you on GitHub), then run `npm install`.
+4. Run `npm run tauri dev` to start the app, or the test commands below.
+
+Every environment variable the code reads is optional: `SJ_LICENCE` (a licence for the
+`dev_fixtures` example), `SHOW_UNREADABLE` (a `scan_bench` option) and `TAURI_DEV_HOST`.
+
+Three jobs need a private key that is never in the repository and never shared in chat:
+
+- **Testing the full version by hand** needs a licence. Ask the owner for a test licence string
+  minted with the development key; never share the key file itself.
+- **`npm run tauri build`** stops at the end without the updater key. Build without update files
+  instead: `npx tauri build --bundles app --config '{"bundle":{"createUpdaterArtifacts":false}}'`.
+- **Releases** are built by GitHub Actions with repository secrets (`TAURI_SIGNING_PRIVATE_KEY`, and
+  the Apple ones once notarization is set up). Only the owner manages those.
+
+Not in the repository on purpose (git-ignored): `dev-fixtures/`, `reports/`, `research_notes/` and
+`.impeccable/review/` hold personal data. For the UI harness, use the demo data in
+`scripts/demo-fixtures/` (see `CLAUDE.md` section 9).
 
 ## Develop
 
