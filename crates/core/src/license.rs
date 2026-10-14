@@ -141,8 +141,7 @@ impl LicenceStore {
 }
 
 /// Bytes the free allowance has been spent on: what the history says was removed without a licence.
-// ponytail: the history file is the ledger, so deleting it resets the allowance. Keep a second
-// copy of the total (Keychain) if that turns out to matter at this price.
+/// The history can be deleted, so `AllowanceMark` keeps a second note of the total.
 pub fn allowance_used(history: &[AuditEntry]) -> u64 {
     history
         .iter()
@@ -185,6 +184,48 @@ impl Entitlement {
     /// Bytes the free version may still remove; `None` when licensed (no limit).
     pub fn allowance_left(&self) -> Option<u64> {
         (!self.licensed()).then(|| self.allowance_bytes.saturating_sub(self.allowance_used))
+    }
+}
+
+/// A second note of how much of the free allowance has been used, kept apart from the removal
+/// history, so that deleting the history doesn't hand the allowance back. It only ever goes up.
+/// It is a plain number in a small file: a speed bump for the casual case, not a lock. Anyone
+/// who deletes both starts again, and anyone can still remove by hand what the app shows them.
+// ponytail: once the app is signed with a Developer ID, keep this in the Keychain as well. On an
+// unsigned build macOS would ask for the login password again after every update.
+pub struct AllowanceMark {
+    path: PathBuf,
+}
+
+impl AllowanceMark {
+    pub fn new(path: PathBuf) -> Self {
+        Self { path }
+    }
+
+    /// Bytes noted as used; nothing when the note is missing or isn't a number.
+    pub fn read(&self) -> u64 {
+        std::fs::read_to_string(&self.path).ok().and_then(|text| text.trim().parse().ok()).unwrap_or(0)
+    }
+
+    /// Notes `used` if that is more than the note already says.
+    pub fn raise(&self, used: u64) {
+        if used <= self.read() {
+            return;
+        }
+        if let Some(folder) = self.path.parent() {
+            let _ = std::fs::create_dir_all(folder);
+        }
+        // A note that can't be written just stays behind the history; a removal is never held up for it.
+        let _ = std::fs::write(&self.path, used.to_string());
+    }
+}
+
+impl Entitlement {
+    /// Counts whichever is larger, the history or the note, and brings the note up to date.
+    pub fn remembering(mut self, mark: &AllowanceMark) -> Self {
+        self.allowance_used = self.allowance_used.max(mark.read());
+        mark.raise(self.allowance_used);
+        self
     }
 }
 
@@ -314,5 +355,45 @@ mod tests {
         let contents = std::fs::read_to_string(&path).unwrap();
         let last: LicenceEvent = serde_json::from_str(contents.lines().last().unwrap()).unwrap();
         assert_eq!(last.event, "activated");
+    }
+
+    #[test]
+    fn deleting_the_history_does_not_bring_the_allowance_back() {
+        let folder = tempfile::tempdir().unwrap();
+        let mark = AllowanceMark::new(folder.path().join("mark"));
+        let spent = Entitlement::new(None, &[removal(1_500_000_000, "deleted")]).remembering(&mark);
+        assert_eq!(spent.allowance_left(), Some(500_000_000));
+
+        let after_the_history_is_deleted = Entitlement::new(None, &[]).remembering(&mark);
+        assert_eq!(after_the_history_is_deleted.allowance_left(), Some(500_000_000));
+    }
+
+    #[test]
+    fn the_mark_never_goes_down() {
+        let folder = tempfile::tempdir().unwrap();
+        let mark = AllowanceMark::new(folder.path().join("mark"));
+        mark.raise(100);
+        mark.raise(40);
+        assert_eq!(mark.read(), 100);
+    }
+
+    #[test]
+    fn a_garbled_mark_counts_as_nothing_and_is_written_over() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("mark");
+        std::fs::write(&path, "not a number").unwrap();
+        let mark = AllowanceMark::new(path);
+        assert_eq!(mark.read(), 0);
+        mark.raise(7);
+        assert_eq!(mark.read(), 7);
+    }
+
+    #[test]
+    fn a_deleted_mark_is_written_again_from_the_history() {
+        let folder = tempfile::tempdir().unwrap();
+        let mark = AllowanceMark::new(folder.path().join("not/there/yet/mark"));
+        let entitlement = Entitlement::new(None, &[removal(1_500_000_000, "deleted")]).remembering(&mark);
+        assert_eq!(entitlement.allowance_left(), Some(500_000_000));
+        assert_eq!(mark.read(), 1_500_000_000);
     }
 }

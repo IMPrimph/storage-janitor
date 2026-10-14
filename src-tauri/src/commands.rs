@@ -13,7 +13,7 @@ use storage_janitor_core::audit::{AuditEntry, AuditLog};
 use storage_janitor_core::clean::{CleanOutcome, CleanRejection, CleanResult, Cleaner, Disposal};
 use storage_janitor_core::fixes;
 use storage_janitor_core::growth::{self, ScanStore};
-use storage_janitor_core::license::{self, Entitlement, Feature, LicenceEvent, LicenceStore};
+use storage_janitor_core::license::{self, AllowanceMark, Entitlement, Feature, Licence, LicenceEvent, LicenceStore};
 use storage_janitor_core::lowdisk;
 use storage_janitor_core::running::RunningApps;
 use storage_janitor_core::tier::Tier;
@@ -39,11 +39,20 @@ fn licence_store() -> LicenceStore {
     LicenceStore::new(support_dir().join("licence.key"))
 }
 
-/// What this copy may do: the licence on disk, and how much of the free allowance the history has used.
+fn allowance_mark() -> AllowanceMark {
+    AllowanceMark::new(PathBuf::from(home_dir()).join("Library/Preferences/com.storagejanitor.app.allowance"))
+}
+
+/// What this copy may do: the licence on disk, and how much of the free allowance has been used.
 fn entitlement() -> Entitlement {
-    let licence = licence_store().load();
-    match AuditLog::new(audit_log_path()).read_all() {
-        Ok(history) => Entitlement::new(licence, &history),
+    entitlement_from(licence_store().load(), &AuditLog::new(audit_log_path()), &allowance_mark())
+}
+
+/// The history says what was removed without a licence. The mark is a second note of that total,
+/// kept outside the support folder, so deleting the history doesn't bring the allowance back.
+fn entitlement_from(licence: Option<Licence>, history: &AuditLog, mark: &AllowanceMark) -> Entitlement {
+    match history.read_all() {
+        Ok(history) => Entitlement::new(licence, &history).remembering(mark),
         // The history is there but can't be read: what was already spent is unknown, so
         // nothing is left. (A missing history is a fresh allowance, and reads as empty.)
         Err(_) => {
@@ -1185,5 +1194,31 @@ mod tests {
         assert_eq!(report.results.len(), 1, "the second item was never handed to the Cleaner");
         assert_eq!(report.skipped.last().map(|item| item.path.as_str()), Some(fixture.trashed().as_str()));
         assert!(Path::new(&fixture.trashed()).exists());
+    }
+
+    #[test]
+    fn deleting_the_history_file_does_not_reset_the_free_allowance() {
+        let folder = tempfile::tempdir().unwrap();
+        let history_file = folder.path().join("support/history.jsonl");
+        std::fs::create_dir_all(history_file.parent().unwrap()).unwrap();
+        let history = AuditLog::new(&history_file);
+        let mark = AllowanceMark::new(folder.path().join("elsewhere/allowance"));
+        history
+            .append(&AuditEntry {
+                operation_id: "op-1".into(),
+                timestamp: "2026-10-13T10:00:00Z".into(),
+                trigger: "Free up space".into(),
+                app: None,
+                path: "/Users/test/Library/Caches/Example".into(),
+                bytes_freed: 1_500_000_000,
+                status: "deleted".into(),
+                regenerates: true,
+                metered: true,
+            })
+            .unwrap();
+        assert_eq!(entitlement_from(None, &history, &mark).allowance_left(), Some(500_000_000));
+
+        std::fs::remove_dir_all(history_file.parent().unwrap()).unwrap();
+        assert_eq!(entitlement_from(None, &history, &mark).allowance_left(), Some(500_000_000), "the support folder is gone, the allowance is not back");
     }
 }
