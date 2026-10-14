@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mac storage guides: System Data, caches, snapshots and more</title>
+    <meta name="description" content="Plain guides to Mac storage: what System Data is, which caches are safe to delete, local snapshots, and what to remove first when the disk is full." />
+    <link rel="canonical" href="https://storage-janitor.vercel.app/guides/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="theme-color" content="#0b3b2c" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:site_name" content="StorageJanitor" />
+    <meta property="og:title" content="Mac storage guides: System Data, caches, snapshots and more" />
+    <meta property="og:description" content="Plain guides to Mac storage: what System Data is, which caches are safe to delete, local snapshots, and what to remove first when the disk is full." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://storage-janitor.vercel.app/guides/" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content="https://storage-janitor.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="StorageJanitor: see what's filling your Mac, free up what's safe. The app window shows 12.4 GB safe to delete right now." />
+    
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Mac storage guides: System Data, caches, snapshots and more" />
+    <meta name="twitter:description" content="Plain guides to Mac storage: what System Data is, which caches are safe to delete, local snapshots, and what to remove first when the disk is full." />
+    <meta name="twitter:image" content="https://storage-janitor.vercel.app/og.png" />
+    <meta name="twitter:image:alt" content="StorageJanitor: see what's filling your Mac, free up what's safe. The app window shows 12.4 GB safe to delete right now." />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://storage-janitor.vercel.app/#organization",
+      "name": "StorageJanitor",
+      "url": "https://storage-janitor.vercel.app/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://storage-janitor.vercel.app/apple-touch-icon.png",
+        "width": 180,
+        "height": 180
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://storage-janitor.vercel.app/#website",
+      "name": "StorageJanitor",
+      "url": "https://storage-janitor.vercel.app/",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "https://storage-janitor.vercel.app/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://storage-janitor.vercel.app/guides/#webpage",
+      "url": "https://storage-janitor.vercel.app/guides/",
+      "name": "Mac storage guides: System Data, caches, snapshots and more",
+      "description": "Plain guides to Mac storage: what System Data is, which caches are safe to delete, local snapshots, and what to remove first when the disk is full.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://storage-janitor.vercel.app/#website"
+      },
+      "about": {
+        "@id": "https://storage-janitor.vercel.app/#app"
+      },
+      "primaryImageOfPage": {
+        "@type": "ImageObject",
+        "url": "https://storage-janitor.vercel.app/og.png",
+        "width": 1200,
+        "height": 630
+      },
+      "datePublished": "2026-10-13T00:00:00+00:00",
+      "dateModified": "2026-10-13T00:00:00+00:00"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "StorageJanitor",
+          "item": "https://storage-janitor.vercel.app/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://storage-janitor.vercel.app/guides/"
+        }
+      ]
+    },
+    {
+      "@type": "ItemList",
+      "name": "Guides to Mac storage",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "What is System Data on Mac?",
+          "url": "https://storage-janitor.vercel.app/what-is-system-data-on-mac/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Mac storage full: what to remove first",
+          "url": "https://storage-janitor.vercel.app/mac-storage-full/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "How to clear the cache on a Mac",
+          "url": "https://storage-janitor.vercel.app/clear-cache-on-mac/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Time Machine local snapshots",
+          "url": "https://storage-janitor.vercel.app/time-machine-local-snapshots/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "name": "Free up space on a developer's Mac",
+          "url": "https://storage-janitor.vercel.app/free-up-space-mac-developers/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 6,
+          "name": "StorageJanitor vs DaisyDisk",
+          "url": "https://storage-janitor.vercel.app/storagejanitor-vs-daisydisk/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 7,
+          "name": "StorageJanitor vs CleanMyMac",
+          "url": "https://storage-janitor.vercel.app/storagejanitor-vs-cleanmymac/"
+        }
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://storage-janitor.vercel.app/#app",
+      "name": "StorageJanitor",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "macOS",
+      "processorRequirements": "Apple silicon (M1 or later)",
+      "description": "StorageJanitor is a Mac app that shows what is using your disk, explains each item in plain English (including System Data), says what is safe to delete, and removes only what you choose. Free to scan and to remove up to 2 GB in total; $9.99 once for the full version.",
+      "url": "https://storage-janitor.vercel.app/",
+      "image": "https://storage-janitor.vercel.app/og.png",
+      "screenshot": [
+        "https://storage-janitor.vercel.app/img/home-light.webp",
+        "https://storage-janitor.vercel.app/img/space-light.webp",
+        "https://storage-janitor.vercel.app/img/review-light.webp"
+      ],
+      "downloadUrl": "https://github.com/IMPrimph/storage-janitor/releases/latest",
+      "featureList": [
+        "Scans the whole internal disk",
+        "Splits System Data into app data, caches, system files and logs",
+        "A verdict and a reason on every item: Safe to delete, Check first or Keep",
+        "Recognizes developer tools: Xcode, Docker, package caches, build folders and AI model stores",
+        "Shows the full list before anything is removed",
+        "Moves anything you might want to the Trash instead of deleting it",
+        "Keeps a history of every removal",
+        "No account and no telemetry"
+      ],
+      "offers": [
+        {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD",
+          "description": "Free version: scan, and remove up to 2 GB in total"
+        },
+        {
+          "@type": "Offer",
+          "price": "9.99",
+          "priceCurrency": "USD",
+          "description": "Full version, one-time purchase"
+        }
+      ],
+      "publisher": {
+        "@id": "https://storage-janitor.vercel.app/#organization"
+      }
+    }
+  ]
+}
+    </script>
+    <link rel="preload" href="/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+    <script>document.documentElement.className = "js";</script>
+    <script src="/site.js" defer onerror="document.documentElement.className = ''"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="nav stage" data-nav>
+      <div class="wrap nav-inner">
+        <a class="brand" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#16181d"/><rect x="8" y="21" width="20" height="22" rx="4" fill="#fff"/><rect x="32" y="21" width="10" height="22" rx="4" fill="#8b8d98"/><rect x="46" y="21" width="10" height="22" rx="4" fill="#3dd68c"/></svg>StorageJanitor</a>
+        <nav class="nav-links" id="nav-links" aria-label="Main"><a href="/guides/" aria-current="page">Guides</a><a href="/storagejanitor-vs-daisydisk/">vs DaisyDisk</a><a href="/storagejanitor-vs-cleanmymac/">vs CleanMyMac</a><a href="/pricing/">Pricing</a></nav>
+        <a class="button button-primary button-small" href="https://github.com/IMPrimph/storage-janitor/releases/latest">Download</a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" hidden><span aria-hidden="true"></span><b>Menu</b></button>
+      </div>
+    </header>
+    <main id="main">
+      <section class="page-head stage">
+        <div class="wrap">
+          <nav class="crumbs" aria-label="Breadcrumb"><a href="/">StorageJanitor</a><span aria-current="page">Guides</span></nav>
+          <h1>Guides to Mac storage</h1>
+          <p class="answer">Plain answers to what a full Mac makes you ask: what System Data is, what is safe to delete, and what to leave alone. Each guide opens with the answer and works without the app.</p>
+        </div>
+      </section>
+      <section class="section">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>Understand your disk.</h2>
+            <p class="section-lead">What is using the space, why macOS doesn't say, and what to remove first.</p>
+          </div>
+          <ul class="hub"><li><a href="/what-is-system-data-on-mac/"><b>What is System Data on Mac?</b><span>What macOS puts in System Data, why it grows, and which parts are safe to delete.</span></a></li><li><a href="/mac-storage-full/"><b>Mac storage full: what to remove first</b><span>What to remove first when the disk is full, what to check, and what to leave alone.</span></a></li><li><a href="/clear-cache-on-mac/"><b>How to clear the cache on a Mac</b><span>Which caches are safe to delete, which hold things you'd miss, and how to clear each.</span></a></li><li><a href="/time-machine-local-snapshots/"><b>Time Machine local snapshots</b><span>What local snapshots are, when macOS removes them, and how to delete them yourself.</span></a></li><li><a href="/free-up-space-mac-developers/"><b>Free up space on a developer's Mac</b><span>Xcode, Docker, package caches, build folders and AI models: what is safe and what isn't.</span></a></li></ul>
+        </div>
+      </section>
+      <section class="section band">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>Compare the apps.</h2>
+            <p class="section-lead">Where StorageJanitor is the better choice, and where the other app is.</p>
+          </div>
+          <ul class="hub"><li><a href="/storagejanitor-vs-daisydisk/"><b>StorageJanitor vs DaisyDisk</b><span>A disk map against an explainer. Both $9.99 once.</span></a></li><li><a href="/storagejanitor-vs-cleanmymac/"><b>StorageJanitor vs CleanMyMac</b><span>One job for a one-time price, against an all-in-one suite.</span></a></li><li><a href="/what-it-touches/"><b>What StorageJanitor knows, and what it never touches</b><span>Every rule the app ships with, its verdict and the reason.</span></a></li><li><a href="/pricing/"><b>Pricing</b><span>Free to scan; $9.99 once for the full version.</span></a></li></ul>
+        </div>
+      </section>
+      <section class="closing stage">
+        <div class="closing-strip" aria-hidden="true"><span style="flex:52.3;background:#CF3897"></span><span style="flex:28.6;background:#978365"></span><span style="flex:21.4;background:#3E63DD"></span><span style="flex:18.9;background:#5B5BD6"></span><span style="flex:9.8;background:#0D7D72"></span><span style="flex:7.4;background:#EF5F00"></span><span style="flex:6.1;background:#8E4EC6"></span><span style="flex:5.0;background:#C9A988"></span><span style="flex:4.2;background:#0D74CE"></span><span style="flex:3.7;background:#AD7F58"></span><span style="flex:22.6;background:#5B5A63"></span><span style="flex:13.1;background:#77757F"></span><span style="flex:9.4;background:#46454D"></span><span style="flex:1.3;background:#9C9AA4"></span><span style="flex:9.9;background:#26252B"></span><span class="free" style="flex:31.4"></span></div>
+        <div class="wrap">
+          <h2>See what's filling your Mac.</h2>
+          <p class="closing-lead">Scanning is free. Nothing is removed until you've seen the list.</p>
+          <div class="actions"><a class="button button-primary" href="https://github.com/IMPrimph/storage-janitor/releases/latest">Download for Mac</a><a class="button button-quiet" href="/">See how it works</a></div><ul class="terms"><li><b>Free</b> to scan and to remove up to 2 GB in total</li><li><b>$9.99 once</b> for the full version</li><li>For <b>Apple Silicon</b> Macs</li></ul><p class="caveat">Not notarized by Apple yet: the first launch needs one Terminal command. <a href="/#first-launch">How</a>.</p>
+        </div>
+      </section>
+    </main>
+    <footer class="footer stage">
+      <div class="wrap footer-inner">
+        <div class="footer-about">
+          <a class="brand" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#16181d"/><rect x="8" y="21" width="20" height="22" rx="4" fill="#fff"/><rect x="32" y="21" width="10" height="22" rx="4" fill="#8b8d98"/><rect x="46" y="21" width="10" height="22" rx="4" fill="#3dd68c"/></svg>StorageJanitor</a>
+          <p>A storage explainer for Apple Silicon Macs. Free to scan; $9.99 once for the full version. Nothing leaves your Mac.</p>
+        </div>
+        <nav aria-label="Guides"><p class="footer-title">Guides</p><a href="/what-is-system-data-on-mac/">What is System Data on Mac?</a><a href="/mac-storage-full/">Mac storage full: what to remove first</a><a href="/clear-cache-on-mac/">How to clear the cache on a Mac</a><a href="/time-machine-local-snapshots/">Time Machine local snapshots</a><a href="/free-up-space-mac-developers/">Free up space on a developer's Mac</a></nav><nav aria-label="Compare"><p class="footer-title">Compare</p><a href="/storagejanitor-vs-daisydisk/">StorageJanitor vs DaisyDisk</a><a href="/storagejanitor-vs-cleanmymac/">StorageJanitor vs CleanMyMac</a></nav><nav aria-label="Product"><p class="footer-title">Product</p><a href="/#how">How it works</a><a href="/pricing/">Pricing</a><a href="/what-it-touches/">What it touches</a><a href="/about/">About</a><a href="https://github.com/IMPrimph/storage-janitor/releases/latest">Download</a></nav>
+      </div>
+    </footer>
+  </body>
+</html>

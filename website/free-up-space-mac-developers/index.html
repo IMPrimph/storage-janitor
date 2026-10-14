@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Free up disk space on a developer's Mac: what is safe to delete</title>
+    <meta name="description" content="Xcode build files, package caches, Docker, node_modules and AI models: which are safe to delete on a developer's Mac, and which only look like caches." />
+    <link rel="canonical" href="https://storage-janitor.vercel.app/free-up-space-mac-developers/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="theme-color" content="#0b3b2c" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:site_name" content="StorageJanitor" />
+    <meta property="og:title" content="Free up disk space on a developer's Mac: what is safe to delete" />
+    <meta property="og:description" content="Xcode build files, package caches, Docker, node_modules and AI models: which are safe to delete on a developer's Mac, and which only look like caches." />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://storage-janitor.vercel.app/free-up-space-mac-developers/" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content="https://storage-janitor.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="StorageJanitor: see what's filling your Mac, free up what's safe. The app window shows 12.4 GB safe to delete right now." />
+    <meta property="article:published_time" content="2026-10-13T00:00:00+00:00" />
+    <meta property="article:modified_time" content="2026-10-13T00:00:00+00:00" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Free up disk space on a developer's Mac: what is safe to delete" />
+    <meta name="twitter:description" content="Xcode build files, package caches, Docker, node_modules and AI models: which are safe to delete on a developer's Mac, and which only look like caches." />
+    <meta name="twitter:image" content="https://storage-janitor.vercel.app/og.png" />
+    <meta name="twitter:image:alt" content="StorageJanitor: see what's filling your Mac, free up what's safe. The app window shows 12.4 GB safe to delete right now." />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://storage-janitor.vercel.app/#organization",
+      "name": "StorageJanitor",
+      "url": "https://storage-janitor.vercel.app/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://storage-janitor.vercel.app/apple-touch-icon.png",
+        "width": 180,
+        "height": 180
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://storage-janitor.vercel.app/#website",
+      "name": "StorageJanitor",
+      "url": "https://storage-janitor.vercel.app/",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "https://storage-janitor.vercel.app/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://storage-janitor.vercel.app/free-up-space-mac-developers/#webpage",
+      "url": "https://storage-janitor.vercel.app/free-up-space-mac-developers/",
+      "name": "Free up disk space on a developer's Mac: what is safe to delete",
+      "description": "Xcode build files, package caches, Docker, node_modules and AI models: which are safe to delete on a developer's Mac, and which only look like caches.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://storage-janitor.vercel.app/#website"
+      },
+      "about": {
+        "@id": "https://storage-janitor.vercel.app/#app"
+      },
+      "primaryImageOfPage": {
+        "@type": "ImageObject",
+        "url": "https://storage-janitor.vercel.app/og.png",
+        "width": 1200,
+        "height": 630
+      },
+      "datePublished": "2026-10-13T00:00:00+00:00",
+      "dateModified": "2026-10-13T00:00:00+00:00"
+    },
+    {
+      "@type": "Article",
+      "@id": "https://storage-janitor.vercel.app/free-up-space-mac-developers/#article",
+      "headline": "Free up disk space on a developer's Mac",
+      "description": "Xcode build files, package caches, Docker, node_modules and AI models: which are safe to delete on a developer's Mac, and which only look like caches.",
+      "datePublished": "2026-10-13T00:00:00+00:00",
+      "dateModified": "2026-10-13T00:00:00+00:00",
+      "image": "https://storage-janitor.vercel.app/og.png",
+      "inLanguage": "en",
+      "author": {
+        "@id": "https://storage-janitor.vercel.app/#organization"
+      },
+      "publisher": {
+        "@id": "https://storage-janitor.vercel.app/#organization"
+      },
+      "mainEntityOfPage": {
+        "@id": "https://storage-janitor.vercel.app/free-up-space-mac-developers/#webpage"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "StorageJanitor",
+          "item": "https://storage-janitor.vercel.app/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "A developer's Mac",
+          "item": "https://storage-janitor.vercel.app/free-up-space-mac-developers/"
+        }
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://storage-janitor.vercel.app/#app",
+      "name": "StorageJanitor",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "macOS",
+      "processorRequirements": "Apple silicon (M1 or later)",
+      "description": "StorageJanitor is a Mac app that shows what is using your disk, explains each item in plain English (including System Data), says what is safe to delete, and removes only what you choose. Free to scan and to remove up to 2 GB in total; $9.99 once for the full version.",
+      "url": "https://storage-janitor.vercel.app/",
+      "image": "https://storage-janitor.vercel.app/og.png",
+      "screenshot": [
+        "https://storage-janitor.vercel.app/img/home-light.webp",
+        "https://storage-janitor.vercel.app/img/space-light.webp",
+        "https://storage-janitor.vercel.app/img/review-light.webp"
+      ],
+      "downloadUrl": "https://github.com/IMPrimph/storage-janitor/releases/latest",
+      "featureList": [
+        "Scans the whole internal disk",
+        "Splits System Data into app data, caches, system files and logs",
+        "A verdict and a reason on every item: Safe to delete, Check first or Keep",
+        "Recognizes developer tools: Xcode, Docker, package caches, build folders and AI model stores",
+        "Shows the full list before anything is removed",
+        "Moves anything you might want to the Trash instead of deleting it",
+        "Keeps a history of every removal",
+        "No account and no telemetry"
+      ],
+      "offers": [
+        {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD",
+          "description": "Free version: scan, and remove up to 2 GB in total"
+        },
+        {
+          "@type": "Offer",
+          "price": "9.99",
+          "priceCurrency": "USD",
+          "description": "Full version, one-time purchase"
+        }
+      ],
+      "publisher": {
+        "@id": "https://storage-janitor.vercel.app/#organization"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is it safe to delete Xcode's DerivedData?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. DerivedData holds build files, and Xcode recreates them on your next build. The first build afterwards is slower."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it safe to delete node_modules?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, if the project still has its package.json and lockfile: your package manager installs everything again. StorageJanitor marks node_modules Check first and moves it to the Trash, because reinstalling needs a connection and time."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I free up Docker disk space on a Mac?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Run docker system df to see what is using it, then docker system prune to remove stopped containers, unused networks, dangling images and unused build cache. Don't delete Docker's folder in ~/Library/Containers: that removes every container, every image and the data in your volumes."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I delete the ~/.npm folder?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Delete the cache inside it, not the folder. ~/.npm/_cacache holds packages npm downloaded before, and npm downloads them again when a project needs them. npm cache clean --force does the same thing."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it safe to delete ~/.gradle or ~/.m2?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not without looking. The downloaded packages come back on the next build, but your Gradle and Maven settings are in those folders too. They can hold signing keys and repository passwords, and those do not come back."
+          }
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="preload" href="/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+    <script>document.documentElement.className = "js";</script>
+    <script src="/site.js" defer onerror="document.documentElement.className = ''"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="nav stage" data-nav>
+      <div class="wrap nav-inner">
+        <a class="brand" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#16181d"/><rect x="8" y="21" width="20" height="22" rx="4" fill="#fff"/><rect x="32" y="21" width="10" height="22" rx="4" fill="#8b8d98"/><rect x="46" y="21" width="10" height="22" rx="4" fill="#3dd68c"/></svg>StorageJanitor</a>
+        <nav class="nav-links" id="nav-links" aria-label="Main"><a href="/guides/">Guides</a><a href="/storagejanitor-vs-daisydisk/">vs DaisyDisk</a><a href="/storagejanitor-vs-cleanmymac/">vs CleanMyMac</a><a href="/pricing/">Pricing</a></nav>
+        <a class="button button-primary button-small" href="https://github.com/IMPrimph/storage-janitor/releases/latest">Download</a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" hidden><span aria-hidden="true"></span><b>Menu</b></button>
+      </div>
+    </header>
+    <main id="main">
+      <header class="article-head stage">
+        <div class="wrap">
+          <nav class="crumbs" aria-label="Breadcrumb"><a href="/">StorageJanitor</a><span aria-current="page">A developer's Mac</span></nav>
+          <h1>Free up disk space on a developer's Mac</h1>
+          <p class="answer">On a developer's Mac the space usually goes to package caches, Xcode's build files and simulators, Docker's disk, build folders inside projects, and downloaded AI models. Package caches and Xcode's DerivedData are safe to delete: the tools download or rebuild them. Docker's disk, pnpm's store, and folders like <code>~/.gradle</code> and <code>~/.m2</code> are not: use each tool's own cleanup command.</p>
+          <p class="updated"><span>Updated <time datetime="2026-10-13">13 October 2026</time></span><a href="/">What is StorageJanitor?</a></p>
+        </div>
+      </header>
+      <div class="wrap article-grid">
+        <aside class="toc">
+          <nav aria-label="On this page">
+            <p class="toc-title">On this page</p>
+            <ol><li><a href="#in-short">In short</a></li><li><a href="#where-the-space-goes">Where the space goes</a></li><li><a href="#safe-to-delete-the-tool-rebuilds-it">Safe to delete: the tool rebuilds it</a></li><li><a href="#check-first-deleting-the-folder-costs-you-something">Check first: deleting the folder costs you something</a></li><li><a href="#build-folders-inside-your-projects">Build folders inside your projects</a></li><li><a href="#see-the-size-before-you-remove-anything">See the size before you remove anything</a></li><li><a href="#questions">Questions people ask</a></li></ol>
+          </nav>
+          <div class="toc-get">
+            <p><b>StorageJanitor</b> is free to scan, and $9.99 once for the full version.</p>
+            <a class="button button-primary button-small" href="https://github.com/IMPrimph/storage-janitor/releases/latest">Download for Mac</a>
+          </div>
+        </aside>
+        <article class="article">
+          <h2 id="in-short">In short</h2>
+          <ul class="in-short"><li>Safe to delete: Xcode's DerivedData, and the npm, Yarn, pip, uv and Homebrew caches. The tools rebuild them.</li><li>Don't delete Docker's folder or pnpm's store. Use <code>docker system prune</code> and <code>pnpm store prune</code>.</li><li><code>~/.gradle</code> and <code>~/.m2</code> also hold settings that can contain passwords and signing keys. Those do not come back.</li><li>Old projects keep their <code>node_modules</code> and build folders. Across many projects they add up.</li></ul>
+          <h2 id="where-the-space-goes">Where the space goes</h2>
+          <p>StorageJanitor started as this exact problem. On the Mac it was first built for, System Data showed 127 GB. The largest folders turned out to be Yarn's cache at 45 GB, npm's cache at 21 GB, Docker's disk at 19 GB, and the Puppeteer and uv caches at about 16 GB together. About 66 GB came back.</p>
+          <p>macOS's storage screen names none of those folders. Most of that space was counted as <a href="/what-is-system-data-on-mac/">System Data</a>.</p>
+
+          <h2 id="safe-to-delete-the-tool-rebuilds-it">Safe to delete: the tool rebuilds it</h2>
+          <p>These hold copies a tool can download or build again. The verdicts come from <a href="/what-it-touches/">the rules StorageJanitor ships with</a>.</p>
+          <ul class="ledger verdicts wide"><li data-verdict="safe"><span class="ledger-name">Xcode build files<span class="ledger-why">Build files Xcode creates while compiling. Xcode recreates them on your next build; the first build afterwards is slower.</span><code class="ledger-path">~/Library/Developer/Xcode/DerivedData</code></span><span class="verdict safe">Safe to delete</span></li><li data-verdict="safe"><span class="ledger-name">Device debug symbols<span class="ledger-why">Debug files for iPhones and iPads you've connected. Xcode downloads them again the next time you connect that device.</span><code class="ledger-path">~/Library/Developer/Xcode/iOS DeviceSupport</code></span><span class="verdict safe">Safe to delete</span></li><li data-verdict="safe"><span class="ledger-name">npm cache<span class="ledger-why">Packages npm downloaded before. npm downloads them again when a project needs them.</span><code class="ledger-path">~/.npm/_cacache</code></span><span class="verdict safe">Safe to delete</span></li><li data-verdict="safe"><span class="ledger-name">Yarn cache<span class="ledger-why">Packages Yarn downloaded before. Yarn downloads them again when a project needs them.</span><code class="ledger-path">~/Library/Caches/Yarn</code></span><span class="verdict safe">Safe to delete</span></li><li data-verdict="safe"><span class="ledger-name">pip cache<span class="ledger-why">Python packages pip downloaded before. pip downloads them again when needed.</span><code class="ledger-path">~/Library/Caches/pip</code></span><span class="verdict safe">Safe to delete</span></li><li data-verdict="safe"><span class="ledger-name">uv cache<span class="ledger-why">Python packages uv downloaded before. uv downloads them again when a project needs them.</span><code class="ledger-path">~/.cache/uv</code></span><span class="verdict safe">Safe to delete</span></li><li data-verdict="safe"><span class="ledger-name">Homebrew downloads<span class="ledger-why">Installers Homebrew downloaded. Homebrew keeps these only to reinstall faster; 'brew cleanup' removes them too.</span><code class="ledger-path">~/Library/Caches/Homebrew</code></span><span class="verdict safe">Safe to delete</span></li><li data-verdict="safe"><span class="ledger-name">Go build cache<span class="ledger-why">Compiled Go packages kept to speed up builds. Go rebuilds it on your next build.</span><code class="ledger-path">~/Library/Caches/go-build</code></span><span class="verdict safe">Safe to delete</span></li><li data-verdict="safe"><span class="ledger-name">CocoaPods cache<span class="ledger-why">Pods downloaded before. pod install downloads them again when needed.</span><code class="ledger-path">~/Library/Caches/CocoaPods</code></span><span class="verdict safe">Safe to delete</span></li></ul>
+          <p>Most of these tools have a command of their own that does the same job:</p>
+          <div class="table-scroll wide">
+            <table>
+              <thead><tr><th scope="col">Tool</th><th scope="col">Command</th><th scope="col">What it removes</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">npm</th><td data-label="Command"><code>npm cache clean --force</code></td><td data-label="What it removes">Every package in npm's cache</td></tr>
+                <tr><th scope="row">Yarn</th><td data-label="Command"><code>yarn cache clean</code></td><td data-label="What it removes">Every package in Yarn's cache</td></tr>
+                <tr><th scope="row">pip</th><td data-label="Command"><code>pip cache purge</code></td><td data-label="What it removes">Every package pip downloaded</td></tr>
+                <tr><th scope="row">uv</th><td data-label="Command"><code>uv cache clean</code></td><td data-label="What it removes">Every package in uv's cache</td></tr>
+                <tr><th scope="row">Homebrew</th><td data-label="Command"><code>brew cleanup</code></td><td data-label="What it removes">Old versions and outdated downloads</td></tr>
+                <tr><th scope="row">Go</th><td data-label="Command"><code>go clean -cache</code></td><td data-label="What it removes">The build cache</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h2 id="check-first-deleting-the-folder-costs-you-something">Check first: deleting the folder costs you something</h2>
+          <p>These look like caches, and several are very large. Deleting the folder itself loses work, breaks a tool, or frees far less than its size suggests. Each has a safer way.</p>
+          <ul class="ledger verdicts wide"><li data-verdict="review"><span class="ledger-name">Docker<span class="ledger-why">Removing this deletes every container and image, and all the data in your volumes. This is Docker's disk. To free space without losing everything, run 'docker system prune' or use Docker Desktop ▸ Settings ▸ Resources.</span><code class="ledger-path">~/Library/Containers/com.docker.docker</code></span><span class="verdict review">Check first</span></li><li data-verdict="review"><span class="ledger-name">pnpm store<span class="ledger-why">Removing this makes pnpm download every package again, and can free very little: your projects share these files. Run 'pnpm store prune' instead. This is where pnpm keeps one copy of each package for all your projects. 'pnpm store prune' removes only the packages no project uses.</span><code class="ledger-path">~/Library/pnpm/store</code></span><span class="verdict review">Check first</span></li><li data-verdict="review"><span class="ledger-name">Simulators<span class="ledger-why">iPhone and iPad simulators and the apps and data inside them. Delete unused simulators in Xcode ▸ Window ▸ Devices and Simulators.</span><code class="ledger-path">~/Library/Developer/CoreSimulator</code></span><span class="verdict review">Check first</span></li><li data-verdict="review"><span class="ledger-name">Xcode archives<span class="ledger-why">App builds you archived for release. Needed to read crash reports from those versions. Keep the ones you still support.</span><code class="ledger-path">~/Library/Developer/Xcode/Archives</code></span><span class="verdict review">Check first</span></li><li data-verdict="review"><span class="ledger-name">Puppeteer browsers<span class="ledger-why">Copies of Chrome that Puppeteer downloaded for testing. Projects that use Puppeteer stop working until you run 'npx puppeteer browsers install' to download a browser again.</span><code class="ledger-path">~/.cache/puppeteer</code></span><span class="verdict review">Check first</span></li><li data-verdict="review"><span class="ledger-name">Playwright browsers<span class="ledger-why">Browsers Playwright downloaded for automated testing. Run your project's playwright install to get them back.</span><code class="ledger-path">~/Library/Caches/ms-playwright</code></span><span class="verdict review">Check first</span></li><li data-verdict="review"><span class="ledger-name">Hugging Face models<span class="ledger-why">AI models downloaded from Hugging Face. They download again when needed, but large models take a long time.</span><code class="ledger-path">~/.cache/huggingface</code></span><span class="verdict review">Check first</span></li><li data-verdict="review"><span class="ledger-name">Ollama models<span class="ledger-why">AI models downloaded by Ollama. Remove models you don't use with 'ollama rm'.</span><code class="ledger-path">~/.ollama</code></span><span class="verdict review">Check first</span></li><li data-verdict="review"><span class="ledger-name">JetBrains caches<span class="ledger-why">Indexes, caches and Local History for IntelliJ, WebStorm, PyCharm and other JetBrains IDEs. The IDE rebuilds its indexes the next time you open a project, but Local History (its record of your past edits) is also kept here and does not come back. Quit the IDE first.</span><code class="ledger-path">~/Library/Caches/JetBrains</code></span><span class="verdict review">Check first</span></li><li data-verdict="review"><span class="ledger-name">Gradle<span class="ledger-why">Gradle's build cache and downloaded dependencies. Gradle downloads everything again on the next build, which is slow and needs a connection. Your settings in gradle.properties (which can hold signing keys and passwords) are here too and do not come back.</span><code class="ledger-path">~/.gradle</code></span><span class="verdict review">Check first</span></li><li data-verdict="review"><span class="ledger-name">Maven<span class="ledger-why">Java packages downloaded by Maven. Maven downloads the packages again on the next build, which is slow and needs a connection. Your settings.xml (which can hold repository passwords) and anything you installed locally with 'mvn install' are here too and do not come back.</span><code class="ledger-path">~/.m2</code></span><span class="verdict review">Check first</span></li><li data-verdict="review"><span class="ledger-name">Rust packages<span class="ledger-why">Rust crates and tools installed with Cargo. Removing this also removes cargo itself and every tool you installed with 'cargo install'; you would have to install Rust again. Downloaded crates come back on the next build.</span><code class="ledger-path">~/.cargo</code></span><span class="verdict review">Check first</span></li><li data-verdict="review"><span class="ledger-name">Rust toolchains<span class="ledger-why">Rust compiler versions installed with rustup. Removing this uninstalls every Rust compiler: cargo and rustc stop working until you install a toolchain again with rustup. To remove only the versions you don't use, run 'rustup toolchain uninstall'.</span><code class="ledger-path">~/.rustup</code></span><span class="verdict review">Check first</span></li></ul>
+
+          <h2 id="build-folders-inside-your-projects">Build folders inside your projects</h2>
+          <p>Every project keeps its own copy of what it installed or built: <code>node_modules</code>, a Rust or Java <code>target</code> folder, a Python environment. Across many projects they add up, and old projects keep theirs forever.</p>
+          <p>StorageJanitor finds them by their shape, wherever the project lives. Build output a tool recreates, such as Rust, Java and Swift build folders, is Safe to delete. <code>node_modules</code>, Python environments, CocoaPods and Terraform folders are Check first, so they are moved to the Trash.</p>
+
+          <h2 id="see-the-size-before-you-remove-anything">See the size before you remove anything</h2>
+          <p>To measure one folder in Terminal:</p>
+          <pre><code>du -sh ~/Library/Developer/Xcode/DerivedData</code></pre>
+          <p>To see what Docker is using:</p>
+          <pre><code>docker system df</code></pre>
+          <p>StorageJanitor measures all of these in one scan, lists them under Developer with their sizes, and shows the exact list before anything is removed.</p>
+          <div class="wide"><figure class="shot wide-only"><div class="window"><picture><source srcset="/img/space-dark.webp" media="(prefers-color-scheme: dark)" width="2240" height="1440" /><img src="/img/space-light.webp" width="2240" height="1440" alt="StorageJanitor's storage screen: the whole disk as one bar, with a list of the biggest items and a verdict on each" loading="lazy" decoding="async" /></picture></div><figcaption>From a demo scan, not a real Mac.</figcaption></figure><figure class="disk"><div class="disk-bar" role="img" aria-label="A 245 GB disk as one bar. System Data, 46.4 GB, is split into app data, app caches, system files and logs."><span class="block" style="--size:52.3;--fill:#CF3897;--ink:#FFFFFF"><span><b>Photos & videos</b><i>52.3 GB</i></span></span><span class="block" style="--size:28.6;--fill:#978365;--ink:#FFFFFF"><span><b>Documents</b><i>28.6 GB</i></span></span><span class="block" style="--size:21.4;--fill:#3E63DD;--ink:#FFFFFF"><span><b>Applications</b><i>21.4 GB</i></span></span><span class="block" style="--size:18.9;--fill:#5B5BD6;--ink:#FFFFFF"><span><b>iPhone & iPad backups</b><i>18.9 GB</i></span></span><span class="block" style="--size:9.8;--fill:#0D7D72;--ink:#FFFFFF"><span><b>Mail & Messages</b><i>9.8 GB</i></span></span><span class="block" style="--size:7.4;--fill:#EF5F00;--ink:#FFFFFF"><span><b>Downloads</b><i>7.4 GB</i></span></span><span class="block" style="--size:6.1;--fill:#8E4EC6;--ink:#FFFFFF"><span><b>Music & podcasts</b><i>6.1 GB</i></span></span><span class="block" style="--size:5.0;--fill:#C9A988;--ink:#2A1D12"><span><b>Other home files</b><i>5.0 GB</i></span></span><span class="block" style="--size:4.2;--fill:#0D74CE;--ink:#FFFFFF"><span><b>iCloud & cloud drives</b><i>4.2 GB</i></span></span><span class="block" style="--size:3.7;--fill:#AD7F58;--ink:#FFFFFF"><span><b>Trash</b><i>3.7 GB</i></span></span><span class="system" style="--size:46.4"><span class="system-bracket"><span>What macOS calls System Data</span></span><span class="system-one"><span><b>System Data</b><i>46.4 GB</i></span></span><span class="block part" style="--size:22.6;--fill:#5B5A63;--ink:#FFFFFF"><span><b>App data</b><i>22.6 GB</i></span></span><span class="block part" style="--size:13.1;--fill:#77757F;--ink:#FFFFFF"><span><b>App caches</b><i>13.1 GB</i></span></span><span class="block part" style="--size:9.4;--fill:#46454D;--ink:#FFFFFF"><span><b>System files</b><i>9.4 GB</i></span></span><span class="block part" style="--size:1.3;--fill:#9C9AA4;--ink:#18171C"><span><b>Logs</b><i>1.3 GB</i></span></span></span><span class="block macos" style="--size:9.9;--fill:#26252B;--ink:#FFFFFF"><span><b>macOS</b><i>9.9 GB</i></span></span><span class="block free" style="--size:31.4"><span><b>Free</b><i>31.4 GB</i></span></span></div><ul class="disk-legend"><li><span class="chip" style="background:#CF3897"></span>Photos & videos <b>52.3 GB</b></li><li><span class="chip" style="background:#978365"></span>Documents <b>28.6 GB</b></li><li><span class="chip" style="background:#3E63DD"></span>Applications <b>21.4 GB</b></li><li><span class="chip" style="background:#5B5A63"></span>App data <b>22.6 GB</b></li><li><span class="chip" style="background:#77757F"></span>App caches <b>13.1 GB</b></li><li><span class="chip" style="background:#46454D"></span>System files <b>9.4 GB</b></li><li><span class="chip" style="background:#9C9AA4"></span>Logs <b>1.3 GB</b></li></ul><figcaption>From a demo scan, not a real Mac. Measured from the files, so it won't match System Settings exactly.</figcaption></figure></div>
+          <h2 id="questions">Questions people ask</h2>
+          <div class="faq"><details><summary>Is it safe to delete Xcode's DerivedData?</summary><p>Yes. DerivedData holds build files, and Xcode recreates them on your next build. The first build afterwards is slower.</p></details><details><summary>Is it safe to delete node_modules?</summary><p>Yes, if the project still has its package.json and lockfile: your package manager installs everything again. StorageJanitor marks node_modules Check first and moves it to the Trash, because reinstalling needs a connection and time.</p></details><details><summary>How do I free up Docker disk space on a Mac?</summary><p>Run <code>docker system df</code> to see what is using it, then <code>docker system prune</code> to remove stopped containers, unused networks, dangling images and unused build cache. Don't delete Docker's folder in <code>~/Library/Containers</code>: that removes every container, every image and the data in your volumes.</p></details><details><summary>Can I delete the ~/.npm folder?</summary><p>Delete the cache inside it, not the folder. <code>~/.npm/_cacache</code> holds packages npm downloaded before, and npm downloads them again when a project needs them. <code>npm cache clean --force</code> does the same thing.</p></details><details><summary>Is it safe to delete ~/.gradle or ~/.m2?</summary><p>Not without looking. The downloaded packages come back on the next build, but your Gradle and Maven settings are in those folders too. They can hold signing keys and repository passwords, and those do not come back.</p></details></div>
+          <h2>Read next</h2>
+          <div class="guides wide"><a href="/what-is-system-data-on-mac/">What is System Data on Mac?</a><a href="/mac-storage-full/">Mac storage full: what to remove first</a><a href="/clear-cache-on-mac/">How to clear the cache on a Mac</a><a href="/time-machine-local-snapshots/">Time Machine local snapshots</a></div>
+        </article>
+      </div>
+      <section class="closing stage">
+        <div class="closing-strip" aria-hidden="true"><span style="flex:52.3;background:#CF3897"></span><span style="flex:28.6;background:#978365"></span><span style="flex:21.4;background:#3E63DD"></span><span style="flex:18.9;background:#5B5BD6"></span><span style="flex:9.8;background:#0D7D72"></span><span style="flex:7.4;background:#EF5F00"></span><span style="flex:6.1;background:#8E4EC6"></span><span style="flex:5.0;background:#C9A988"></span><span style="flex:4.2;background:#0D74CE"></span><span style="flex:3.7;background:#AD7F58"></span><span style="flex:22.6;background:#5B5A63"></span><span style="flex:13.1;background:#77757F"></span><span style="flex:9.4;background:#46454D"></span><span style="flex:1.3;background:#9C9AA4"></span><span style="flex:9.9;background:#26252B"></span><span class="free" style="flex:31.4"></span></div>
+        <div class="wrap">
+          <h2>Find the developer files filling your Mac</h2>
+          <p class="closing-lead">One scan measures the caches, build folders and model stores, with a verdict on each. Scanning is free.</p>
+          <div class="actions"><a class="button button-primary" href="https://github.com/IMPrimph/storage-janitor/releases/latest">Download for Mac</a><a class="button button-quiet" href="/">See how it works</a></div><ul class="terms"><li><b>Free</b> to scan and to remove up to 2 GB in total</li><li><b>$9.99 once</b> for the full version</li><li>For <b>Apple Silicon</b> Macs</li></ul><p class="caveat">Not notarized by Apple yet: the first launch needs one Terminal command. <a href="/#first-launch">How</a>.</p>
+        </div>
+      </section>
+    </main>
+    <footer class="footer stage">
+      <div class="wrap footer-inner">
+        <div class="footer-about">
+          <a class="brand" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#16181d"/><rect x="8" y="21" width="20" height="22" rx="4" fill="#fff"/><rect x="32" y="21" width="10" height="22" rx="4" fill="#8b8d98"/><rect x="46" y="21" width="10" height="22" rx="4" fill="#3dd68c"/></svg>StorageJanitor</a>
+          <p>A storage explainer for Apple Silicon Macs. Free to scan; $9.99 once for the full version. Nothing leaves your Mac.</p>
+        </div>
+        <nav aria-label="Guides"><p class="footer-title">Guides</p><a href="/what-is-system-data-on-mac/">What is System Data on Mac?</a><a href="/mac-storage-full/">Mac storage full: what to remove first</a><a href="/clear-cache-on-mac/">How to clear the cache on a Mac</a><a href="/time-machine-local-snapshots/">Time Machine local snapshots</a><a href="/free-up-space-mac-developers/">Free up space on a developer's Mac</a></nav><nav aria-label="Compare"><p class="footer-title">Compare</p><a href="/storagejanitor-vs-daisydisk/">StorageJanitor vs DaisyDisk</a><a href="/storagejanitor-vs-cleanmymac/">StorageJanitor vs CleanMyMac</a></nav><nav aria-label="Product"><p class="footer-title">Product</p><a href="/#how">How it works</a><a href="/pricing/">Pricing</a><a href="/what-it-touches/">What it touches</a><a href="/about/">About</a><a href="https://github.com/IMPrimph/storage-janitor/releases/latest">Download</a></nav>
+      </div>
+    </footer>
+  </body>
+</html>
