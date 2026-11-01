@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { homeDir } from "@tauri-apps/api/path";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
-import { AppWindow, History, Lock, PieChart, RotateCw, Settings, ShieldCheck, Sparkles, X } from "lucide-react";
+import { AppWindow, History, Lock, MemoryStick, PieChart, RotateCw, Settings, ShieldCheck, Sparkles, X } from "lucide-react";
 import { api, type AppRow, type BoxDetail, type Fix, type Growth, type Home, type Licence, type Overview, type RemovalReport } from "./api";
 import { FixSheet } from "./components/Fixes";
 import { ReviewSheet, SelectionBar } from "./components/Selection";
@@ -13,6 +13,7 @@ import { appSelection, AppsScreen } from "./screens/AppsScreen";
 import { HistoryScreen } from "./screens/HistoryScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import { ListScreen } from "./screens/ListScreen";
+import { MemoryScreen } from "./screens/MemoryScreen";
 import { Onboarding } from "./screens/Onboarding";
 import { Scanning } from "./screens/Scanning";
 import { SettingsScreen } from "./screens/SettingsScreen";
@@ -20,7 +21,7 @@ import { SpaceScreen, type SpaceTab } from "./screens/SpaceScreen";
 import "./App.css";
 
 type Phase = "onboarding" | "access" | "scanning" | "ready" | "failed";
-type Section = "home" | "space" | "apps" | "history" | "settings";
+type Section = "home" | "space" | "apps" | "memory" | "history" | "settings";
 /** What a list screen shows. Suggestion items are read from the latest data on every render, and a
  *  category is read again whenever `dataVersion` changes, so a removal never leaves stale rows behind. */
 type ListRoute = { kind: "safe" } | { kind: "recommendation"; id: string } | { kind: "category"; id: string };
@@ -69,7 +70,7 @@ function App() {
   const [section, setSection] = useState<Section>(
     devScreen && devScreen in DEV_SPACE_TABS
       ? "space"
-      : devScreen === "space" || devScreen === "apps" || devScreen === "history" || devScreen === "settings"
+      : devScreen === "space" || devScreen === "apps" || devScreen === "memory" || devScreen === "history" || devScreen === "settings"
         ? devScreen
         : "home",
   );
@@ -224,6 +225,11 @@ function App() {
     setSelection((current) => {
       const next = new Map(current);
       report.results.forEach((result) => next.delete(result.path));
+      // Something ticked inside a removed folder went with it, so it has no result of its own.
+      const removed = report.results.filter(({ outcome }) => outcome.status === "deleted" || outcome.status === "trashed");
+      [...next.keys()]
+        .filter((path) => removed.some((result) => path.startsWith(`${result.path}/`)))
+        .forEach((path) => next.delete(path));
       return next;
     });
     setDataVersion((version) => version + 1);
@@ -318,8 +324,8 @@ function App() {
     const category = overview.categories.find((candidate) => candidate.id === list.id);
     return { title: category?.name ?? "Category", description: category?.description ?? "", categoryId: list.id };
   })();
-  // The toolbar names where you are; Apps, History and Settings carry their own heading instead.
-  const toolbarTitle = { home: "Free up space", space: "What's using space", apps: "", history: "", settings: "" }[section];
+  // The toolbar names where you are; Apps, Memory, History and Settings carry their own heading instead.
+  const toolbarTitle = { home: "Free up space", space: "What's using space", apps: "", memory: "", history: "", settings: "" }[section];
 
   return (
     <div className="app">
@@ -329,6 +335,7 @@ function App() {
           {navItem("home", "Free up space", <Sparkles size={17} />, home.safeBytes > 0 ? formatBytes(home.safeBytes) : undefined)}
           {navItem("space", "What's using space", <PieChart size={17} />)}
           {navItem("apps", "Apps", <AppWindow size={17} />, apps ? String(apps.length) : undefined)}
+          {navItem("memory", "Memory", <MemoryStick size={17} />)}
           {navItem("history", "History", <History size={17} />)}
         </nav>
         <div className="sidebar-foot">
@@ -469,6 +476,8 @@ function App() {
             />
           ) : section === "apps" ? (
             <AppsScreen apps={apps} selection={selection} onToggleApp={toggleApp} onToggleData={toggleAppData} />
+          ) : section === "memory" ? (
+            <MemoryScreen />
           ) : section === "settings" ? (
             <SettingsScreen
               alwaysTrash={alwaysTrash}

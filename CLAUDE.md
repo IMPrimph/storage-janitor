@@ -79,6 +79,7 @@ crates/core/                   pure Rust engine (NO tauri dep) — the safety co
   src/fixes.rs                 local snapshot removal, Spotlight index measuring and rebuild (admin prompt)
   src/growth.rs                sizes of past scans, what grew
   src/lowdisk.rs               the low-disk warning's decision and launch agent
+  src/memwatch.rs              memory watch: samples, warnings, history, what preceded a restart
   src/tier.rs                  Tier enum: Safe / Review / Protected
   examples/scan_bench.rs       timing + breakdown of a real scan
 src-tauri/                     the Tauri app (Rust)
@@ -88,7 +89,7 @@ src-tauri/                     the Tauri app (Rust)
   tauri.conf.json              window/bundle/updater config (+ embedded pubkey)
 src/                           React + TS frontend (Vite)
   App.tsx                      shell: sidebar (Free up space / What's using space / Apps / History), routing, selection
-  screens/                     Home, Space (biggest items / what grew / categories / folders), Files, List, Apps, History, Settings, Onboarding, Scanning
+  screens/                     Home, Space (biggest items / what grew / categories / folders), Files, List, Apps, Memory, History, Settings, Onboarding, Scanning
   components/                  ItemList, Selection (bar + review sheet), Fixes, Unlock, StorageBar, Verdict
   devHarness.ts                DEV ONLY: fixture-backed commands for headless screenshots
 index.html                     app webview entry (NOT the website)
@@ -149,9 +150,12 @@ customer list. Everything below works offline.
   $9.99 one-time, with a License Keys benefit (prefix `SJ`, 5 activations, buyers can deactivate).
   Organization ID `28cace23-3e65-4987-a220-1944bd376b62`; checkout link
   `https://buy.polar.sh/polar_cl_F0gqKVS9QfamSDakjfusfXLRcI9tK05N7wXwJ0AZxmQ`. Neither is a secret, and
-  the app needs **no API key**: it calls Polar's public `POST /v1/customer-portal/license-keys/activate`
-  and `/validate` with the organization ID and the buyer's key. Not wired into the app yet; that waits on
-  the owner's identity check and payout setup passing (if Stripe refuses an Indian individual, fall back to Paddle).
+  Polar's public `POST /v1/customer-portal/license-keys/activate` and `/validate` need **no API key**, only
+  the organization ID and the buyer's key. **Activation goes through a small Cloudflare Worker (decided
+  2026-11-01):** Polar's `SJ` keys can't pass `license::verify`, and the private key can't ship in the app, so
+  the Worker holds it, checks the key with Polar and returns a signed licence. After that the app is offline.
+  Not built yet; that waits on a Cloudflare account and on the owner's identity check and payout setup passing
+  (if Stripe refuses an Indian individual, fall back to Paddle).
 - **The embedded key is a DEVELOPMENT key** (private half: `~/.tauri/storage-janitor-licence-dev.key`,
   never commit). Before the first paid release: `licence_tool generate` a production key, replace
   `PUBLIC_KEY`, keep the private key safe. Mint a test licence with
@@ -164,11 +168,17 @@ customer list. Everything below works offline.
   removals made without a licence count (`AuditEntry.metered`); history from before the free version
   counts for nothing, and emptying something from the Trash is not charged twice.
 - Paid today (`Feature`): opening suggestion lists, the system fixes, what grew, the low-disk warning.
-  Free: scan, verdicts, uninstalling apps, the Trash and installer suggestions, measuring the
-  Spotlight index, removing up to 2 GB.
+  Free: scan, verdicts, the Trash and installer suggestions, measuring the
+  Spotlight index, removing up to 2 GB (uninstalling apps counts toward that).
 - App files under `~/Library/Application Support/StorageJanitor/`: `history.jsonl`, `licence.key`,
   `licence.jsonl`, `scans.jsonl`, `exclusions.json`, `low-disk-warned`. The low-disk agent is
   `~/Library/LaunchAgents/com.storagejanitor.lowdisk.plist` (only when the user turns the warning on).
+- **Memory watch** (2026-11-01, free for now): a switch on the Memory screen and in Settings. It installs
+  `~/Library/LaunchAgents/com.storagejanitor.memorywatch.plist`, which keeps the app's own executable running with
+  `--watch-memory` (`commands::watch_memory`, `memwatch::run`). It samples every 5 s, warns through `osascript`, and
+  keeps app names and sizes in `memory-history.jsonl` (+ `.1`, 64 MB at most) in the support folder. It never quits
+  anything itself. The switch asks `launchctl print` whether the watcher is really running, not whether the file exists. Alert thresholds in `memwatch.rs` are provisional until recordings of real freezes exist.
+  UI harness: `?screen=memory` with `&memory=low|critical`, `&watch=off|stopped`, `&history=empty` (made-up data).
 - **The free allowance is counted twice** (2026-10-13): from the metered removals in `history.jsonl`, and from
   `license::AllowanceMark`, a plain number in `~/Library/Preferences/com.storagejanitor.app.allowance` that only
   goes up. The larger wins, so deleting the support folder or reinstalling no longer resets the 2 GB. It is a
@@ -332,8 +342,9 @@ serves the folder as-is; it also redirects to trailing-slash addresses and cache
   it refuses to run until the key file is live). Once, by the owner: add the site in Google Search Console and
   Bing Webmaster Tools and submit `sitemap.xml`. When the site moves to its own domain, change `BASE` in the
   generator and rebuild.
-- **Do not deploy the new site before the paid build is released:** the Download buttons point at
-  `releases/latest`, which is still the old free v0.1.0, and there is no checkout yet.
+- **Coming soon (owner, 2026-11-01):** the site is live ahead of the app. Every Download button says "Coming
+  soon" and isn't a link (`get_button` in the generator); the page data has no download or offers. Restore them
+  at launch, in the order the launch list gives: release first, then the site.
 
 ## 10. Current state & possible next work
 

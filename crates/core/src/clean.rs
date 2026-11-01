@@ -104,7 +104,7 @@ impl Cleaner {
             return Some(CleanRejection::NoTrash);
         }
 
-        // Guard 2 — containment: the resolved path must be strictly inside an
+        // Guards 2 and 3 — containment and symlink escape: the resolved path must be strictly inside an
         // allowed root (never the root itself). If the parent is inside a root but
         // the resolved path is not, a symlink is escaping; otherwise the path is
         // simply out of bounds. A path that can't be resolved is out of bounds.
@@ -123,13 +123,13 @@ impl Cleaner {
             });
         }
 
-        // Guard 3 — ownership: never touch root/system-owned files, even inside
+        // Guard 4 — ownership: never touch root/system-owned files, even inside
         // an allowed root, rather than relying on the OS permission error alone.
         if is_root_owned(path) {
             return Some(CleanRejection::SystemOwned);
         }
 
-        // Guard 4 — the owning app must not be running.
+        // Guard 5 — the owning app must not be running.
         if self.running.owner_of(path, owner_hints).is_some() {
             return Some(CleanRejection::AppRunning);
         }
@@ -402,7 +402,7 @@ mod tests {
     }
 
     #[test]
-    fn guard2_refuses_symlink_escape() {
+    fn guard3_refuses_symlink_escape() {
         let root = tempdir().unwrap();
         let outside = tempdir().unwrap();
         write_file(&outside.path().join("data.bin"), 500);
@@ -425,7 +425,7 @@ mod tests {
     }
 
     #[test]
-    fn guard3_refuses_root_owned_system_file() {
+    fn guard4_refuses_root_owned_system_file() {
         let cleaner = Cleaner::new(vec!["/bin".into()]);
         let result = cleaner.clean("/bin/ls", Tier::Safe, Disposal::Delete, &[]);
 
@@ -482,7 +482,7 @@ mod tests {
     }
 
     #[test]
-    fn guard4_refuses_while_the_owning_app_runs() {
+    fn guard5_refuses_while_the_owning_app_runs() {
         let root = tempdir().unwrap();
         let cache = root.path().join("Library/Caches/com.spotify.client");
         write_file(&cache.join("data"), 100);

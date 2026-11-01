@@ -157,10 +157,12 @@ fn scan_folder(path: &Path, name: String, depth: usize, progress: &ScanProgress,
     if progress.cancelled.load(Ordering::Relaxed) {
         return folder;
     }
-    let Some(entries) = fastwalk::read_dir(path) else {
+    let Some(listing) = fastwalk::read_dir(path) else {
         folder.unreadable = 1;
         return folder;
     };
+    // Reading stopped part-way: what was read still counts, and the folder is reported as not fully read.
+    folder.unreadable = u64::from(!listing.complete);
 
     let mut subfolders: Vec<Entry> = Vec::new();
     let mut children: Vec<Node> = Vec::new();
@@ -168,7 +170,7 @@ fn scan_folder(path: &Path, name: String, depth: usize, progress: &ScanProgress,
     let mut small_count = 0u64;
     let mut direct_bytes = 0u64;
     let mut direct_count = 0u64;
-    for entry in entries {
+    for entry in listing.entries {
         if entry.is_dir {
             if !entry.is_mount_point {
                 subfolders.push(entry);
@@ -307,6 +309,18 @@ mod tests {
         fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
         assert_eq!(tree.unreadable, 1);
         assert_eq!(tree.find("locked").unwrap().unreadable, 1);
+    }
+
+    #[test]
+    fn a_readable_folder_lists_completely() {
+        let root = tempdir().unwrap();
+        for number in 0..3000 {
+            write_file(&root.path().join(format!("file-{number}")), 1);
+        }
+        let listing = fastwalk::read_dir(root.path()).unwrap();
+        assert!(listing.complete);
+        assert_eq!(listing.entries.len(), 3000, "more than one read's worth of entries");
+        assert_eq!(scan_path(root.path()).unreadable, 0);
     }
 
     #[test]

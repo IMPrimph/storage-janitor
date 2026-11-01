@@ -143,6 +143,55 @@ async function handle(command: string, args: Args): Promise<unknown> {
       return false;
     case "set_low_disk_warning":
       return args?.enabled === true;
+    case "get_memory_watch":
+      // `&watch=off` shows it off, `&watch=stopped` turned on but not running.
+      return { enabled: query.get("watch") !== "off", running: query.get("watch") === null };
+    case "set_memory_watch":
+      return { enabled: args?.enabled === true, running: args?.enabled === true };
+    case "get_memory_now": {
+      // `&memory=low` or `&memory=critical` shows the other states. The sizes are made up.
+      const pressure = query.get("memory") === "critical" ? 4 : query.get("memory") === "low" ? 2 : 1;
+      return {
+        pressure,
+        freePercent: pressure === 4 ? 6 : pressure === 2 ? 22 : 71,
+        swapUsed: pressure === 1 ? 2.1 * GIGABYTE : 11.4 * GIGABYTE,
+        apps: [
+          { name: "Google Chrome", bytes: (pressure === 1 ? 3.2 : 11.6) * GIGABYTE, canQuit: true },
+          { name: "node", bytes: 2.4 * GIGABYTE, canQuit: false },
+          { name: "Final Cut Pro", bytes: 2.1 * GIGABYTE, canQuit: true },
+          { name: "OrbStack", bytes: 1.8 * GIGABYTE, canQuit: true },
+          { name: "Slack", bytes: 0.8 * GIGABYTE, canQuit: true },
+          { name: "Spotify", bytes: 0.4 * GIGABYTE, canQuit: true },
+        ],
+      };
+    }
+    case "get_memory_history":
+      if (query.get("history") === "empty") return { restarts: [], alerts: [] };
+      return {
+        alerts: [[1793400000, "Google Chrome is growing fast: It grew 8.0 GB in the last few minutes and now uses 11.6 GB. Save your work before it slows your Mac. Shift+Esc in the browser shows which tab."]],
+        restarts: [
+          {
+            time: 1793400300,
+            pressure: 4,
+            freePercent: 3,
+            swapUsed: 14.2 * GIGABYTE,
+            swapTotal: 15 * GIGABYTE,
+            apps: [
+              { name: "Google Chrome", bytes: 13.1 * GIGABYTE, grew: 9.4 * GIGABYTE },
+              { name: "node", bytes: 2.4 * GIGABYTE, grew: 0.1 * GIGABYTE },
+              { name: "Slack", bytes: 0.8 * GIGABYTE, grew: null },
+            ],
+          },
+          {
+            time: 1792000000,
+            pressure: 1,
+            freePercent: 68,
+            swapUsed: 1.1 * GIGABYTE,
+            swapTotal: 2 * GIGABYTE,
+            apps: [{ name: "Google Chrome", bytes: 2.2 * GIGABYTE, grew: 0 }],
+          },
+        ],
+      };
     case "get_exclusions":
       return [`${HOME}/Documents/archive`];
     case "set_excluded":

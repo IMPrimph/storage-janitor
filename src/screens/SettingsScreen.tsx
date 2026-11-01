@@ -5,10 +5,11 @@ import { Lock, ShieldCheck } from "lucide-react";
 import { api, type Licence } from "../api";
 import { displayPath } from "../format";
 import { allowanceText, FULL_PRICE, GET_FULL_VERSION } from "../pricing";
+import { MemoryWatchSwitch } from "./MemoryScreen";
 
 const HISTORY_FILE = "~/Library/Application Support/StorageJanitor/history.jsonl";
 const LOW_DISK_WARNING =
-  "Checks once an hour in the background, without keeping StorageJanitor open, and shows a notification when less than a tenth of the disk is free.";
+  "Checks once an hour in the background, without keeping StorageJanitor open, and shows a notification when less than a tenth of the disk is available.";
 
 /** The few choices worth making, plus where things live. */
 export function SettingsScreen({
@@ -101,6 +102,7 @@ export function SettingsScreen({
         <h2 id="notifications-title" className="settings-heading">
           Notifications
         </h2>
+        <MemoryWatchSwitch />
         {/* Without a licence this is an offer, not a switch: a checkbox would look free. */}
         {licence.licensed ? (
           <label className="settings-row">

@@ -42,7 +42,9 @@ export function HomeScreen({
   onAllowAccess: () => void;
 }) {
   const usedShare = home.totalBytes > 0 ? home.usedBytes / home.totalBytes : 0;
-  const lowDisk = home.totalBytes > 0 && home.freeBytes / home.totalBytes < 0.1;
+  // The same test as the background warning: what Finder calls available, free now plus what macOS clears by itself.
+  const availableBytes = home.freeBytes + home.purgeableBytes;
+  const lowDisk = home.totalBytes > 0 && availableBytes / home.totalBytes < 0.1;
   // Unread space isn't something the user can free, so it's a note, not a suggestion.
   const accessNote = home.recommendations.find((recommendation) => recommendation.action === "allowAccess");
   const suggestions = home.recommendations.filter((recommendation) => recommendation !== accessNote);
@@ -55,7 +57,7 @@ export function HomeScreen({
       {lowDisk && (
         <div className="notice low-disk" role="alert">
           <p>
-            <b>Your Mac is almost full — {formatBytes(home.freeBytes)} left.</b> macOS and apps slow down or stop saving
+            <b>Your Mac is almost full — {formatBytes(availableBytes)} available.</b> macOS and apps slow down or stop saving
             when space runs out. Start with what's safe to delete below.
           </p>
         </div>

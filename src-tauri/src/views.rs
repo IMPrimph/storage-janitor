@@ -12,7 +12,7 @@ use storage_janitor_core::fixes::time_machine_dates;
 use storage_janitor_core::growth::{grown_since, ScanRecord, RECORDED_FROM_BYTES};
 use storage_janitor_core::license::{Entitlement, Feature};
 use storage_janitor_core::inventory::{
-    build_inventory, contents_location, explain_path, CategoryTotal, InventoryBox, KnowledgeBase, Location, Verdict,
+    build_inventory, CategoryTotal, InventoryBox, KnowledgeBase, Location, PathRules, Verdict,
 };
 use storage_janitor_core::running::RunningApps;
 use storage_janitor_core::tier::Tier;
@@ -184,7 +184,8 @@ impl Snapshot {
     /// An installed app as a list item, whether or not it has an inventory entry of its
     /// own (apps in subfolders like /Applications/Utilities don't).
     fn app_detail(&self, app: &InstalledApp) -> BoxDetail {
-        let mut explanation = explain_path(&app.path, &self.home, &self.knowledge)
+        let mut explanation = PathRules::new(&self.home, &self.knowledge)
+            .explain(&app.path)
             .map(|index| self.knowledge.locations[index].clone())
             .unwrap_or_else(|| self.knowledge.locations[0].clone());
         explanation.category = "applications".into();
@@ -926,9 +927,9 @@ pub struct TreeListing {
 /// inside a folder (`/Applications`: each app is "Check first") doesn't describe the folder:
 /// on the folder's own row its verdict would read as advice about the whole folder, which is
 /// never removed as one. Such a folder is shown as its category, and kept.
-fn folder_explanation(snapshot: &Snapshot, path: &str) -> Option<Location> {
-    let mut explanation = snapshot.knowledge.locations[explain_path(path, &snapshot.home, &snapshot.knowledge)?].clone();
-    let about_its_contents = contents_location(path, &snapshot.home, &snapshot.knowledge).is_some();
+fn folder_explanation(snapshot: &Snapshot, rules: &PathRules, path: &str) -> Option<Location> {
+    let mut explanation = snapshot.knowledge.locations[rules.explain(path)?].clone();
+    let about_its_contents = rules.contents(path).is_some();
     if about_its_contents && explanation.verdict != Verdict::Keep {
         if let Some(category) = snapshot.knowledge.categories.iter().find(|category| category.id == explanation.category) {
             explanation.title = category.name.clone();
@@ -946,6 +947,7 @@ pub fn tree_listing(snapshot: &Snapshot, requested: Option<&str>) -> TreeListing
         Some(folder) if !relative.is_empty() => (format!("/{relative}"), folder),
         _ => ("/".to_string(), snapshot.tree.as_ref()),
     };
+    let rules = PathRules::new(&snapshot.home, &snapshot.knowledge);
     let children = folder
         .children
         .iter()
@@ -958,7 +960,7 @@ pub fn tree_listing(snapshot: &Snapshot, requested: Option<&str>) -> TreeListing
                 NodeKind::SmallFiles => (tree::small_files_name(child.file_count), String::new()),
                 _ => (child.name.to_string(), format!("{}/{}", folder_path.trim_end_matches('/'), child.name)),
             };
-            let explanation = (!path.is_empty()).then(|| folder_explanation(snapshot, &path)).flatten();
+            let explanation = (!path.is_empty()).then(|| folder_explanation(snapshot, &rules, &path)).flatten();
             TreeChild {
                 name,
                 path,

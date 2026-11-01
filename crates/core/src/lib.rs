@@ -14,6 +14,7 @@ pub mod growth;
 pub mod inventory;
 pub mod license;
 pub mod lowdisk;
+pub mod memwatch;
 pub mod running;
 pub mod tier;
 pub mod tree;

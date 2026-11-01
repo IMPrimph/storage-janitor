@@ -168,33 +168,44 @@ fn pattern_trie(home: &str, knowledge: &KnowledgeBase) -> PatternNode {
     patterns
 }
 
-/// Index of the location entry that explains `path` (the most specific match).
-pub fn explain_path(path: &str, home: &str, knowledge: &KnowledgeBase) -> Option<usize> {
-    let patterns = pattern_trie(home, knowledge);
-    let mut node = &patterns;
-    let mut best = patterns.location;
-    for component in path.split('/').filter(|part| !part.is_empty()) {
-        match node.child(component) {
-            Some(next) => {
-                node = next;
-                best = next.location.or(best);
-            }
-            None => break,
-        }
-    }
-    best
+/// The knowledge base's locations arranged for looking up paths. Building it costs a walk over
+/// every location, so anything looking up many paths builds one and keeps it.
+pub struct PathRules<'a> {
+    patterns: PatternNode,
+    knowledge: &'a KnowledgeBase,
 }
 
-/// Index of the location entry `path` is the folder of, when that entry's rule is about the
-/// things inside it (`/Applications`: each app in it) rather than about the folder itself.
-pub fn contents_location(path: &str, home: &str, knowledge: &KnowledgeBase) -> Option<usize> {
-    let patterns = pattern_trie(home, knowledge);
-    let own = path
-        .split('/')
-        .filter(|part| !part.is_empty())
-        .try_fold(&patterns, |node, component| node.child(component))?
-        .location?;
-    (knowledge.locations[own].boxes == BoxMode::Children).then_some(own)
+impl<'a> PathRules<'a> {
+    pub fn new(home: &str, knowledge: &'a KnowledgeBase) -> Self {
+        Self { patterns: pattern_trie(home, knowledge), knowledge }
+    }
+
+    /// Index of the location entry that explains `path` (the most specific match).
+    pub fn explain(&self, path: &str) -> Option<usize> {
+        let mut node = &self.patterns;
+        let mut best = self.patterns.location;
+        for component in path.split('/').filter(|part| !part.is_empty()) {
+            match node.child(component) {
+                Some(next) => {
+                    node = next;
+                    best = next.location.or(best);
+                }
+                None => break,
+            }
+        }
+        best
+    }
+
+    /// Index of the location entry `path` is the folder of, when that entry's rule is about the
+    /// things inside it (`/Applications`: each app in it) rather than about the folder itself.
+    pub fn contents(&self, path: &str) -> Option<usize> {
+        let own = path
+            .split('/')
+            .filter(|part| !part.is_empty())
+            .try_fold(&self.patterns, |node, component| node.child(component))?
+            .location?;
+        (self.knowledge.locations[own].boxes == BoxMode::Children).then_some(own)
+    }
 }
 
 /// Sorts `root` (a scan of the Data volume) into categories. `home` is the user's
@@ -414,9 +425,8 @@ mod tests {
     #[test]
     fn explains_paths_by_most_specific_location() {
         let knowledge = KnowledgeBase::load_default().unwrap();
-        let title = |path: &str| {
-            explain_path(path, "/Users/test", &knowledge).map(|index| knowledge.locations[index].title.clone())
-        };
+        let rules = PathRules::new("/Users/test", &knowledge);
+        let title = |path: &str| rules.explain(path).map(|index| knowledge.locations[index].title.clone());
         assert_eq!(title("/Users/test/.npm/_cacache/index-v5").as_deref(), Some("npm cache"));
         assert_eq!(title("/Users/test/Library/Caches/com.foo").as_deref(), Some("App cache"));
         assert_eq!(title("/Users/someone").as_deref(), Some("Another account"));
@@ -427,7 +437,8 @@ mod tests {
     #[test]
     fn tells_a_folder_whose_rule_is_about_its_contents_from_an_item() {
         let knowledge = KnowledgeBase::load_default().unwrap();
-        let rule = |path: &str| contents_location(path, "/Users/test", &knowledge).map(|index| knowledge.locations[index].title.clone());
+        let rules = PathRules::new("/Users/test", &knowledge);
+        let rule = |path: &str| rules.contents(path).map(|index| knowledge.locations[index].title.clone());
         assert_eq!(rule("/Applications").as_deref(), Some("Application"));
         assert_eq!(rule("/Users/test/Library/Caches").as_deref(), Some("App cache"));
         assert_eq!(rule("/private/var/folders/ab/cd/C").as_deref(), Some("Private cache"), "a wildcard stands for one folder");

@@ -197,14 +197,43 @@ export interface AuditEntry {
   operationId: string;
   timestamp: string;
   trigger: string;
-  /** The app a removed item belonged to, when known. */
-  app: string | null;
   path: string;
   bytesFreed: number;
   status: string;
   regenerates: boolean;
   /** Counted against the free allowance. */
   metered: boolean;
+}
+
+export interface MemoryWatch {
+  /** The user turned it on. */
+  enabled: boolean;
+  /** macOS says the watcher is running now. */
+  running: boolean;
+}
+
+export interface MemoryNow {
+  /** 1 fine, 2 low, 4 critically low. */
+  pressure: number;
+  freePercent: number;
+  swapUsed: number;
+  apps: { name: string; bytes: number; canQuit: boolean }[];
+}
+
+export interface MemoryRestart {
+  /** Unix seconds of the last sample before the restart. */
+  time: number;
+  pressure: number;
+  freePercent: number;
+  swapUsed: number;
+  swapTotal: number;
+  apps: { name: string; bytes: number; grew: number | null }[];
+}
+
+export interface MemoryHistory {
+  restarts: MemoryRestart[];
+  /** [Unix seconds, text], newest first. */
+  alerts: [number, string][];
 }
 
 export type Disposal = "delete" | "trash";
@@ -256,6 +285,10 @@ export const api = {
   setExcluded: (path: string, excluded: boolean) => invoke<string[]>("set_excluded", { path, excluded }),
   lowDiskWarning: () => invoke<boolean>("get_low_disk_warning"),
   setLowDiskWarning: (enabled: boolean) => invoke<boolean>("set_low_disk_warning", { enabled }),
+  memoryWatch: () => invoke<MemoryWatch>("get_memory_watch"),
+  setMemoryWatch: (enabled: boolean) => invoke<MemoryWatch>("set_memory_watch", { enabled }),
+  memoryNow: () => invoke<MemoryNow>("get_memory_now"),
+  memoryHistory: () => invoke<MemoryHistory>("get_memory_history"),
   licence: () => invoke<Licence>("get_licence"),
   activateLicence: (key: string) => invoke<Licence>("activate_licence", { key }),
   removeLicence: () => invoke<Licence>("remove_licence"),

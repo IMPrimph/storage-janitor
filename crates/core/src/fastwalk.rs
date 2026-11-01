@@ -3,9 +3,9 @@
 //! A naive walk does one `readdir` + one `stat` *per file*; on a cache with
 //! hundreds of thousands of files those syscalls dominate. `getattrlistbulk`
 //! returns a batch of entries **with their sizes** in a single syscall, so we
-//! pay roughly one syscall per ~hundreds of files. Each entry carries both its
-//! logical size and the bytes allocated on disk; the scan in `tree.rs` counts
-//! the bytes on disk and walks subfolders in parallel with rayon. Nothing is cached.
+//! pay roughly one syscall per ~hundreds of files. Each entry carries the bytes
+//! allocated on disk, which the scan in `tree.rs` counts, walking subfolders in
+//! parallel with rayon. Nothing is cached.
 
 use std::ffi::CString;
 use std::os::raw::{c_int, c_void};
@@ -23,7 +23,6 @@ const ATTR_CMN_ERROR: u32 = 0x2000_0000;
 const ATTR_DIR_MOUNTSTATUS: u32 = 0x0000_0004;
 const ATTR_FILE_LINKCOUNT: u32 = 0x0000_0001;
 const ATTR_FILE_ALLOCSIZE: u32 = 0x0000_0004;
-const ATTR_FILE_DATALENGTH: u32 = 0x0000_0200;
 const DIR_MNTSTATUS_MNTPOINT: u32 = 0x0000_0001;
 // With FSOPT_ATTR_CMN_EXTENDED, `forkattr` carries these extended common attributes.
 const FSOPT_ATTR_CMN_EXTENDED: u64 = 0x0000_0020;
@@ -60,8 +59,6 @@ pub struct Entry {
     pub name: String,
     pub is_dir: bool,
     pub is_file: bool,
-    /// Logical size (data-fork length, = `stat`'s `st_size`).
-    pub size: u64,
     /// Bytes actually allocated on disk (what deleting the file frees, before clones/snapshots).
     pub alloc_size: u64,
     pub file_id: u64,
@@ -104,10 +101,17 @@ unsafe fn read_u64(ptr: *const u8) -> u64 {
     (ptr as *const u64).read_unaligned()
 }
 
+/// What could be read of one directory.
+pub struct Listing {
+    pub entries: Vec<Entry>,
+    /// False when reading stopped on an error: `entries` is only part of the directory.
+    pub complete: bool,
+}
+
 /// Lists the immediate children of `path` with their sizes (files only carry a
 /// size; directories carry 0 and must be recursed). `None` means the directory
 /// couldn't be opened (permission denied, gone) — callers decide how to report it.
-pub fn read_dir(path: &Path) -> Option<Vec<Entry>> {
+pub fn read_dir(path: &Path) -> Option<Listing> {
     let c_path = CString::new(path.as_os_str().as_bytes()).ok()?;
     let fd = unsafe { libc::open(c_path.as_ptr(), libc::O_RDONLY | libc::O_DIRECTORY) };
     if fd < 0 {
@@ -126,11 +130,12 @@ pub fn read_dir(path: &Path) -> Option<Vec<Entry>> {
             | ATTR_CMN_ERROR,
         volattr: 0,
         dirattr: ATTR_DIR_MOUNTSTATUS,
-        fileattr: ATTR_FILE_LINKCOUNT | ATTR_FILE_ALLOCSIZE | ATTR_FILE_DATALENGTH,
+        fileattr: ATTR_FILE_LINKCOUNT | ATTR_FILE_ALLOCSIZE,
         forkattr: ATTR_CMNEXT_CLONEID | ATTR_CMNEXT_EXT_FLAGS,
     };
 
     let mut entries = Vec::new();
+    let mut complete = true;
     READ_BUFFER.with(|cell| {
         let mut buf = cell.borrow_mut();
         loop {
@@ -144,7 +149,8 @@ pub fn read_dir(path: &Path) -> Option<Vec<Entry>> {
                 )
             };
             if count <= 0 {
-                break; // 0 = no more entries; <0 = error, skip the rest
+                complete = count == 0; // 0 = no more entries; <0 = error, the rest can't be read
+                break;
             }
 
             let mut entry_ptr = buf.as_ptr();
@@ -160,7 +166,7 @@ pub fn read_dir(path: &Path) -> Option<Vec<Entry>> {
             }
         }
     });
-    Some(entries)
+    Some(Listing { entries, complete })
 }
 
 /// Parses one getattrlistbulk entry (after its length prefix). `None` for anything
@@ -185,7 +191,6 @@ unsafe fn parse_entry(mut field: *const u8) -> Option<Entry> {
     let mut mount_status = 0u32;
     let mut link_count = 1u32;
     let mut alloc_size = 0u64;
-    let mut size = 0u64;
     let mut clone_id = 0u64;
     let mut ext_flags = 0u64;
 
@@ -229,10 +234,6 @@ unsafe fn parse_entry(mut field: *const u8) -> Option<Entry> {
         alloc_size = read_u64(field);
         field = field.add(8);
     }
-    if returned_file & ATTR_FILE_DATALENGTH != 0 {
-        size = read_u64(field);
-        field = field.add(8);
-    }
     if returned_extended & ATTR_CMNEXT_CLONEID != 0 {
         clone_id = read_u64(field);
         field = field.add(8);
@@ -247,7 +248,6 @@ unsafe fn parse_entry(mut field: *const u8) -> Option<Entry> {
         name,
         is_dir,
         is_file,
-        size,
         alloc_size,
         file_id,
         link_count,

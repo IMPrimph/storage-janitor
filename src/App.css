@@ -1872,3 +1872,59 @@ button.map-cell:hover {
   white-space: normal;
   overflow: visible;
 }
+
+/* Memory */
+.memory {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.memory-status {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.memory-status .list-title.low {
+  color: var(--review-ink);
+}
+.memory-status .list-title.critical {
+  color: var(--danger);
+}
+.memory-apps,
+.memory-restart-apps,
+.memory-alerts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.memory-apps li,
+.memory-restart-apps li,
+.memory-alerts li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 0;
+  border-top: 1px solid var(--rule);
+}
+.memory-apps .item-text,
+.memory-restart-apps .item-text,
+.memory-alerts .item-text {
+  flex: 1;
+  min-width: 0;
+}
+.memory-restart + .memory-restart {
+  margin-top: 20px;
+}
+.memory-restart-title {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+.memory-restart-note {
+  margin: 0 0 8px;
+  color: var(--text-secondary, inherit);
+}
+.memory-alerts .item-name {
+  white-space: normal;
+}

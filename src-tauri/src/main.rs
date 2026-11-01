@@ -7,5 +7,10 @@ fn main() {
         tauri_app_lib::check_disk();
         return;
     }
+    // Run by the memory launch agent: watches until stopped, without opening a window.
+    if std::env::args().any(|argument| argument == "--watch-memory") {
+        tauri_app_lib::watch_memory();
+        return;
+    }
     tauri_app_lib::run()
 }

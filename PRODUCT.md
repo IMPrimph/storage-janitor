@@ -33,8 +33,8 @@ clean aggressively behind vague "junk" totals (CleanMyMac), or live in Terminal 
 
 ## Operating Context
 - Opened when the disk is nearly full or macOS warns about storage — often mid-task, stressed.
-- A full scan of the Data volume takes ~12 s on the reference Mac (3.9M files); results are live,
-  not cached between launches yet.
+- A full scan of the Data volume takes ~12 s on the reference Mac (3.9M files); results are live.
+  Between launches the app keeps only the sizes from past scans, to show what grew.
 - Needs Full Disk Access to see Mail, Messages, Safari, some containers; works partially without it.
 - Numbers are compared against Finder and System Settings ▸ General ▸ Storage.
 

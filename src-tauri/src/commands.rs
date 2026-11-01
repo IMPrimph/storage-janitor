@@ -15,6 +15,7 @@ use storage_janitor_core::fixes;
 use storage_janitor_core::growth::{self, ScanStore};
 use storage_janitor_core::license::{self, AllowanceMark, Entitlement, Feature, Licence, LicenceEvent, LicenceStore};
 use storage_janitor_core::lowdisk;
+use storage_janitor_core::memwatch;
 use storage_janitor_core::running::RunningApps;
 use storage_janitor_core::tier::Tier;
 use storage_janitor_core::tree::ScanProgress;
@@ -113,9 +114,9 @@ fn agent_path() -> PathBuf {
     PathBuf::from(home_dir()).join("Library/LaunchAgents").join(format!("{}.plist", lowdisk::AGENT_LABEL))
 }
 
-fn launchctl(action: &str) {
+fn launchctl(action: &str, agent: &Path) {
     // A failure here leaves the agent file in place; it is then picked up at the next login.
-    let _ = std::process::Command::new("/bin/launchctl").arg(action).arg(agent_path()).output();
+    let _ = std::process::Command::new("/bin/launchctl").arg(action).arg(agent).output();
 }
 
 /// The agent's hourly run: warns once a day while less than a tenth of the disk is available.
@@ -144,19 +145,21 @@ pub fn check_disk() {
     }
 }
 
-/// At launch: if the warning is on but its agent points at another path (the app was
-/// moved), write it again for this copy.
-pub fn repair_low_disk_agent() {
+/// At launch: if a background agent is on but points at another path (the app was moved, or an
+/// earlier build wrote it), write it again for this copy.
+pub fn repair_background_agents() {
     let Ok(executable) = std::env::current_exe() else { return };
-    let wanted = lowdisk::agent_plist(&executable.to_string_lossy());
-    match std::fs::read_to_string(agent_path()) {
-        Ok(current) if current != wanted => {
-            launchctl("unload");
-            if std::fs::write(agent_path(), wanted).is_ok() {
-                launchctl("load");
+    let executable = executable.to_string_lossy();
+    for (agent, wanted) in [(agent_path(), lowdisk::agent_plist(&executable)), (memory_agent_path(), memory_agent_plist(&executable))] {
+        match std::fs::read_to_string(&agent) {
+            Ok(current) if current != wanted => {
+                launchctl("unload", &agent);
+                if std::fs::write(&agent, wanted).is_ok() {
+                    launchctl("load", &agent);
+                }
             }
+            _ => {}
         }
-        _ => {}
     }
 }
 
@@ -176,15 +179,142 @@ pub fn set_low_disk_warning(enabled: bool) -> Result<bool, String> {
         let folder = agent_path().parent().map(Path::to_path_buf).ok_or("No LaunchAgents folder.")?;
         std::fs::create_dir_all(folder).map_err(|create_error| create_error.to_string())?;
         std::fs::write(agent_path(), lowdisk::agent_plist(&executable.to_string_lossy())).map_err(|write_error| write_error.to_string())?;
-        launchctl("load");
+        launchctl("load", &agent_path());
     } else {
-        launchctl("unload");
+        launchctl("unload", &agent_path());
         match std::fs::remove_file(agent_path()) {
             Err(remove_error) if remove_error.kind() != std::io::ErrorKind::NotFound => return Err(remove_error.to_string()),
             _ => {}
         }
     }
     Ok(agent_path().exists())
+}
+
+// ── Memory watch ─────────────────────────────────────────────────────────
+
+fn memory_agent_path() -> PathBuf {
+    PathBuf::from(home_dir()).join("Library/LaunchAgents").join(format!("{}.plist", memwatch::AGENT_LABEL))
+}
+
+fn memory_agent_plist(executable: &str) -> String {
+    memwatch::agent_plist(executable, &support_dir().join("memory-watch-errors.log").to_string_lossy())
+}
+
+/// The launch agent's run: watches memory until stopped. Never returns.
+pub fn watch_memory() {
+    if let Err(folder_error) = std::fs::create_dir_all(support_dir()) {
+        eprintln!("couldn't create {}: {folder_error}", support_dir().display());
+    }
+    memwatch::run(&support_dir())
+}
+
+/// Asks macOS rather than trusting the agent file: the file can be there while the watcher isn't running.
+fn memory_watcher_running() -> bool {
+    // SAFETY: getuid has no arguments and can't fail.
+    let service = format!("gui/{}/{}", unsafe { libc::getuid() }, memwatch::AGENT_LABEL);
+    std::process::Command::new("/bin/launchctl")
+        .args(["print", &service])
+        .output()
+        .is_ok_and(|output| memwatch::agent_is_running(&String::from_utf8_lossy(&output.stdout)))
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MemoryWatch {
+    /// The user turned it on.
+    enabled: bool,
+    /// macOS says the watcher is running now. On but not running means no warnings.
+    running: bool,
+}
+
+#[tauri::command(async)]
+pub fn get_memory_watch() -> MemoryWatch {
+    MemoryWatch { enabled: memory_agent_path().exists(), running: memory_watcher_running() }
+}
+
+/// Starts or stops the background watcher, and says so only once macOS confirms it.
+#[tauri::command(async)]
+pub fn set_memory_watch(enabled: bool) -> Result<MemoryWatch, String> {
+    let agent = memory_agent_path();
+    launchctl("unload", &agent);
+    if enabled {
+        let executable = std::env::current_exe().map_err(|path_error| path_error.to_string())?;
+        let folder = agent.parent().map(Path::to_path_buf).ok_or("No LaunchAgents folder.")?;
+        std::fs::create_dir_all(folder).map_err(|create_error| create_error.to_string())?;
+        std::fs::write(&agent, memory_agent_plist(&executable.to_string_lossy())).map_err(|write_error| write_error.to_string())?;
+        launchctl("load", &agent);
+        // launchctl reports no failure here, and the watcher takes a moment to start.
+        let started = (0..10).any(|_| {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            memory_watcher_running()
+        });
+        if !started {
+            return Err("Memory watch couldn't start, so you won't get warnings. Try again, or restart your Mac.".into());
+        }
+    } else if let Err(remove_error) = std::fs::remove_file(&agent) {
+        if remove_error.kind() != std::io::ErrorKind::NotFound {
+            return Err(remove_error.to_string());
+        }
+    }
+    Ok(get_memory_watch())
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MemoryApp {
+    name: String,
+    bytes: u64,
+    /// A running app that can be asked to quit, not a command-line tool or this app.
+    can_quit: bool,
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MemoryNow {
+    /// 1 fine, 2 low, 4 critically low (what Activity Monitor's graph shows).
+    pressure: u32,
+    free_percent: u32,
+    swap_used: u64,
+    apps: Vec<MemoryApp>,
+}
+
+/// The Mac's memory right now. Cheap enough to poll.
+#[tauri::command(async)]
+pub fn get_memory_now() -> MemoryNow {
+    let (sample, _) = memwatch::read_sample(chrono::Utc::now().timestamp());
+    let running = RunningApps::current();
+    MemoryNow {
+        pressure: sample.pressure,
+        free_percent: sample.free_percent,
+        swap_used: sample.swap_used,
+        apps: sample
+            .apps
+            .into_iter()
+            .map(|(name, bytes)| MemoryApp {
+                can_quit: name != "StorageJanitor" && running.owner_of(&format!("/{name}.app"), &[]).is_some(),
+                name,
+                bytes,
+            })
+            .collect(),
+    }
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MemoryHistory {
+    /// Newest first.
+    restarts: Vec<memwatch::Restart>,
+    /// (Unix seconds, text), newest first.
+    alerts: Vec<(i64, String)>,
+}
+
+/// What the watcher recorded: the warnings it showed and the state before each restart.
+#[tauri::command(async)]
+pub fn get_memory_history() -> MemoryHistory {
+    let samples = memwatch::History::new(&support_dir()).load();
+    let mut restarts = memwatch::restarts(&samples);
+    restarts.truncate(3);
+    MemoryHistory { restarts, alerts: memwatch::recent_alerts(&samples, 5) }
 }
 
 fn access() -> Option<bool> {
@@ -318,12 +448,12 @@ pub fn scan_progress(state: tauri::State<'_, ScanState>) -> LiveProgress {
 }
 
 /// Volume sizes only — cheap, and available before any scan (the scan screen's progress uses it).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_disk() -> Option<DiskBreakdown> {
     disk_breakdown()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_home(state: tauri::State<'_, ScanState>) -> Option<Home> {
     let snapshot = state.snapshot()?;
     let entitlement = entitlement();
@@ -335,7 +465,7 @@ pub fn get_home(state: tauri::State<'_, ScanState>) -> Option<Home> {
     Some(home)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_overview(state: tauri::State<'_, ScanState>) -> Option<Overview> {
     state.snapshot().map(|snapshot| views::overview(&snapshot, state.disk(), access()))
 }
@@ -345,7 +475,7 @@ pub fn get_category(id: String, limit: Option<usize>, state: tauri::State<'_, Sc
     state.snapshot().and_then(|snapshot| views::category(&snapshot, &id, limit.unwrap_or(400)))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_tree(path: Option<String>, state: tauri::State<'_, ScanState>) -> Option<TreeListing> {
     state.snapshot().map(|snapshot| views::tree_listing(&snapshot, path.as_deref()))
 }
@@ -355,7 +485,7 @@ pub fn get_apps(state: tauri::State<'_, ScanState>) -> Vec<AppRow> {
     state.snapshot().map(|snapshot| views::apps(&snapshot)).unwrap_or_default()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_growth(state: tauri::State<'_, ScanState>) -> Option<Growth> {
     let snapshot = state.snapshot()?;
     let records = scan_store().load();
@@ -363,7 +493,7 @@ pub fn get_growth(state: tauri::State<'_, ScanState>) -> Option<Growth> {
     Some(views::growth(&snapshot, baseline, &entitlement(), access() == Some(true)))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_fixes(state: tauri::State<'_, ScanState>) -> Vec<Fix> {
     state
         .snapshot()
@@ -427,7 +557,6 @@ fn record_fix(trigger: &str, what: String, freed_bytes: u64) -> Option<String> {
             operation_id: format!("fix-{timestamp}"),
             timestamp,
             trigger: trigger.into(),
-            app: None,
             path: what,
             bytes_freed: freed_bytes,
             status: "deleted".into(),
@@ -691,6 +820,14 @@ fn describe_rejection(reason: CleanRejection, path: &str) -> String {
     }
 }
 
+/// The batch without anything inside another item of the batch: it goes, or stays, with that
+/// item. Handled on its own it would be charged to the free limit twice, and would be gone
+/// by the time its turn came. The preview and the removal both start from this list.
+fn outermost(paths: Vec<String>) -> Vec<String> {
+    let inside_another = |path: &String| paths.iter().any(|other| path.starts_with(&format!("{other}/")));
+    paths.iter().filter(|path| !inside_another(path)).cloned().collect()
+}
+
 /// What will happen to one path in a batch.
 struct Planned {
     removal: views::Removal,
@@ -769,9 +906,10 @@ fn settle_one_click(home: &mut Home, plans: &[Planned]) {
 }
 
 /// Dry run of a removal: what happens to each item, and what would be skipped and why.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn preview_removal(paths: Vec<String>, always_trash: bool, state: tauri::State<'_, ScanState>) -> Vec<RemovalPreviewItem> {
     let Some(snapshot) = state.snapshot() else { return Vec::new() };
+    let paths = outermost(paths);
     let running = RunningApps::current();
     let cleaner = cleaner(running.clone());
     let plans = plan_batch(&snapshot, &cleaner, &paths, always_trash, entitlement().allowance_left());
@@ -911,7 +1049,6 @@ fn remove_batch(
             operation_id: operation_id.clone(),
             timestamp: timestamp.clone(),
             trigger: "Free up space".into(),
-            app: None,
             path: path.clone(),
             bytes_freed: bytes,
             status,
@@ -943,6 +1080,7 @@ pub async fn remove_items(
     // One removal at a time: the allowance is read and spent, and the snapshot updated, under this lock.
     let _removal_turn = state.removal.lock().await;
     let snapshot = state.snapshot().ok_or("Scan first.")?;
+    let paths = outermost(paths);
     history_is_writable().map_err(|history_error| format!("Nothing was removed, because History can't be written: {history_error}"))?;
     let cleaner = cleaner(RunningApps::current());
     let total = paths.len();
@@ -1098,6 +1236,12 @@ mod tests {
     }
 
     #[test]
+    fn an_item_inside_another_item_of_the_batch_goes_with_it() {
+        let batch = ["/a/project", "/a/project/node_modules", "/a/project-old", "/b/file"].map(String::from).to_vec();
+        assert_eq!(outermost(batch), ["/a/project", "/a/project-old", "/b/file"].map(String::from).to_vec());
+    }
+
+    #[test]
     fn app_data_goes_with_its_app_when_there_is_no_limit() {
         let fixture = Fixture::new();
         let paths = vec![fixture.kept_data(), fixture.kept_app()];
@@ -1208,7 +1352,6 @@ mod tests {
                 operation_id: "op-1".into(),
                 timestamp: "2026-10-13T10:00:00Z".into(),
                 trigger: "Free up space".into(),
-                app: None,
                 path: "/Users/test/Library/Caches/Example".into(),
                 bytes_freed: 1_500_000_000,
                 status: "deleted".into(),

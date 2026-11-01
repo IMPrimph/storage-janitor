@@ -258,7 +258,6 @@ mod tests {
             operation_id: "op-1".into(),
             timestamp: "2026-10-01T10:00:00Z".into(),
             trigger: "Free up space".into(),
-            app: None,
             path: "/a".into(),
             bytes_freed: bytes,
             status: status.into(),

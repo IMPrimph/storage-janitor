@@ -1,11 +1,11 @@
 mod commands;
 pub mod views;
 
-pub use commands::check_disk;
+pub use commands::{check_disk, watch_memory};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    commands::repair_low_disk_agent();
+    commands::repair_background_agents();
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
@@ -24,6 +24,10 @@ pub fn run() {
             commands::get_fixes,
             commands::get_low_disk_warning,
             commands::set_low_disk_warning,
+            commands::get_memory_watch,
+            commands::set_memory_watch,
+            commands::get_memory_now,
+            commands::get_memory_history,
             commands::get_exclusions,
             commands::set_excluded,
             commands::get_growth,

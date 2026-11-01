@@ -31,8 +31,13 @@ free route.
 - [ ] Move the site from Vercel to Cloudflare Pages. Vercel's free plan forbids a site that sells.
       Needs: your Cloudflare account.
 - [ ] Write the refund, terms, privacy and contact pages. Needs: the refund window and the email.
-- [ ] Wire Polar into the app and the site: the buy button, key activation, and a production
-      license key in place of the development one. Needs: Polar approved.
+- [ ] Build the activation Worker on Cloudflare (decided 2026-11-01). It holds the production
+      private license key, checks the buyer's `SJ` key with Polar and returns a signed license, so
+      the app stays offline after activation. Polar's keys can't pass the app's signature check by
+      themselves. Needs: your Cloudflare account and Polar approved.
+- [ ] Wire Polar into the app and the site: the buy button, `exchange_key` calling the Worker, and
+      the production public key in place of the development one. Then correct "no network except
+      update checks" in `PRODUCT.md`, and the privacy page: activation makes one network call.
 - [ ] Add notarization to the release workflow. Needs: your Apple account.
 - [ ] Make the downloads and the update feed public (both return 404 today), then cut the paid
       release.
@@ -40,7 +45,10 @@ free route.
 ## 4. At go-live, in this order
 
 - [ ] Change the site's address to the domain (`BASE` in `scripts/build_website.py`) and rebuild.
-- [ ] Publish the release, then deploy the site. Never the other way round.
+- [ ] TODO: the new site went live on 2026-11-01 with "Coming soon" in place of every Download
+      button, and no way to buy. Publish the release, then point `get_button` in
+      `scripts/build_website.py` at the download, restore `downloadUrl` and `offers`, remove the
+      "Coming soon" lines, and deploy. Never the other way round.
 - [ ] Run `./scripts/indexnow.sh` so Bing re-reads the pages.
 - [ ] You: add the site in Google Search Console and Bing Webmaster Tools and submit `sitemap.xml`.
 - [ ] Post in the free places: Reddit's Mac communities, Product Hunt, AlternativeTo.
@@ -56,7 +64,6 @@ free route.
 
 ## 6. Loose ends from the 2026-10-13 session
 
-- [ ] Commit the work. Nothing is committed; you handle git.
 - [ ] Not yet verified: the Firefox cache steps (Mozilla's page blocked the check), the wording of
       the seven older pages, real Safari and a real phone, and Google's rich-results test (needs
       the live site).
@@ -106,8 +113,10 @@ The app deletes files. A data-loss bug after launch is the worst thing that can 
 
 - [ ] Settings shows no version number and no way to contact support. Add both.
 - [ ] No notices for the open-source libraries and fonts the app and the site use. Add a page or file.
-- [ ] The low-disk helper keeps running every hour after the app is dragged to the Trash. Make it
-      remove itself when the app is gone.
+- [ ] The low-disk and memory helpers stay registered after the app is dragged to the Trash. Make
+      them remove themselves when the app is gone.
+- [ ] Decide whether memory watch stays free, then say it on the site. Warnings still come from
+      `osascript`, so they show Script Editor's icon; send them as the app once it is signed.
 - [ ] The app bundle has no copyright line and no category.
 
 ## 10. Money, legal and launch material
