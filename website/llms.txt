@@ -28,6 +28,9 @@
 - [Mac storage full: what to remove first](https://storage-janitor.vercel.app/mac-storage-full/): What to remove first when the disk is full, what to check, and what to leave alone.
 - [How to clear the cache on a Mac](https://storage-janitor.vercel.app/clear-cache-on-mac/): Which caches are safe to delete, which hold things you'd miss, and how to clear each.
 - [Time Machine local snapshots](https://storage-janitor.vercel.app/time-machine-local-snapshots/): What local snapshots are, when macOS removes them, and how to delete them yourself.
+- [Your system has run out of application memory](https://storage-janitor.vercel.app/mac-run-out-of-application-memory/): What to do when a Mac shows this message, and how to find what is using the memory.
+- [Delete old iPhone backups on a Mac](https://storage-janitor.vercel.app/delete-iphone-backups-on-mac/): How to find and remove backups in Finder, and what to check before you do.
+- [Photos and Messages taking up space](https://storage-janitor.vercel.app/photos-messages-storage-mac/): How to make them smaller without losing what you want to keep.
 - [Free up space on a developer's Mac](https://storage-janitor.vercel.app/free-up-space-mac-developers/): Xcode, Docker, package caches, build folders and AI models: what is safe and what isn't.
 - [StorageJanitor vs DaisyDisk](https://storage-janitor.vercel.app/storagejanitor-vs-daisydisk/): A disk map against an explainer. Both $9.99 once.
 - [StorageJanitor vs CleanMyMac](https://storage-janitor.vercel.app/storagejanitor-vs-cleanmymac/): One job for a one-time price, against an all-in-one suite.

@@ -451,7 +451,6 @@ html:not(.js) .nav,
   line-height: 1;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  opacity: 0.92;
 }
 @container (min-width: 104px) {
   .block > span,

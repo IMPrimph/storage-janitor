@@ -36,7 +36,6 @@ const SYNC_EVERY_SAMPLES: u64 = 6;
 const PRESSURE_WARNING: u32 = 2;
 const PRESSURE_CRITICAL: u32 = 4;
 
-const BROWSERS_WITH_TASK_MANAGER: [&str; 3] = ["Google Chrome", "Brave Browser", "Microsoft Edge"];
 
 /// One line of the history.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -123,8 +122,9 @@ impl Alert {
             None => String::new(),
         };
         let tab_hint = |app: &str| {
-            if BROWSERS_WITH_TASK_MANAGER.contains(&app) {
-                " Shift+Esc in the browser shows which tab."
+            // On a Mac, Chrome's task manager has no shortcut (Google lists Shift+Esc for Windows and Linux only).
+            if app == "Google Chrome" {
+                " In Chrome, Window > Task Manager shows which tab."
             } else {
                 ""
             }
@@ -548,8 +548,8 @@ mod tests {
     #[test]
     fn browsers_get_a_pointer_to_the_tab_and_other_apps_do_not() {
         let text = |app: &str| Alert::FastGrowth(Grower { app: app.into(), grew: 8 * GB, now: 10 * GB }).message().1;
-        assert!(text("Google Chrome").contains("Shift+Esc"));
-        assert!(!text("Final Cut Pro").contains("Shift+Esc"));
+        assert!(text("Google Chrome").contains("Window > Task Manager"));
+        assert!(!text("Final Cut Pro").contains("Task Manager"));
         assert!(text("Google Chrome").contains("8.0 GB"));
     }
 

@@ -293,12 +293,13 @@ solo project commits to `main` and releases by tag.
 
 ## 9. Website
 
-Static site in `website/`, deployed on Vercel at https://storage-janitor.vercel.app. The root
-`vercel.json` pins `framework: null`, empty build command, `outputDirectory: website`, so Vercel
-serves the folder as-is; it also redirects to trailing-slash addresses and caches `fonts/` and `img/`.
+Static site in `website/`, deployed on Vercel at https://storage-janitor.vercel.app. The Vercel project's root directory is `website/`, so its config is
+`website/vercel.json` (a config at the repo root is ignored): `framework: null`, empty build command, so Vercel
+serves the folder as-is; it also redirects to trailing-slash addresses, caches `fonts/`, `img/` and the demo's assets,
+and sets the security headers (a strict CSP, so test the demo after changing it).
 **Pushing to `main` auto-redeploys.**
 
-- **Pages** (12, rebuilt 2026-10-13 with a new look and for search): `/`, `/guides/` (the hub), `/pricing/`,
+- **Pages** (15, rebuilt 2026-10-13 with a new look and for search; three guides added 2026-11-01): `/`, `/guides/` (the hub), `/pricing/`,
   `/about/`, `/what-it-touches/` (a plain summary, never the rules), five guides
   (`/what-is-system-data-on-mac/`, `/mac-storage-full/`, `/clear-cache-on-mac/`,
   `/time-machine-local-snapshots/`, `/free-up-space-mac-developers/`) and two comparisons

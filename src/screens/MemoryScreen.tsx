@@ -140,7 +140,7 @@ export function MemoryScreen() {
         <h2 id="memory-apps-title" className="section-title">
           Using the most now
         </h2>
-        <p className="section-note">Each app counts with all its helpers, so every Chrome tab is part of Google Chrome. Shift+Esc in Chrome shows which tab.</p>
+        <p className="section-note">Each app counts with all its helpers, so every Chrome tab is part of Google Chrome. In Chrome, Window ▸ Task Manager shows which tab.</p>
         <ul className="memory-apps">
           {now.apps.map((app) => (
             <li key={app.name}>

@@ -53,6 +53,22 @@ free route.
 - [ ] You: add the site in Google Search Console and Bing Webmaster Tools and submit `sitemap.xml`.
 - [ ] Post in the free places: Reddit's Mac communities, Product Hunt, AlternativeTo.
 
+## Search and AI answers: what needs you (the rest was done 2026-11-01)
+
+The site already passes the checks; what is left needs an account, a name or real people.
+
+- [ ] When the domain is bought: change `BASE`, rebuild, and 301 every old `vercel.app` address to
+      the same path on the domain. Don't delete the Vercel project until the new addresses are indexed.
+- [ ] Add the site to Google Search Console and Bing Webmaster Tools, submit `sitemap.xml`, and use
+      Search Console's removal tool for the old rules page if it was indexed.
+- [ ] Decide who the site says wrote it. Articles currently name only the product. A real name with a
+      short bio and links (`Person` in the page data) is the biggest trust gap left.
+- [ ] Add a support address and the privacy, terms and refund pages. Search and AI systems both look
+      for these on a site that sells something.
+- [ ] Be findable elsewhere: YouTube demo, honest Reddit posts (say you made it), AlternativeTo, and
+      profiles to link from the page data. AI answers lean on these more than on the site itself.
+- [ ] Rerun the Lighthouse and link checks after the move, and ask real buyers about the guides.
+
 ## 5. Product work that does not block the launch
 
 - [ ] Scan three to five Macs that belong to non-developers. Write down the "safe to delete"

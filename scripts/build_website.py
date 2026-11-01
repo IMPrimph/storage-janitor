@@ -19,13 +19,16 @@ PUBLISHED = {
     "/time-machine-local-snapshots/": "2026-10-13",
     "/free-up-space-mac-developers/": "2026-10-13",
     "/about/": "2026-10-13",
+    "/mac-run-out-of-application-memory/": "2026-11-01",
+    "/delete-iphone-backups-on-mac/": "2026-11-01",
+    "/photos-messages-storage-mac/": "2026-11-01",
 }
 # When each page's content last changed. Bump only the pages you edit: search engines read these dates.
 LAST_MODIFIED = {
     "/": "2026-11-01",
     "/guides/": "2026-11-01",
     "/what-is-system-data-on-mac/": "2026-10-13",
-    "/mac-storage-full/": "2026-10-13",
+    "/mac-storage-full/": "2026-11-01",
     "/clear-cache-on-mac/": "2026-11-01",
     "/time-machine-local-snapshots/": "2026-10-13",
     "/free-up-space-mac-developers/": "2026-11-01",
@@ -34,6 +37,9 @@ LAST_MODIFIED = {
     "/pricing/": "2026-11-01",
     "/what-it-touches/": "2026-11-01",
     "/about/": "2026-11-01",
+    "/mac-run-out-of-application-memory/": "2026-11-01",
+    "/delete-iphone-backups-on-mac/": "2026-11-01",
+    "/photos-messages-storage-mac/": "2026-11-01",
 }
 # The key search engines use to check that a "this page changed" notice (IndexNow) really comes from this site.
 # It is public by design: the same value is served at /<key>.txt. scripts/indexnow.sh sends the notices.
@@ -85,6 +91,9 @@ GUIDES = [
     ("/mac-storage-full/", "Mac storage full: what to remove first", "What to remove first when the disk is full, what to check, and what to leave alone."),
     ("/clear-cache-on-mac/", "How to clear the cache on a Mac", "Which caches are safe to delete, which hold things you'd miss, and how to clear each."),
     ("/time-machine-local-snapshots/", "Time Machine local snapshots", "What local snapshots are, when macOS removes them, and how to delete them yourself."),
+    ("/mac-run-out-of-application-memory/", "Your system has run out of application memory", "What to do when a Mac shows this message, and how to find what is using the memory."),
+    ("/delete-iphone-backups-on-mac/", "Delete old iPhone backups on a Mac", "How to find and remove backups in Finder, and what to check before you do."),
+    ("/photos-messages-storage-mac/", "Photos and Messages taking up space", "How to make them smaller without losing what you want to keep."),
     ("/free-up-space-mac-developers/", "Free up space on a developer's Mac", "Xcode, Docker, package caches, build folders and AI models: what is safe and what isn't."),
 ]
 COMPARISONS = [
@@ -115,7 +124,7 @@ DISK = [
 ]
 DISK_FREE = 31.4
 # Category blocks pale enough to need dark lettering (the same pairs as src/rooms.ts).
-DARK_LETTERING = {"#C9A988": "#2A1D12", "#9C9AA4": "#18171C"}
+DARK_LETTERING = {"#C9A988": "#2A1D12", "#9C9AA4": "#18171C", "#978365": "#18171C"}
 
 DEMO_CAPTION = "From a demo scan, not a real Mac."
 # The home screen capture shows suggestion lists the free version keeps closed.
@@ -1051,7 +1060,7 @@ full_content = f"""          <h2>First, see where the space went</h2>
           </ol>
           <h3>Check first</h3>
           <ol class="steps">
-            <li><strong>Old iPhone and iPad backups.</strong> In Finder, select your device, then Manage Backups. A backup can be 10 GB or more. Keep it unless the device also backs up to iCloud.</li>
+            <li><strong>Old iPhone and iPad backups.</strong> <a href="/delete-iphone-backups-on-mac/">In Finder</a>, select your device, then Manage Backups. A backup can be 10 GB or more. Keep it unless the device also backs up to iCloud.</li>
             <li><strong>Apps you no longer use.</strong> Drag them from Applications to the Trash. Their data stays behind in <code>~/Library</code>.</li>
             <li><strong>Large files you haven't opened in months.</strong> In Finder, search This Mac, add the File Size filter (under Other), and sort by size.</li>
             <li><strong>Offline downloads in apps.</strong> Music, podcasts and video apps keep downloads you may have forgotten. Remove them inside each app.</li>
@@ -1287,7 +1296,7 @@ developer_faq = [
     (
         "Can I delete the ~/.npm folder?",
         "Delete the cache inside it, not the folder. <code>~/.npm/_cacache</code> holds packages npm downloaded "
-        "before, and npm downloads them again when a project needs them. <code>npm cache clean --force</code> does "
+        "before, and npm fetches them again the next time a project asks for them. <code>npm cache clean --force</code> does "
         "the same thing.",
     ),
     (
@@ -1627,6 +1636,170 @@ page(
     [APP_SCHEMA, faq_schema(pricing_faq)],
     ("Free to scan at launch.", "See what is using your disk before you decide about anything. The full version is $9.99 once.", ("/", "See how it works")),
     current="/pricing/",
+)
+
+# ── Guides added 2026-11-01 ──────────────────────────────────────────────
+APPLE_MEMORY_USAGE = "https://support.apple.com/guide/activity-monitor/view-memory-usage-actmntr1004/mac"
+APPLE_MORE_RAM = "https://support.apple.com/guide/activity-monitor/check-if-your-mac-needs-more-ram-actmntr34865/mac"
+APPLE_FORCE_QUIT = "https://support.apple.com/102586"
+memory_steps = [
+    ("Save what you can.", "If an app still responds, save your work there first. Force quitting loses anything unsaved."),
+    ("Quit what you don't need.", f'Press Option, Command and Esc together, select an app in the window that opens, and click Force Quit (<a href="{APPLE_FORCE_QUIT}">Apple\'s steps</a>). Start with the app you were not using.'),
+    ("Find what is using the memory.", f'Open Activity Monitor from Applications → Utilities, click Memory, and sort by the Memory column. The graph at the bottom shows memory pressure (<a href="{APPLE_MEMORY_USAGE}">what each figure means</a>).'),
+    ("Restart if it keeps happening.", "Choose Apple menu → Restart. If the Mac won't respond at all, Apple says to hold the power button for up to 10 seconds until it turns off."),
+]
+memory_content = f"""          <h2>What the message means</h2>
+          <p>Apps have asked for more memory than macOS can give them. When RAM runs short, macOS compresses what it can and moves the rest to files on your disk, called swap. This message appears when that is no longer enough, and macOS asks you to quit something before the Mac stops responding.</p>
+          <p>Apple describes the parts in its Activity Monitor guide: <em>Swap Used</em> is space on your startup disk, <em>Compressed</em> is memory squeezed to make room, and <em>Wired Memory</em> has to stay in RAM. We found no Apple page that explains this message itself, so the explanation here comes from those definitions.</p>
+
+          <h2>What to do right now</h2>
+          {{steps(memory_steps)}}
+
+          <h2>How to read memory pressure</h2>
+          <p>Look at memory pressure, not at how much memory is used. A Mac using nearly all of its RAM can be working normally. Apple says free memory doesn't necessarily mean better performance.</p>
+          {{plain_verdicts_colors}}
+          <p>Apple's meanings for each colour are on <a href="{APPLE_MORE_RAM}">its page about whether a Mac needs more RAM</a>.</p>
+
+          <h2>Common causes</h2>
+          <ul class="plain">
+            <li><strong>A browser with many tabs.</strong> A single heavy tab can take gigabytes, and browsers often run each tab as its own process. In Chrome, choose Window → Task Manager to see which tab it is.</li>
+            <li><strong>Video, audio and AI tools.</strong> Rendering, voice generation and local AI models hold large amounts of memory while they run, and a loaded model can stay in memory when idle.</li>
+            <li><strong>A nearly full disk.</strong> Swap lives on your startup disk, so when the disk is nearly full there is less room for it. <a href="/mac-storage-full/">Free up some space</a> if yours is.</li>
+            <li><strong>An app with a leak.</strong> If one app keeps growing while you do nothing in it, quit and reopen it, and check for an update.</li>
+          </ul>
+
+          <h2>What doesn't help</h2>
+          <p>"Memory cleaner" apps force macOS to drop what it is holding, and it then has to load the same things back. Quitting the app that is using the memory is what gives it back.</p>
+
+          <h2>Catching it next time</h2>
+          <p>This message often arrives late, and macOS keeps little record of what led up to a freeze. StorageJanitor, when it is released, has an optional memory watch: it checks every few seconds, warns you when an app grows fast or memory runs low, and shows what was growing before a restart. It never quits anything by itself. You can <a href="/demo/">try the Memory screen in the demo</a>.</p>"""
+memory_faq = [
+    ("Does this message mean my Mac needs more RAM?", "Not necessarily. If it happens once, one app probably used too much. If memory pressure is yellow or red during your normal work, Apple says the Mac might need more RAM. Most current Macs can't be upgraded later, so check before you plan on it."),
+    ("Will force quitting lose my work?", "Anything unsaved in that app can be lost. Save first if the app still responds, and start with apps you weren't using."),
+    ("Which app should I quit first?", "The one using the most that you don't need right now. Activity Monitor's Memory column lists them, and the app you are working in may not be the largest."),
+    ("Can a full disk cause this message?", "It can contribute. Swap is stored on your startup disk, so a nearly full disk leaves less room for it."),
+]
+article(
+    "/mac-run-out-of-application-memory/",
+    "Your system has run out of application memory: what to do",
+    "When a Mac says it has run out of application memory: what the message means, what to do right now, and how to find the app using the memory.",
+    "Your system has run out of application memory: what to do on a Mac",
+    "This message means apps need more memory than macOS can give them. Save your work, then quit the apps you don't need: press Option, Command and Esc to open the Force Quit window. Activity Monitor's Memory tab shows which app is using the most.",
+    memory_content.replace("{steps(memory_steps)}", steps(memory_steps)).replace("{plain_verdicts_colors}", '<ul class="plain"><li><strong>Green:</strong> the Mac is using its RAM efficiently.</li><li><strong>Yellow:</strong> it might eventually need more RAM.</li><li><strong>Red:</strong> it needs more RAM now. Quit something.</li></ul>'),
+    memory_faq,
+    "Run out of application memory",
+    ("See what is using your Mac", "StorageJanitor shows what is using memory and disk, and warns you before either runs out."),
+    in_short=[
+        "It means apps want more memory than macOS can provide, even after compressing and swapping.",
+        "Save your work, then quit what you don't need. Option, Command and Esc opens Force Quit.",
+        "Activity Monitor's Memory tab shows which app is using the most.",
+        "Judge by memory pressure, not by memory used. Memory cleaner apps don't fix this.",
+    ],
+    how_to=("What to do when a Mac runs out of application memory", memory_steps),
+)
+
+APPLE_BACKUPS = "https://support.apple.com/108809"
+backup_steps = [
+    ("Connect the device.", "Open Finder and connect your iPhone or iPad with a USB cable. If you're asked, tap Trust on the device and enter your passcode."),
+    ("Open its backups.", "Select the device in Finder's sidebar, click the General tab, then click Manage Backups."),
+    ("Delete the one you don't need.", "Right-click the backup and choose Delete. Apple's menu also offers Archive and Show In Finder."),
+    ("Finish.", "Click OK when you're done."),
+]
+backups_content = f"""          <h2>Before you delete one</h2>
+          <p>Apple is plain about this: after you delete a backup, you can't recover it. A local backup is only worth deleting if you won't need to restore from it.</p>
+          <ul class="plain">
+            <li><strong>Check you have a newer copy.</strong> A newer backup of the same device, or a recent iCloud backup, means the old one is safe to lose.</li>
+            <li><strong>Old devices deserve a second look.</strong> A backup of a phone you no longer have may be the only copy of what was on it.</li>
+            <li><strong>Want to keep one for good?</strong> Choose Archive. Apple says an archived backup won't be replaced by later backups.</li>
+          </ul>
+
+          <h2>How to delete a backup in Finder</h2>
+          {{steps(backup_steps)}}
+          <p>These are <a href="{APPLE_BACKUPS}">Apple's steps</a>. Deleting a backup from your Mac doesn't change anything on the iPhone itself.</p>
+
+          <h2>Where backups are stored</h2>
+          <p>Apple gives the folder as <code>~/Library/Application Support/MobileSync/Backup/</code>. To open it, choose Go → Go to Folder in Finder and paste that in. Each backup is one folder with a long name made of letters and numbers, which is why Manage Backups is easier: it shows the device name and the date.</p>
+          <p>If you remove a backup by dragging it to the Trash, the space only comes back when you empty the Trash.</p>
+
+          <h2>iCloud backups are separate</h2>
+          <p>Backups on your Mac and backups in iCloud are different things. Deleting one on your Mac doesn't touch iCloud, and it doesn't give you any iCloud storage back. Those are managed in your iCloud settings.</p>
+
+          <h2>How StorageJanitor handles backups</h2>
+          <p>It lists each backup with its size and marks it Check first, because you can't get one back once it is really gone. Removing one moves it to the Trash, so you can still change your mind until you empty it.</p>"""
+backups_faq = [
+    ("Will deleting a backup delete anything on my iPhone?", "No. A backup on your Mac is a copy. Deleting it doesn't change what is on the phone."),
+    ("Can I get a deleted backup back?", "Not after it has really been deleted. Apple says you can't recover it."),
+    ("How big is an iPhone backup?", "It depends on what is on the phone, and it can run to many gigabytes. For an exact figure, choose Show In Finder from the backup's menu, select the folder, and choose File → Get Info."),
+    ("Why is my backup not listed in Finder?", "Finder only lists backups made on this Mac in its backups folder. iCloud backups appear in your iCloud settings instead."),
+]
+article(
+    "/delete-iphone-backups-on-mac/",
+    "How to delete old iPhone backups on a Mac",
+    "iPhone and iPad backups can take many gigabytes on a Mac. How to find and delete them in Finder, and what to check first, because they can't be recovered.",
+    "How to delete old iPhone and iPad backups on a Mac",
+    "To delete an iPhone or iPad backup on a Mac, connect the device, select it in Finder, click General, then Manage Backups. Right-click the backup and choose Delete. Check you have a newer copy first: Apple says a deleted backup can't be recovered.",
+    backups_content.replace("{steps(backup_steps)}", steps(backup_steps)),
+    backups_faq,
+    "Delete iPhone backups",
+    ("See how much your backups take", "StorageJanitor lists each backup with its size. Nothing is removed until you've seen the list."),
+    in_short=[
+        "In Finder, select the device, click General, then Manage Backups, then right-click a backup and choose Delete.",
+        "A deleted backup can't be recovered, so make sure you have a newer copy first.",
+        "Backups are kept in <code>~/Library/Application Support/MobileSync/Backup/</code>.",
+        "iCloud backups are separate, and deleting one on your Mac doesn't touch them.",
+    ],
+    how_to=("How to delete an iPhone backup on a Mac", backup_steps),
+)
+
+APPLE_PHOTOS_OPTIMIZE = "https://support.apple.com/guide/photos/optimize-storage-in-photos-on-mac-phta9b4673b4/mac"
+APPLE_PHOTOS_DELETE = "https://support.apple.com/guide/photos/delete-photos-videos-recover-deleted-pht3bfab2f96/mac"
+APPLE_ICLOUD_PHOTOS = "https://support.apple.com/en-us/108782"
+APPLE_MESSAGES_DELETE = "https://support.apple.com/guide/messages/delete-messages-and-conversations-icht1035/mac"
+APPLE_MESSAGES_SETTINGS = "https://support.apple.com/guide/messages/change-general-settings-in-messages-on-mac-icht20001/mac"
+media_content = f"""          <h2>Photos: keep originals in iCloud</h2>
+          <p>If you use iCloud Photos, this is the option that frees the most without deleting anything. In Photos, choose Settings, click iCloud, turn on iCloud Photos and select Optimize Mac Storage. Apple says your Mac then keeps smaller versions when space is limited, and the full-size originals stay in iCloud (<a href="{APPLE_PHOTOS_OPTIMIZE}">Apple's steps</a>).</p>
+          <p>It only helps if your iCloud plan has room for your whole library. Originals also have to finish uploading before the space can come back.</p>
+
+          <h2>Photos: delete what you don't want</h2>
+          <p>Deleting a photo doesn't free its space straight away. It moves to the Recently Deleted album, and Apple says items there are permanently deleted after 30 days. You can remove them from that album sooner (<a href="{APPLE_PHOTOS_DELETE}">Apple's steps</a>).</p>
+          <div class="callout"><p><strong>With iCloud Photos on, a deletion happens everywhere.</strong> <a href="{APPLE_ICLOUD_PHOTOS}">Apple says</a> deleting a photo on one device removes it from every device using iCloud Photos.</p></div>
+          <p>Long videos are usually the quickest win, because one can take as much space as thousands of photos.</p>
+
+          <h2>Don't delete the library file</h2>
+          <p>Your photos live in a single file in the Pictures folder, called Photos Library. It can be the largest item on your Mac, but deleting it deletes your library. Make it smaller from inside the Photos app.</p>
+
+          <h2>Messages: keep them for less time</h2>
+          <p>Messages keeps conversations and attachments forever unless you change it. In Messages, choose Settings, click General, and use the Keep messages menu. Apple says any option other than Forever removes older conversations automatically, with all their attachments (<a href="{APPLE_MESSAGES_SETTINGS}">Apple's page</a>).</p>
+          <p>That is permanent housekeeping, so check for anything you want to keep before choosing a shorter period.</p>
+
+          <h2>Messages: remove large attachments</h2>
+          <p>System Settings → General → Storage lists recommendations and what each category is using, and it is the first place to look. You can also delete conversations in Messages, and they stay in Recently Deleted for up to 30 days.</p>
+          <div class="callout"><p><strong>With Messages in iCloud on, deleting a conversation on your Mac removes it from your other devices too</strong> (<a href="{APPLE_MESSAGES_DELETE}">Apple's page</a>).</p></div>
+
+          <h2>How StorageJanitor handles these</h2>
+          <p>It marks your Photos library and Messages as Keep, so it never removes them, and it says how to shrink each one yourself. It shows how big they are next to everything else on your disk, so you can decide whether they are the place to start.</p>"""
+media_faq = [
+    ("Is it safe to delete the Messages attachments folder in Finder?", "We wouldn't. Messages keeps track of those files, so use the app or System Settings, which keep it consistent."),
+    ("Why is Photos still large after I deleted photos?", "Deleted items stay in Recently Deleted for 30 days unless you remove them from that album sooner, and they use space until then."),
+    ("Does Optimize Mac Storage delete my photos?", "No. Apple says full-size originals stay in iCloud and your Mac keeps smaller versions. You need enough iCloud storage for the whole library."),
+    ("Will these steps free space immediately?", "Not always. Recently Deleted holds items back, and macOS can take time to hand space back after iCloud finishes uploading."),
+]
+article(
+    "/photos-messages-storage-mac/",
+    "Photos and Messages taking up space on a Mac: what to do",
+    "Photos and Messages are often the largest things on a Mac. How to make them smaller with Optimize Mac Storage and Keep messages, without losing what matters.",
+    "Photos and Messages taking up space on a Mac: how to shrink them",
+    "To shrink Photos, turn on Optimize Mac Storage in Photos' iCloud settings, or delete large videos and empty Recently Deleted. To shrink Messages, shorten Keep messages in its General settings. With iCloud on, deleting on your Mac also deletes on your other devices.",
+    media_content,
+    media_faq,
+    "Photos and Messages",
+    ("See how much they really take", "StorageJanitor shows Photos and Messages next to everything else on your disk, and never removes them."),
+    in_short=[
+        "Optimize Mac Storage keeps originals in iCloud and smaller copies on your Mac.",
+        "Deleted photos stay in Recently Deleted for 30 days unless you remove them sooner.",
+        "Keep messages controls how long conversations and their attachments stay.",
+        "With iCloud on, deleting on your Mac deletes on your other devices too. Never delete the Photos Library file itself.",
+    ],
 )
 
 # ── What it touches, and what it never touches ─────────────────────

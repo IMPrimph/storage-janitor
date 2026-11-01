@@ -14,7 +14,7 @@
   </url>
   <url>
     <loc>https://storage-janitor.vercel.app/mac-storage-full/</loc>
-    <lastmod>2026-10-13</lastmod>
+    <lastmod>2026-11-01</lastmod>
   </url>
   <url>
     <loc>https://storage-janitor.vercel.app/clear-cache-on-mac/</loc>
@@ -46,6 +46,18 @@
   </url>
   <url>
     <loc>https://storage-janitor.vercel.app/about/</loc>
+    <lastmod>2026-11-01</lastmod>
+  </url>
+  <url>
+    <loc>https://storage-janitor.vercel.app/mac-run-out-of-application-memory/</loc>
+    <lastmod>2026-11-01</lastmod>
+  </url>
+  <url>
+    <loc>https://storage-janitor.vercel.app/delete-iphone-backups-on-mac/</loc>
+    <lastmod>2026-11-01</lastmod>
+  </url>
+  <url>
+    <loc>https://storage-janitor.vercel.app/photos-messages-storage-mac/</loc>
     <lastmod>2026-11-01</lastmod>
   </url>
 </urlset>

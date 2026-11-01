@@ -722,7 +722,7 @@ function memoryNow() {
 function memoryHistory() {
   const seconds = (date: Date) => Math.floor(date.getTime() / 1000);
   return {
-    alerts: [[seconds(daysAgo(3)), "Google Chrome is growing fast: It grew 8.0 GB in the last few minutes and now uses 11.6 GB. Save your work before it slows your Mac. Shift+Esc in the browser shows which tab."]],
+    alerts: [[seconds(daysAgo(3)), "Google Chrome is growing fast: It grew 8.0 GB in the last few minutes and now uses 11.6 GB. Save your work before it slows your Mac. In Chrome, Window > Task Manager shows which tab."]],
     restarts: [
       {
         time: seconds(daysAgo(3)),

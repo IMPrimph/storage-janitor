@@ -168,7 +168,7 @@ async function handle(command: string, args: Args): Promise<unknown> {
     case "get_memory_history":
       if (query.get("history") === "empty") return { restarts: [], alerts: [] };
       return {
-        alerts: [[1793400000, "Google Chrome is growing fast: It grew 8.0 GB in the last few minutes and now uses 11.6 GB. Save your work before it slows your Mac. Shift+Esc in the browser shows which tab."]],
+        alerts: [[1793400000, "Google Chrome is growing fast: It grew 8.0 GB in the last few minutes and now uses 11.6 GB. Save your work before it slows your Mac. In Chrome, Window > Task Manager shows which tab."]],
         restarts: [
           {
             time: 1793400300,
