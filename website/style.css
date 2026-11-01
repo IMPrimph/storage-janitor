@@ -806,6 +806,28 @@ html:not(.js) .nav,
   background: #ff5f57;
   box-shadow: 1.85cqw 0 0 #febc2e, 3.7cqw 0 0 #28c840;
 }
+/* The working demo sits over the screenshot until it has loaded. */
+.window::before {
+  z-index: 1;
+  pointer-events: none;
+}
+.window iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+}
+.window iframe.is-ready {
+  position: static;
+  display: block;
+  aspect-ratio: 1120 / 720;
+  height: auto;
+  /* Always fits on screen under the page's bar, so a sheet opened inside it can be seen whole. */
+  max-height: calc(100vh - 96px);
+  opacity: 1;
+}
 /* A part cut out of a capture: the content pane, or the review sheet on its own. */
 .cut {
   border-radius: 16px;
@@ -872,12 +894,6 @@ html:not(.js) .nav,
   font-size: 15px;
   font-weight: 400;
   color: var(--ink-2);
-}
-.ledger-path {
-  display: block;
-  width: fit-content;
-  margin-top: 6px;
-  font-weight: 400;
 }
 .ledger-size {
   font-family: var(--font-display);

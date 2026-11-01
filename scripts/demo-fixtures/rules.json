@@ -1,0 +1,359 @@
+{
+ "locations": [
+  {
+   "path": "/",
+   "category": "system_files",
+   "boxes": "self",
+   "title": "System files",
+   "verdict": "keep",
+   "description": "Files macOS keeps outside your home folder."
+  },
+  {
+   "path": "~",
+   "category": "home_other",
+   "boxes": "children",
+   "title": "Your home folder",
+   "verdict": "keep",
+   "description": "A file or folder in your home folder."
+  },
+  {
+   "path": "/Applications",
+   "category": "applications",
+   "boxes": "children",
+   "title": "Application",
+   "verdict": "review",
+   "description": "An app installed for everyone on this Mac.",
+   "why": "Remove apps you no longer use by moving them to the Trash. Their settings stay in App data until you remove those too."
+  },
+  {
+   "path": "~/Documents",
+   "category": "documents",
+   "boxes": "children",
+   "title": "Document",
+   "verdict": "keep",
+   "description": "Something in your Documents folder."
+  },
+  {
+   "path": "~/Desktop",
+   "category": "documents",
+   "boxes": "children",
+   "title": "Desktop item",
+   "verdict": "keep",
+   "description": "Something on your desktop."
+  },
+  {
+   "path": "~/Downloads",
+   "category": "downloads",
+   "boxes": "children",
+   "title": "Download",
+   "verdict": "review",
+   "description": "Something you downloaded.",
+   "why": "Installers (.dmg, .pkg, .zip) are usually safe to remove once the app is installed. Check anything else before removing it."
+  },
+  {
+   "path": "~/Pictures",
+   "category": "photos",
+   "boxes": "children",
+   "title": "Pictures",
+   "verdict": "keep",
+   "description": "Your pictures, including the Photos library.",
+   "why": "Remove photos inside the Photos app, never by deleting the library file."
+  },
+  {
+   "path": "~/Pictures/Photos Library.photoslibrary",
+   "apps": [
+    "com.apple.Photos"
+   ],
+   "category": "photos",
+   "boxes": "self",
+   "title": "Photos library",
+   "verdict": "keep",
+   "description": "Every photo and video in the Photos app.",
+   "why": "To make it smaller, turn on iCloud Photos with Optimize Mac Storage (Photos \u25b8 Settings \u25b8 iCloud), or delete photos inside Photos and then empty Recently Deleted. Never delete the library file itself."
+  },
+  {
+   "path": "~/Movies",
+   "category": "photos",
+   "boxes": "children",
+   "title": "Movies",
+   "verdict": "keep",
+   "description": "Your videos and video projects."
+  },
+  {
+   "path": "~/Music",
+   "category": "music",
+   "boxes": "children",
+   "title": "Music",
+   "verdict": "keep",
+   "description": "Your music library."
+  },
+  {
+   "path": "~/Library/Group Containers/243LU875E5.groups.com.apple.podcasts",
+   "apps": [
+    "com.apple.podcasts"
+   ],
+   "category": "music",
+   "boxes": "self",
+   "title": "Podcast downloads",
+   "verdict": "review",
+   "description": "Podcast episodes downloaded by the Podcasts app.",
+   "why": "Remove downloaded episodes in the Podcasts app; they can be streamed again."
+  },
+  {
+   "path": "~/Library/Mobile Documents",
+   "category": "icloud",
+   "boxes": "children",
+   "title": "iCloud Drive",
+   "verdict": "keep",
+   "description": "iCloud Drive files kept on this Mac.",
+   "why": "Turn on Optimize Mac Storage (System Settings \u25b8 Apple Account \u25b8 iCloud) to keep only recent files here."
+  },
+  {
+   "path": "~/Library/Mail",
+   "apps": [
+    "com.apple.mail"
+   ],
+   "category": "mail_messages",
+   "boxes": "self",
+   "title": "Mail",
+   "verdict": "keep",
+   "description": "Your email and attachments.",
+   "why": "Delete old mail and large attachments inside Mail."
+  },
+  {
+   "path": "~/Library/Messages",
+   "apps": [
+    "com.apple.MobileSMS"
+   ],
+   "category": "mail_messages",
+   "boxes": "self",
+   "title": "Messages",
+   "verdict": "keep",
+   "description": "Your messages and their photos, videos and files.",
+   "why": "Remove large attachments in System Settings \u25b8 General \u25b8 Storage \u25b8 Messages, or keep messages for 1 year instead of forever."
+  },
+  {
+   "path": "~/Library/Messages/Attachments",
+   "category": "mail_messages",
+   "boxes": "self",
+   "title": "Messages attachments",
+   "verdict": "keep",
+   "description": "Photos, videos and files sent and received in Messages.",
+   "why": "Review large attachments in System Settings \u25b8 General \u25b8 Storage \u25b8 Messages."
+  },
+  {
+   "path": "~/Library/Group Containers/group.net.whatsapp.WhatsApp.shared",
+   "apps": [
+    "net.whatsapp.WhatsApp"
+   ],
+   "category": "mail_messages",
+   "boxes": "self",
+   "title": "WhatsApp chats and media",
+   "verdict": "keep",
+   "description": "Your WhatsApp messages and the photos, videos and files sent in them.",
+   "why": "To make it smaller, open WhatsApp \u25b8 Settings \u25b8 Storage and Data \u25b8 Manage Storage and remove large items there."
+  },
+  {
+   "path": "~/Library/Application Support/MobileSync/Backup",
+   "apps": [
+    "com.apple.finder.Open-iOS-Device",
+    "com.apple.AMPDevicesAgent"
+   ],
+   "category": "ios_backups",
+   "boxes": "children",
+   "title": "Device backup",
+   "verdict": "review",
+   "description": "A backup of an iPhone or iPad.",
+   "why": "Safe to remove if the device also backs up to iCloud or you have a newer backup. You can't restore from a backup once it's removed."
+  },
+  {
+   "path": "~/Library/Application Support",
+   "category": "app_data",
+   "boxes": "children",
+   "title": "App data",
+   "verdict": "keep",
+   "description": "Settings and data an app keeps for you.",
+   "why": "Removing it can lose your data in that app. If the app is gone, it's a leftover and safe to review."
+  },
+  {
+   "path": "~/Library/Containers",
+   "category": "app_data",
+   "boxes": "children",
+   "title": "App container",
+   "verdict": "keep",
+   "description": "Everything a sandboxed app keeps: settings, data and its own caches."
+  },
+  {
+   "path": "~/Library/Group Containers",
+   "category": "app_data",
+   "boxes": "children",
+   "title": "Shared app data",
+   "verdict": "keep",
+   "description": "Data an app shares with its widgets, extensions or sibling apps."
+  },
+  {
+   "path": "~/Library/Application Support/Google/Chrome",
+   "category": "app_data",
+   "boxes": "self",
+   "title": "Chrome profile",
+   "verdict": "keep",
+   "description": "Your Chrome profile: bookmarks, history, passwords, extensions and site data."
+  },
+  {
+   "path": "~/Library/Application Support/Steam/steamapps",
+   "category": "app_data",
+   "boxes": "self",
+   "title": "Steam games",
+   "verdict": "review",
+   "description": "Games installed through Steam.",
+   "why": "Uninstall games you don't play inside Steam; you can download them again any time.",
+   "apps": [
+    "com.valvesoftware.steam"
+   ]
+  },
+  {
+   "path": "~/Library/Caches",
+   "category": "caches",
+   "boxes": "children",
+   "title": "App cache",
+   "verdict": "review",
+   "description": "Temporary files an app keeps to work faster.",
+   "why": "Most caches rebuild themselves, but some apps keep things you'd miss here (like offline music), so we only mark caches safe when we know what's inside."
+  },
+  {
+   "path": "~/Library/Caches/Google/Chrome",
+   "apps": [
+    "com.google.Chrome"
+   ],
+   "category": "caches",
+   "boxes": "self",
+   "title": "Chrome cache",
+   "verdict": "safe",
+   "description": "Web pages and images Chrome saved to load sites faster.",
+   "why": "Chrome downloads them again as you browse. Your bookmarks, passwords and history are elsewhere and untouched."
+  },
+  {
+   "path": "~/Library/Caches/com.spotify.client",
+   "apps": [
+    "com.spotify.client"
+   ],
+   "category": "caches",
+   "boxes": "self",
+   "title": "Spotify cache",
+   "verdict": "review",
+   "description": "Spotify's streaming cache and, if you use it, your offline downloads.",
+   "why": "Removing it can delete songs you downloaded for offline listening."
+  },
+  {
+   "path": "~/Library/Caches/com.apple.Safari",
+   "category": "caches",
+   "boxes": "self",
+   "title": "Safari cache",
+   "verdict": "safe",
+   "description": "Web pages and images Safari saved to load sites faster.",
+   "why": "The browser downloads pages and images again as you browse. Bookmarks, history and passwords are stored elsewhere and untouched.",
+   "apps": [
+    "com.apple.Safari"
+   ]
+  },
+  {
+   "path": "~/Library/Caches/Firefox",
+   "category": "caches",
+   "boxes": "self",
+   "title": "Firefox cache",
+   "verdict": "safe",
+   "description": "Web pages and images Firefox saved to load sites faster.",
+   "why": "The browser downloads pages and images again as you browse. Bookmarks, history and passwords are stored elsewhere and untouched.",
+   "apps": [
+    "org.mozilla.firefox"
+   ]
+  },
+  {
+   "path": "~/Library/Caches/com.tinyspeck.slackmacgap.ShipIt",
+   "apps": [
+    "com.tinyspeck.slackmacgap"
+   ],
+   "category": "caches",
+   "boxes": "self",
+   "title": "Slack update download",
+   "verdict": "safe",
+   "description": "A downloaded Slack update.",
+   "why": "A leftover copy of an app update that was already installed."
+  },
+  {
+   "path": "~/Library/Logs",
+   "category": "logs",
+   "boxes": "children",
+   "title": "Log",
+   "verdict": "safe",
+   "description": "Diagnostic records an app wrote.",
+   "why": "Apps start new logs when they need them. You'd only lose old troubleshooting history."
+  },
+  {
+   "path": "~/.Trash",
+   "category": "trash",
+   "boxes": "children",
+   "title": "In the Trash",
+   "verdict": "safe",
+   "description": "Something you already deleted that is still in the Trash.",
+   "why": "Removing it empties it from the Trash for good; it frees space immediately."
+  },
+  {
+   "path": "/Users",
+   "category": "other_users",
+   "boxes": "children",
+   "title": "Accounts",
+   "verdict": "keep",
+   "description": "The home folders of every account on this Mac, including yours."
+  },
+  {
+   "path": "/Users/*",
+   "category": "other_users",
+   "boxes": "self",
+   "title": "Another account",
+   "verdict": "keep",
+   "description": "Another person's account on this Mac. Only they can see inside."
+  },
+  {
+   "path": "/Library",
+   "category": "system_files",
+   "boxes": "children",
+   "title": "Shared Library",
+   "verdict": "keep",
+   "description": "Fonts, drivers, plug-ins and components shared by every account."
+  },
+  {
+   "path": "/System",
+   "category": "system_files",
+   "boxes": "self",
+   "title": "macOS downloads",
+   "verdict": "keep",
+   "description": "Parts of macOS downloaded on demand: voices, dictionaries, Apple Intelligence models."
+  },
+  {
+   "path": "/private",
+   "category": "system_files",
+   "boxes": "children",
+   "title": "macOS private files",
+   "verdict": "keep",
+   "description": "Files macOS manages itself."
+  },
+  {
+   "path": "/private/var/db",
+   "category": "system_files",
+   "boxes": "children",
+   "title": "macOS databases",
+   "verdict": "keep",
+   "description": "macOS's own records: updates, security, Spotlight and more."
+  },
+  {
+   "path": "/Library/Updates",
+   "category": "system_files",
+   "boxes": "self",
+   "title": "macOS updates",
+   "verdict": "keep",
+   "description": "macOS updates downloaded and waiting to install.",
+   "why": "Installing the update (System Settings \u25b8 General \u25b8 Software Update) clears them."
+  }
+ ]
+}

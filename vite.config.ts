@@ -27,9 +27,21 @@ const devFixtures: Plugin = {
   },
 };
 
+/** The website's demo page: its own title, and kept out of search results (the pages around it explain it). */
+const demoPage: Plugin = {
+  name: "demo-page",
+  apply: "build",
+  transformIndexHtml(html, context) {
+    if (context.server || process.env.npm_lifecycle_event !== "build:demo") return html;
+    return html
+      .replace(/<title>.*<\/title>/, "<title>StorageJanitor demo</title>")
+      .replace("</head>", '  <meta name="robots" content="noindex" />\n  </head>');
+  },
+};
+
 // https://vite.dev/config/
 export default defineConfig(async () => ({
-  plugins: [react(), devFixtures],
+  plugins: [react(), devFixtures, demoPage],
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

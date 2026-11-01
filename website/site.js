@@ -4,6 +4,28 @@
   // Tells the stylesheet the script is running, so nothing waits on it in vain.
   document.documentElement.classList.add("ready");
 
+  // The hero's screenshot becomes the real app, working on made-up data, where the app's window fits.
+  const demoWindow = document.querySelector("[data-demo]");
+  if (demoWindow && window.matchMedia("(min-width: 900px)").matches) {
+    const frame = document.createElement("iframe");
+    frame.src = demoWindow.dataset.demo;
+    frame.title = "A working demo of StorageJanitor, with made-up data";
+    frame.allow = "clipboard-write";
+    frame.addEventListener("load", () => {
+      demoWindow.querySelector("picture")?.remove();
+      frame.classList.add("is-ready");
+      const caption = demoWindow.parentElement.querySelector("figcaption");
+      if (caption) {
+        caption.textContent = "This is the app, working. Click anything: the Mac is made up, and nothing on yours is read or changed. ";
+        const fullSize = document.createElement("a");
+        fullSize.href = demoWindow.dataset.demo;
+        fullSize.textContent = "Open it full size";
+        caption.append(fullSize);
+      }
+    });
+    demoWindow.append(frame);
+  }
+
   // The bar: a rule under it once the page has moved, and the links behind a Menu button on small screens.
   const nav = document.querySelector("[data-nav]");
   if (nav) {

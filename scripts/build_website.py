@@ -192,6 +192,14 @@ def picture(name, alt, width, height, phone=None, eager=False):
     )
 
 
+def live_window(name, alt):
+    """The app's window that site.js turns into the working demo (/demo/) on screens wide enough for it."""
+    return (
+        f'<figure class="shot"><div class="window" data-demo="/demo/">{picture(name, alt, 2240, 1440, name, True)}</div>'
+        f"<figcaption>{FULL_VERSION_CAPTION}</figcaption></figure>"
+    )
+
+
 def window(name, alt, eager=False, caption=DEMO_CAPTION):
     """A whole-window capture inside the drawn Mac window frame."""
     # The storage screen has no phone crop: phones get the natively drawn bar instead.
@@ -759,7 +767,7 @@ home_body = f"""      <section class="hero stage">
       </section>
       <div class="hero-shot">
         <div class="wrap">
-          {window("home", "StorageJanitor showing 12.4 GB safe to delete right now, with the space macOS uses without showing you listed beneath", eager=True, caption=FULL_VERSION_CAPTION)}
+          {live_window("home", "StorageJanitor showing 12.4 GB safe to delete right now, with the space macOS uses without showing you listed beneath")}
         </div>
       </div>
 

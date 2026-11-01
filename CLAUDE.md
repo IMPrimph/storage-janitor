@@ -299,12 +299,11 @@ serves the folder as-is; it also redirects to trailing-slash addresses and cache
 **Pushing to `main` auto-redeploys.**
 
 - **Pages** (12, rebuilt 2026-10-13 with a new look and for search): `/`, `/guides/` (the hub), `/pricing/`,
-  `/about/`, `/what-it-touches/` (the rules, generated from `locations.json`), five guides
+  `/about/`, `/what-it-touches/` (a plain summary, never the rules), five guides
   (`/what-is-system-data-on-mac/`, `/mac-storage-full/`, `/clear-cache-on-mac/`,
   `/time-machine-local-snapshots/`, `/free-up-space-mac-developers/`) and two comparisons
   (`/storagejanitor-vs-daisydisk/`, `/storagejanitor-vs-cleanmymac/`). Each reading page opens with a direct
-  answer, then "In short", then the detail, then FAQs and "Read next". Guides quote the app's own rules with
-  `rules([...paths])`, so they can't drift from what ships.
+  answer, then "In short", then the detail, then FAQs and "Read next". **The rules stay private (owner, 2026-11-01): no page, demo or `llms.txt` may list or quote `locations.json`.**
 - **Generated, then committed:** `python3 scripts/build_website.py` writes every page, `404.html`,
   `sitemap.xml`, `robots.txt`, `llms.txt`, the IndexNow key file and `favicon.svg` (shared nav, footer and
   closing band; JSON-LD: Organization, WebSite, WebPage, SoftwareApplication, Article, FAQPage, HowTo,
@@ -315,6 +314,12 @@ serves the folder as-is; it also redirects to trailing-slash addresses and cache
   every page, mint (`#5ee6a8`) is the primary action, the middle is white with a pale green band, and
   headlines are Bricolage Grotesque (self-hosted in `fonts/`). No storage category is green, so green stays
   the product's colour. Light and dark follow the visitor's system setting.
+- **Working demo (`/demo/`, in the home page's hero):** the real React app over `src/demoBackend.ts`, a made-up Mac
+  in the visitor's browser that answers every command as `commands.rs` and `views.rs` do. It reads
+  `scripts/demo-fixtures/rules.json`, only the rules its made-up Mac uses, because it ships to every visitor: **never
+  import `locations.json` there.** Touches nothing and sends nothing; the desktop build leaves it out. `npm run build:demo` writes
+  `website/demo/`, which is committed: **rebuild it after any UI change**, and add new commands to `demoBackend.ts`.
+  Below 900 px wide the hero keeps its screenshot. It is `noindex` and not in the sitemap.
 - **`site.js` is an extra, never a requirement:** the phone menu, the storage bar's switch, the example list's
   running totals, the rules search and the contents marker. Every page must read and work with it turned off.
 - **Screenshots** (`img/*.webp`) are real app captures with **synthetic demo data**, taken through
