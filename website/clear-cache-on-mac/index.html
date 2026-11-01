@@ -22,7 +22,7 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="StorageJanitor: see what's filling your Mac, free up what's safe. The app window shows 12.4 GB safe to delete right now." />
     <meta property="article:published_time" content="2026-10-13T00:00:00+00:00" />
-    <meta property="article:modified_time" content="2026-10-13T00:00:00+00:00" />
+    <meta property="article:modified_time" content="2026-11-01T00:00:00+00:00" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="How to clear the cache on a Mac: what is safe to delete" />
     <meta name="twitter:description" content="Browser caches are safe to clear. Most app caches rebuild, but a few hold downloads you'd miss. Which Mac caches to delete, which to leave, and how." />
@@ -74,7 +74,7 @@
         "height": 630
       },
       "datePublished": "2026-10-13T00:00:00+00:00",
-      "dateModified": "2026-10-13T00:00:00+00:00"
+      "dateModified": "2026-11-01T00:00:00+00:00"
     },
     {
       "@type": "Article",
@@ -82,7 +82,7 @@
       "headline": "How to clear the cache on a Mac, and which caches are safe to delete",
       "description": "Browser caches are safe to clear. Most app caches rebuild, but a few hold downloads you'd miss. Which Mac caches to delete, which to leave, and how.",
       "datePublished": "2026-10-13T00:00:00+00:00",
-      "dateModified": "2026-10-13T00:00:00+00:00",
+      "dateModified": "2026-11-01T00:00:00+00:00",
       "image": "https://storage-janitor.vercel.app/og.png",
       "inLanguage": "en",
       "author": {
@@ -240,7 +240,7 @@
           <nav class="crumbs" aria-label="Breadcrumb"><a href="/">StorageJanitor</a><span aria-current="page">Clear the cache on a Mac</span></nav>
           <h1>How to clear the cache on a Mac, and which caches are safe to delete</h1>
           <p class="answer">A Mac keeps browser caches, app caches in <code>~/Library/Caches</code>, and system caches that macOS manages itself. Browser caches are safe to clear: they rebuild as you browse. Most app caches rebuild too, but a few hold things you'd miss, such as offline music in Spotify. Leave system caches to macOS.</p>
-          <p class="updated"><span>Updated <time datetime="2026-10-13">13 October 2026</time></span><a href="/">What is StorageJanitor?</a></p>
+          <p class="updated"><span>Updated <time datetime="2026-11-01">1 November 2026</time></span><a href="/">What is StorageJanitor?</a></p>
         </div>
       </header>
       <div class="wrap article-grid">
@@ -262,8 +262,7 @@
           <p>Caches are also a large part of what macOS reports as <a href="/what-is-system-data-on-mac/">System Data</a>.</p>
 
           <h2 id="which-caches-are-safe-to-delete">Which caches are safe to delete</h2>
-          <p>These verdicts are the ones StorageJanitor uses. They come from <a href="/what-it-touches/">the same rules the app ships with</a>.</p>
-          <ul class="ledger verdicts wide"><li data-verdict="safe"><span class="ledger-name">Safari cache<span class="ledger-why">Web pages and images Safari saved to load sites faster. The browser downloads pages and images again as you browse. Bookmarks, history and passwords are stored elsewhere and untouched.</span><code class="ledger-path">~/Library/Caches/com.apple.Safari</code></span><span class="verdict safe">Safe to delete</span></li><li data-verdict="safe"><span class="ledger-name">Chrome cache<span class="ledger-why">Web pages and images Chrome saved to load sites faster. Chrome downloads them again as you browse. Your bookmarks, passwords and history are elsewhere and untouched.</span><code class="ledger-path">~/Library/Caches/Google/Chrome</code></span><span class="verdict safe">Safe to delete</span></li><li data-verdict="safe"><span class="ledger-name">Firefox cache<span class="ledger-why">Web pages and images Firefox saved to load sites faster. The browser downloads pages and images again as you browse. Bookmarks, history and passwords are stored elsewhere and untouched.</span><code class="ledger-path">~/Library/Caches/Firefox</code></span><span class="verdict safe">Safe to delete</span></li><li data-verdict="safe"><span class="ledger-name">Edge cache<span class="ledger-why">Web pages and images Microsoft Edge saved to load sites faster. The browser downloads pages and images again as you browse. Bookmarks, history and passwords are stored elsewhere and untouched.</span><code class="ledger-path">~/Library/Caches/Microsoft Edge</code></span><span class="verdict safe">Safe to delete</span></li><li data-verdict="review"><span class="ledger-name">Spotify cache<span class="ledger-why">Spotify's streaming cache and, if you use it, your offline downloads. Removing it can delete songs you downloaded for offline listening.</span><code class="ledger-path">~/Library/Caches/com.spotify.client</code></span><span class="verdict review">Check first</span></li><li data-verdict="review"><span class="ledger-name">App cache<span class="ledger-why">Temporary files an app keeps to work faster. Most caches rebuild themselves, but some apps keep things you'd miss here (like offline music), so we only mark caches safe when we know what's inside.</span><code class="ledger-path">~/Library/Caches</code></span><span class="verdict review">Check first</span></li><li data-verdict="review"><span class="ledger-name">Shared cache<span class="ledger-why">Cache files kept for every account on this Mac. Outside your home folder, so it is shown but can't be removed.</span><code class="ledger-path">/Library/Caches</code></span><span class="verdict review">Check first</span></li><li data-verdict="review"><span class="ledger-name">Private cache<span class="ledger-why">Cache files macOS and apps keep privately for each account. Outside your home folder, so it is shown but can't be removed.</span><code class="ledger-path">/private/var/folders/*/*/C</code></span><span class="verdict review">Check first</span></li></ul>
+          <ul class="ledger verdicts wide"><li><span class="ledger-name">Browser caches<span class="ledger-why">Browsers download them again as you browse. Bookmarks, passwords and history are stored elsewhere.</span></span><span class="verdict safe">Safe to delete</span></li><li><span class="ledger-name">Other app caches<span class="ledger-why">Most rebuild, but a few hold downloads you'd miss, such as offline music.</span></span><span class="verdict review">Check first</span></li><li><span class="ledger-name">Temporary files macOS manages<span class="ledger-why">macOS clears these itself.</span></span><span class="verdict keep">Keep</span></li></ul>
           <div class="callout"><p><strong>Don't delete a folder because it is large.</strong> <code>~/Library/Application Support</code> and <code>~/Library/Containers</code> sit next to Caches, and they hold app data: message history, settings and licenses. That is not cache, and it doesn't come back.</p></div>
 
           <h2 id="how-to-clear-your-browser-s-cache">How to clear your browser's cache</h2>

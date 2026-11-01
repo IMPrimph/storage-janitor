@@ -23,16 +23,16 @@ PUBLISHED = {
 # When each page's content last changed. Bump only the pages you edit: search engines read these dates.
 LAST_MODIFIED = {
     "/": "2026-11-01",
-    "/guides/": "2026-10-13",
+    "/guides/": "2026-11-01",
     "/what-is-system-data-on-mac/": "2026-10-13",
     "/mac-storage-full/": "2026-10-13",
-    "/clear-cache-on-mac/": "2026-10-13",
+    "/clear-cache-on-mac/": "2026-11-01",
     "/time-machine-local-snapshots/": "2026-10-13",
-    "/free-up-space-mac-developers/": "2026-10-13",
+    "/free-up-space-mac-developers/": "2026-11-01",
     "/storagejanitor-vs-daisydisk/": "2026-10-13",
     "/storagejanitor-vs-cleanmymac/": "2026-10-13",
     "/pricing/": "2026-11-01",
-    "/what-it-touches/": "2026-10-13",
+    "/what-it-touches/": "2026-11-01",
     "/about/": "2026-11-01",
 }
 # The key search engines use to check that a "this page changed" notice (IndexNow) really comes from this site.
@@ -564,31 +564,19 @@ def article(path, title, description, h1, answer, content, faqs, crumb, ending, 
     page(path, title, description, body, schema, (*ending, ("/", "See how it works")), current=path, og_type="article")
 
 
-# The app's own rules: what it recognizes, the verdict, and the reason. The guides quote them, and
-# /what-it-touches/ lists them all, so the pages can't drift from what ships.
+# The app's rules stay private (owner, 2026-11-01): no page may list or quote them. This is read only for the
+# verdict labels in the two short lists on the home page.
 KNOWLEDGE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "crates", "core", "src", "locations.json")))
 VERDICT_WORD = {"safe": "Safe to delete", "review": "Check first", "keep": "Keep"}
 
 
-def outside_note(location):
-    # Removal only works inside the home folder and Applications, whatever the verdict says.
-    removable_place = location["path"].startswith(("~", "/Applications"))
-    return "" if location["verdict"] == "keep" or removable_place else " Outside your home folder, so it is shown but can't be removed."
-
-
-def rule_row(location):
-    return (
-        f'<li data-verdict="{location["verdict"]}"><span class="ledger-name">{location["title"]}<span class="ledger-why">{location["description"]}'
-        f'{" " + location["why"] if location.get("why") else ""}{outside_note(location)}</span>'
-        f'<code class="ledger-path">{location["path"]}</code></span>'
-        f'<span class="verdict {location["verdict"]}">{VERDICT_WORD[location["verdict"]]}</span></li>'
-    )
-
-
-def rules(paths):
-    """The app's rules for these folders, in the order given, as a list with verdicts."""
-    by_path = {location["path"]: location for location in KNOWLEDGE["locations"]}
-    return '<ul class="ledger verdicts wide">' + "".join(rule_row(by_path[path]) for path in paths) + "</ul>"
+def plain_verdicts(rows):
+    """A short list in plain words: (what, why, verdict). Never paths, and never the rules themselves."""
+    return '<ul class="ledger verdicts wide">' + "".join(
+        f'<li><span class="ledger-name">{name}<span class="ledger-why">{why}</span></span>'
+        f'<span class="verdict {verdict}">{VERDICT_WORD[verdict]}</span></li>'
+        for name, why, verdict in rows
+    ) + "</ul>"
 
 
 # ── Home ────────────────────────────────────────────────────────────────
@@ -858,7 +846,7 @@ home_body = f"""      <section class="hero stage">
               <li><b>Deleted, or moved to the Trash</b>Caches, logs and what is already in your Trash are deleted. Everything else is moved to the Trash, where you can drag it back out; the space is freed when you empty it.</li>
               <li><b>Open apps are left alone</b>If StorageJanitor can see that an app is open, its files are skipped until you quit it.</li>
               <li><b>A record of every removal</b>History lists what was removed, when, and where it was.</li>
-              <li><b>Rules you can read</b><a href="/what-it-touches/">Every location the app recognizes</a>, with its verdict and the reason.</li>
+              <li><b>Clear about what it touches</b><a href="/what-it-touches/">What it removes and what it leaves alone</a>, in plain words.</li>
               <li><b>Nothing leaves your Mac</b>No account and no telemetry. The only network request is the update check. The sizes from your last few scans are kept on your Mac, so it can show what grew.</li>
             </ul>
           </div>
@@ -1136,8 +1124,11 @@ cache_content = f"""          <h2>What a cache is</h2>
           <p>Caches are also a large part of what macOS reports as <a href="/what-is-system-data-on-mac/">System Data</a>.</p>
 
           <h2>Which caches are safe to delete</h2>
-          <p>These verdicts are the ones StorageJanitor uses. They come from <a href="/what-it-touches/">the same rules the app ships with</a>.</p>
-          {rules(["~/Library/Caches/com.apple.Safari", "~/Library/Caches/Google/Chrome", "~/Library/Caches/Firefox", "~/Library/Caches/Microsoft Edge", "~/Library/Caches/com.spotify.client", "~/Library/Caches", "/Library/Caches", "/private/var/folders/*/*/C"])}
+          {plain_verdicts([
+              ("Browser caches", "Browsers download them again as you browse. Bookmarks, passwords and history are stored elsewhere.", "safe"),
+              ("Other app caches", "Most rebuild, but a few hold downloads you'd miss, such as offline music.", "review"),
+              ("Temporary files macOS manages", "macOS clears these itself.", "keep"),
+          ])}
           <div class="callout"><p><strong>Don't delete a folder because it is large.</strong> <code>~/Library/Application Support</code> and <code>~/Library/Containers</code> sit next to Caches, and they hold app data: message history, settings and licenses. That is not cache, and it doesn't come back.</p></div>
 
           <h2>How to clear your browser's cache</h2>
@@ -1303,8 +1294,12 @@ developer_content = f"""          <h2>Where the space goes</h2>
           <p>macOS's storage screen names none of those folders. Most of that space was counted as <a href="/what-is-system-data-on-mac/">System Data</a>.</p>
 
           <h2>Safe to delete: the tool rebuilds it</h2>
-          <p>These hold copies a tool can download or build again. The verdicts come from <a href="/what-it-touches/">the rules StorageJanitor ships with</a>.</p>
-          {rules(["~/Library/Developer/Xcode/DerivedData", "~/Library/Developer/Xcode/iOS DeviceSupport", "~/.npm/_cacache", "~/Library/Caches/Yarn", "~/Library/Caches/pip", "~/.cache/uv", "~/Library/Caches/Homebrew", "~/Library/Caches/go-build", "~/Library/Caches/CocoaPods"])}
+          <p>These hold copies a tool can download or build again.</p>
+          {plain_verdicts([
+              ("Xcode build files", "Xcode recreates them on your next build.", "safe"),
+              ("Package manager caches", "npm, Yarn, pip and uv download packages again when a project needs them.", "safe"),
+              ("Homebrew downloads", "Kept only to reinstall faster.", "safe"),
+          ])}
           <p>Most of these tools have a command of their own that does the same job:</p>
           <div class="table-scroll wide">
             <table>
@@ -1322,7 +1317,12 @@ developer_content = f"""          <h2>Where the space goes</h2>
 
           <h2>Check first: deleting the folder costs you something</h2>
           <p>These look like caches, and several are very large. Deleting the folder itself loses work, breaks a tool, or frees far less than its size suggests. Each has a safer way.</p>
-          {rules(["~/Library/Containers/com.docker.docker", "~/Library/pnpm/store", "~/Library/Developer/CoreSimulator", "~/Library/Developer/Xcode/Archives", "~/.cache/puppeteer", "~/Library/Caches/ms-playwright", "~/.cache/huggingface", "~/.ollama", "~/Library/Caches/JetBrains", "~/.gradle", "~/.m2", "~/.cargo", "~/.rustup"])}
+          {plain_verdicts([
+              ("Docker's disk", "Your containers, images and volumes live here.", "review"),
+              ("Simulators and Xcode archives", "Remove them from inside Xcode.", "review"),
+              ("AI models and test browsers", "They come back, but can take a long time to download.", "review"),
+              ("Toolchains and IDE caches", "Removing them can break a tool or lose settings.", "review"),
+          ])}
 
           <h2>Build folders inside your projects</h2>
           <p>Every project keeps its own copy of what it installed or built: <code>node_modules</code>, a Rust or Java <code>target</code> folder, a Python environment. Across many projects they add up, and old projects keep theirs forever.</p>
@@ -1621,28 +1621,7 @@ page(
     current="/pricing/",
 )
 
-# ── What it knows, and what it never touches ───────────────────────────
-rule_sections = []
-for category in KNOWLEDGE["categories"]:
-    rows = [location for location in KNOWLEDGE["locations"] if location["category"] == category["id"]]
-    if not rows:
-        continue
-    rule_sections.append(
-        f'          <section class="rules-group wide">\n            <h2>{category["name"]}</h2>\n'
-        f'            <ul class="ledger verdicts">{"".join(rule_row(location) for location in rows)}</ul>\n          </section>'
-    )
-counts = {verdict: sum(location["verdict"] == verdict for location in KNOWLEDGE["locations"]) for verdict in VERDICT_WORD}
-# The search box and verdict filter need the script, so they start hidden; without it the page is the full list.
-rule_filters = "".join(
-    f'<button type="button" data-filter="{verdict}" aria-pressed="false"><span class="verdict {verdict}">{word}</span><i>{counts[verdict]}</i></button>'
-    for verdict, word in VERDICT_WORD.items()
-)
-rule_tools = (
-    '          <div class="rules-tools wide" data-rules hidden>'
-    '<input type="search" placeholder="Search the rules: Chrome, Xcode, backups" aria-label="Search the rules" autocomplete="off" spellcheck="false" />'
-    f'<div class="rules-filters" role="group" aria-label="Show only one verdict"><button type="button" data-filter="all" aria-pressed="true">All<i>{len(KNOWLEDGE["locations"])}</i></button>{rule_filters}</div>'
-    '<p class="rules-count" aria-live="polite"></p></div>'
-)
+# ── What it touches, and what it never touches ─────────────────────
 touches_faq = [
     (
         "What will StorageJanitor delete?",
@@ -1652,8 +1631,7 @@ touches_faq = [
     ),
     (
         "What happens to a folder it doesn't recognize?",
-        "It is shown with its size and treated as Keep. Nothing is offered for removal unless a rule on this page "
-        "says what it is.",
+        "It is shown with its size and treated as Keep. Nothing is offered for removal unless the app knows what it is.",
     ),
     (
         "Does it delete system files?",
@@ -1662,23 +1640,24 @@ touches_faq = [
         "local Time Machine snapshots and rebuilding the Spotlight index. Each says what will happen before you confirm.",
     ),
 ]
-touches_content = f"""          <h2>How to read this page</h2>
-          <p>These are the app's rules, generated from the same file the app ships with. There are {len(KNOWLEDGE["locations"])} of them: {counts["safe"]} marked Safe to delete, {counts["review"]} Check first and {counts["keep"]} Keep. A more specific rule wins over a broader one, so a cache inside a protected folder is still treated as a cache.</p>
-          <p>On top of these, the app recognizes build folders in code projects by their shape (<code>node_modules</code>, Rust and Java <code>target</code>, Python environments), caches inside Electron apps, large files unchanged for six months, and data left by apps that are no longer installed. Build output that a build tool recreates (Rust, Java and Swift build folders, framework build caches) and app caches are Safe to delete. <code>node_modules</code>, Python environments, CocoaPods, Terraform folders, large old files and data left by removed apps are Check first, so they go to the Trash.</p>
-          <div class="callout note"><p><strong>What removal never does:</strong> remove anything you didn't select, remove files outside your home folder and Applications, follow a link out of your home folder, or remove files of an app it can see is open. Items marked Keep can't be selected {KEEP_EXCEPTION}.</p></div>
-{rule_tools}
-{chr(10).join(rule_sections)}
-          <p class="rules-empty" hidden>No rule matches that. Anything the app doesn't recognize is shown with its size and left alone.</p>"""
+touches_content = f"""          <h2>How it decides</h2>
+          <p>Every item gets one of three verdicts. Anything the app doesn't recognize is treated as Keep.</p>
+          {plain_verdicts([
+              ("Things that rebuild themselves", "Browser and tool caches, logs, build files, and what is already in the Trash.", "safe"),
+              ("Things you might want", "Downloads, device backups, apps you don't use, and data left by deleted apps. They go to the Trash, so you can get them back.", "review"),
+              ("Your files, and what macOS needs", "Documents, photos, messages, app data and system files.", "keep"),
+          ])}
+          <div class="callout note"><p><strong>What removal never does:</strong> remove anything you didn't select, remove files outside your home folder and Applications, follow a link out of your home folder, or remove files of an app it can see is open. Items marked Keep can't be selected {KEEP_EXCEPTION}.</p></div>"""
 article(
     "/what-it-touches/",
-    "What StorageJanitor knows, and what it never touches",
-    "Every location StorageJanitor recognizes on a Mac, with its verdict (Safe to delete, Check first or Keep) and the reason. Generated from the app's own rules.",
-    "What StorageJanitor knows, and what it never touches",
-    f"StorageJanitor only offers to remove what one of its {len(KNOWLEDGE['locations'])} rules recognizes. Everything else is shown with its size and left alone. This page lists every rule, its verdict and the reason.",
+    "What StorageJanitor touches, and what it never touches",
+    "What StorageJanitor removes and what it leaves alone: three verdicts, Safe to delete, Check first and Keep, explained in plain words.",
+    "What StorageJanitor touches, and what it never touches",
+    "StorageJanitor only offers to remove what it recognizes. Everything else is shown with its size and left alone.",
     touches_content,
     touches_faq,
     "What it touches",
-    ("See these rules applied to your Mac", "Scanning is free. Nothing is removed until you have seen the list."),
+    ("See how it treats your Mac", "Scanning is free. Nothing is removed until you have seen the list."),
 )
 
 # ── Guides: the way in to every reading page ────────────────────────────
@@ -1708,7 +1687,7 @@ guides_body = f"""      <section class="page-head stage">
             <h2>Compare the apps.</h2>
             <p class="section-lead">Where StorageJanitor is the better choice, and where the other app is.</p>
           </div>
-          {hub_list(COMPARISONS + [("/what-it-touches/", "What StorageJanitor knows, and what it never touches", "Every rule the app ships with, its verdict and the reason."), ("/pricing/", "Pricing", "Free to scan; $9.99 once for the full version.")])}
+          {hub_list(COMPARISONS + [("/what-it-touches/", "What StorageJanitor touches, and what it never touches", "What it removes and what it leaves alone, in plain words."), ("/pricing/", "Pricing", "Free to scan; $9.99 once for the full version.")])}
         </div>
       </section>"""
 page(
@@ -1747,7 +1726,7 @@ about_content = f"""          <h2>What it does about it</h2>
             <li><strong>The totals add up.</strong> Space the app couldn't read is shown as not checked, not hidden.</li>
             <li><strong>Nothing happens unseen.</strong> You get the exact list before a removal, and a history of every removal afterwards.</li>
           </ul>
-          <p>The rules themselves are public: <a href="/what-it-touches/">every location the app recognizes</a>, with its verdict and the reason.</p>
+          <p><a href="/what-it-touches/">What it touches, and what it never touches</a>, in plain words.</p>
 
           <h2>What removal checks first</h2>
           <p>Before any item is removed, the app checks five things. One failed check and the item is skipped.</p>
@@ -1861,7 +1840,7 @@ with open(os.path.join(OUT, "llms.txt"), "w") as handle:
 - [Home]({BASE}/): what the app does, with screenshots
 {guide_lines}
 - [Pricing]({BASE}/pricing/): free to scan, $9.99 once for the full version
-- [What it knows, and what it never touches]({BASE}/what-it-touches/): every location the app recognizes, with its verdict
+- [What it touches, and what it never touches]({BASE}/what-it-touches/): what it removes and what it leaves alone, in plain words
 - [About]({BASE}/about/): why the app exists, the rules it works by, and what it checks before removing
 - [All guides]({BASE}/guides/)
 """)

@@ -32,6 +32,6 @@
 - [StorageJanitor vs DaisyDisk](https://storage-janitor.vercel.app/storagejanitor-vs-daisydisk/): A disk map against an explainer. Both $9.99 once.
 - [StorageJanitor vs CleanMyMac](https://storage-janitor.vercel.app/storagejanitor-vs-cleanmymac/): One job for a one-time price, against an all-in-one suite.
 - [Pricing](https://storage-janitor.vercel.app/pricing/): free to scan, $9.99 once for the full version
-- [What it knows, and what it never touches](https://storage-janitor.vercel.app/what-it-touches/): every location the app recognizes, with its verdict
+- [What it touches, and what it never touches](https://storage-janitor.vercel.app/what-it-touches/): what it removes and what it leaves alone, in plain words
 - [About](https://storage-janitor.vercel.app/about/): why the app exists, the rules it works by, and what it checks before removing
 - [All guides](https://storage-janitor.vercel.app/guides/)

@@ -72,48 +72,6 @@
     update();
   }
 
-  // The rules page: search the rules, or show one verdict.
-  const tools = document.querySelector("[data-rules]");
-  if (tools) {
-    const search = tools.querySelector("input");
-    const filters = [...tools.querySelectorAll("[data-filter]")];
-    const count = tools.querySelector(".rules-count");
-    const empty = document.querySelector(".rules-empty");
-    const groups = [...document.querySelectorAll(".rules-group")].map((group) => ({
-      group,
-      rules: [...group.querySelectorAll("li")].map((rule) => ({ rule, text: rule.textContent.toLowerCase() })),
-    }));
-    const all = groups.reduce((sum, { rules }) => sum + rules.length, 0);
-    let verdict = "all";
-
-    const apply = () => {
-      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
-      let shown = 0;
-      for (const { group, rules } of groups) {
-        let shownHere = 0;
-        for (const { rule, text } of rules) {
-          const matches = (verdict === "all" || rule.dataset.verdict === verdict) && words.every((word) => text.includes(word));
-          rule.hidden = !matches;
-          if (matches) shownHere += 1;
-        }
-        group.hidden = shownHere === 0;
-        shown += shownHere;
-      }
-      count.textContent = shown === all ? "" : `Showing ${shown} of ${all} rules`;
-      empty.hidden = shown > 0;
-    };
-
-    tools.hidden = false;
-    search.addEventListener("input", apply);
-    tools.querySelector(".rules-filters").addEventListener("click", (event) => {
-      const chosen = event.target.closest("[data-filter]");
-      if (!chosen) return;
-      verdict = chosen.dataset.filter;
-      filters.forEach((filter) => filter.setAttribute("aria-pressed", String(filter === chosen)));
-      apply();
-    });
-  }
-
   // Articles: mark the section being read in the contents list.
   const contents = document.querySelector(".toc ol");
   if (contents) {

@@ -282,8 +282,7 @@ fn build_folder_kind(node: &Node) -> Option<FindingKind> {
 mod tests {
     use super::*;
 
-    /// The website's rules page states these verdicts in words
-    /// (`scripts/build_website.py`, "On top of these"). Change both together.
+    /// The developer guide states these verdicts in words (`scripts/build_website.py`). Change both together.
     #[test]
     fn the_verdicts_the_website_states_for_things_found_by_shape() {
         use FindingKind::*;
