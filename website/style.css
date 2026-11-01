@@ -309,6 +309,12 @@ html:not(.js) .nav,
 .button-primary:hover {
   background: var(--primary-hover);
 }
+.button-soon,
+.button-soon:hover {
+  background: var(--primary);
+  cursor: default;
+  transform: none;
+}
 .button-quiet {
   color: var(--ink);
   box-shadow: inset 0 0 0 1.5px var(--rule-strong);

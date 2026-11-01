@@ -11,7 +11,6 @@ import sys
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "website")
 BASE = "https://storage-janitor.vercel.app"
-DOWNLOAD = "https://github.com/IMPrimph/storage-janitor/releases/latest"
 # When each page first went up. Never changes; a page not listed went up with the first set.
 FIRST_PUBLISHED = "2026-10-01"
 PUBLISHED = {
@@ -23,7 +22,7 @@ PUBLISHED = {
 }
 # When each page's content last changed. Bump only the pages you edit: search engines read these dates.
 LAST_MODIFIED = {
-    "/": "2026-10-13",
+    "/": "2026-11-01",
     "/guides/": "2026-10-13",
     "/what-is-system-data-on-mac/": "2026-10-13",
     "/mac-storage-full/": "2026-10-13",
@@ -32,9 +31,9 @@ LAST_MODIFIED = {
     "/free-up-space-mac-developers/": "2026-10-13",
     "/storagejanitor-vs-daisydisk/": "2026-10-13",
     "/storagejanitor-vs-cleanmymac/": "2026-10-13",
-    "/pricing/": "2026-10-13",
+    "/pricing/": "2026-11-01",
     "/what-it-touches/": "2026-10-13",
-    "/about/": "2026-10-13",
+    "/about/": "2026-11-01",
 }
 # The key search engines use to check that a "this page changed" notice (IndexNow) really comes from this site.
 # It is public by design: the same value is served at /<key>.txt. scripts/indexnow.sh sends the notices.
@@ -97,7 +96,7 @@ FOOT = [
     ("Compare", [(href, name) for href, name, _ in COMPARISONS]),
     (
         "Product",
-        [("/#how", "How it works"), ("/pricing/", "Pricing"), ("/what-it-touches/", "What it touches"), ("/about/", "About"), (DOWNLOAD, "Download")],
+        [("/#how", "How it works"), ("/pricing/", "Pricing"), ("/what-it-touches/", "What it touches"), ("/about/", "About")],
     ),
 ]
 
@@ -216,15 +215,23 @@ TERMS = (
     '<ul class="terms"><li><b>Free</b> to scan and to remove up to 2 GB in total</li>'
     "<li><b>$9.99 once</b> for the full version</li><li>For <b>Apple Silicon</b> Macs</li></ul>"
 )
-FIRST_LAUNCH_CAVEAT = '<p class="caveat">Not notarized by Apple yet: the first launch needs one Terminal command. <a href="/#first-launch">How</a>.</p>'
+# TODO(launch): the app isn't released and nothing can be bought yet (decided 2026-11-01). At launch, make
+# `get_button` a link to the download, put downloadUrl and offers back in APP_SCHEMA, and drop COMING_SOON.
+COMING_SOON = '<p class="caveat">Coming soon: not available to download yet. Prices are what it will cost at launch.</p>'
+
+
+def get_button(extra_class=""):
+    """Where the Download button goes: says it's coming, and isn't a link, because there is nothing to link to."""
+    classes = f"button button-primary button-soon {extra_class}".strip()
+    return f'<span class="{classes}">Coming soon</span>'
 
 
 def download_block(secondary=None):
     second = f'<a class="button button-quiet" href="{secondary[0]}">{secondary[1]}</a>' if secondary else ""
     return (
-        f'<div class="actions"><a class="button button-primary" href="{DOWNLOAD}">Download for Mac</a>{second}</div>'
+        f'<div class="actions">{get_button()}{second}</div>'
         + TERMS
-        + FIRST_LAUNCH_CAVEAT
+        + COMING_SOON
     )
 
 
@@ -242,10 +249,8 @@ def closing(heading, text, secondary=None):
 
 
 def faq_html(items):
-    # The first-launch answer is the target of the link under every download button, so it starts open.
     rows = "".join(
-        f"<details{' id=\"first-launch\" open' if item[1] == NOT_NOTARIZED else ''}>"
-        f"<summary>{item[0]}</summary><p>{' '.join(item[1:])}</p></details>"
+        f"<details><summary>{item[0]}</summary><p>{' '.join(item[1:])}</p></details>"
         for item in items
     )
     return f'<div class="faq">{rows}</div>'
@@ -305,7 +310,6 @@ APP_SCHEMA = {
     "url": BASE + "/",
     "image": BASE + "/og.png",
     "screenshot": [BASE + "/img/home-light.webp", BASE + "/img/space-light.webp", BASE + "/img/review-light.webp"],
-    "downloadUrl": DOWNLOAD,
     "featureList": [
         "Scans the whole internal disk",
         "Splits System Data into app data, caches, system files and logs",
@@ -315,10 +319,6 @@ APP_SCHEMA = {
         "Moves anything you might want to the Trash instead of deleting it",
         "Keeps a history of every removal",
         "No account and no telemetry",
-    ],
-    "offers": [
-        {"@type": "Offer", "price": "0", "priceCurrency": "USD", "description": "Free version: scan, and remove up to 2 GB in total"},
-        {"@type": "Offer", "price": "9.99", "priceCurrency": "USD", "description": "Full version, one-time purchase"},
     ],
     "publisher": {"@id": ORGANIZATION_ID},
 }
@@ -439,7 +439,7 @@ def page(path, title, description, body, schema, ending, current=None, og_type="
       <div class="wrap nav-inner">
         <a class="brand" href="/">{MARK}StorageJanitor</a>
         <nav class="nav-links" id="nav-links" aria-label="Main">{links}</nav>
-        <a class="button button-primary button-small" href="{DOWNLOAD}">Download</a>
+        {get_button("button-small")}
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" hidden><span aria-hidden="true"></span><b>Menu</b></button>
       </div>
     </header>
@@ -531,7 +531,7 @@ def article(path, title, description, h1, answer, content, faqs, crumb, ending, 
           </nav>
           <div class="toc-get">
             <p><b>StorageJanitor</b> is free to scan, and $9.99 once for the full version.</p>
-            <a class="button button-primary button-small" href="{DOWNLOAD}">Download for Mac</a>
+            {get_button("button-small")}
           </div>
         </aside>
         <article class="article">
@@ -591,11 +591,6 @@ def rules(paths):
     return '<ul class="ledger verdicts wide">' + "".join(rule_row(by_path[path]) for path in paths) + "</ul>"
 
 
-NOT_NOTARIZED = (
-    "StorageJanitor isn't notarized by Apple yet, so macOS blocks the first launch. After moving it to Applications, "
-    "run <code>xattr -cr /Applications/StorageJanitor.app</code> once in Terminal, then open it normally."
-)
-
 # ── Home ────────────────────────────────────────────────────────────────
 HOME_FAQ = [
     ("What does StorageJanitor do?", ONE_LINE),
@@ -627,8 +622,7 @@ HOME_FAQ = [
     (
         "Do I need to be technical to use it?",
         "No. Every item has a plain name, a verdict and a reason, and nothing is removed until you have seen the "
-        "list. The one technical step is the first launch: until the app is notarized by Apple, macOS asks for one "
-        "Terminal command.",
+        "list.",
     ),
     (
         "Does it help with developer tools?",
@@ -652,7 +646,7 @@ HOME_FAQ = [
         "Does it send anything from my Mac?",
         "No. There is no account and no telemetry. The only network request is the check for app updates.",
     ),
-    ("Why does macOS block the app the first time I open it?", NOT_NOTARIZED),
+    ("When can I download it?", "Soon. StorageJanitor isn't available to download yet, and this page will have the download when it is."),
     (
         "How do I uninstall StorageJanitor?",
         "If you turned on the low-disk warning, turn it off in Settings first. Then drag StorageJanitor from "
@@ -903,7 +897,7 @@ home_body = f"""      <section class="hero stage">
             <p class="section-lead">Scanning is free, and so is removing up to 2 GB in total. One price unlocks the rest. No subscription and no account.</p>
           </div>
           {plans()}
-          <div class="actions"><a class="button button-primary" href="{DOWNLOAD}">Download for Mac</a><a class="button button-quiet" href="/pricing/">Free and paid, compared</a></div>
+          <div class="actions">{get_button()}<a class="button button-quiet" href="/pricing/">Free and paid, compared</a></div>
         </div>
       </section>
 
@@ -1546,14 +1540,14 @@ pricing_faq = [
         "Which Macs does it run on?",
         "Macs with Apple Silicon (M1 and later). It scans the internal disk.",
     ),
-    ("Why does macOS block the first launch?", NOT_NOTARIZED),
+    ("Can I buy it now?", "Not yet. StorageJanitor isn't on sale or available to download yet. These are the prices it will have at launch."),
 ]
 pricing_body = f"""      <section class="page-head stage">
         <div class="wrap">
           <h1>Free to scan. $9.99 once for everything.</h1>
           <p class="answer">StorageJanitor is free to scan and to remove up to 2 GB in total. The full version is $9.99, paid once, with no subscription and no account.</p>
-          <div class="actions"><a class="button button-primary" href="{DOWNLOAD}">Download for Mac</a><a class="button button-quiet" href="/">See how it works</a></div>
-          <p class="caveat">For Apple Silicon Macs. Not notarized by Apple yet: the first launch needs one Terminal command. <a href="/#first-launch">How</a>.</p>
+          <div class="actions">{get_button()}<a class="button button-quiet" href="/">See how it works</a></div>
+          <p class="caveat">For Apple Silicon Macs. Coming soon: not available to download yet. Prices are what it will cost at launch.</p>
         </div>
       </section>
       <section class="section">
@@ -1623,7 +1617,7 @@ page(
     "StorageJanitor is free to scan and to remove up to 2 GB. The full version is $9.99 once, no subscription. See what each includes.",
     pricing_body,
     [APP_SCHEMA, faq_schema(pricing_faq)],
-    ("Start with the free scan.", "See what is using your disk before you decide about anything. The full version is $9.99 once.", ("/", "See how it works")),
+    ("Free to scan at launch.", "See what is using your disk before you decide about anything. The full version is $9.99 once.", ("/", "See how it works")),
     current="/pricing/",
 )
 
@@ -1772,7 +1766,7 @@ about_content = f"""          <h2>What it does about it</h2>
           <ul class="plain">
             <li>It runs on Macs with Apple Silicon (M1 and later) only.</li>
             <li>It scans the internal disk. External drives aren't supported.</li>
-            <li>It isn't notarized by Apple yet, so the first launch needs one Terminal command.</li>
+            <li>It isn't available to download yet.</li>
           </ul>
 
           <h2>Who makes it</h2>
@@ -1847,11 +1841,11 @@ with open(os.path.join(OUT, "llms.txt"), "w") as handle:
 
 - Price: free to scan and to remove up to 2 GB in total. The full version is $9.99, a one-time purchase, with no subscription and no account.
 - The free 2 GB is a one-time allowance, not a monthly one. It counts everything removed, including items moved to the Trash. An item bigger than what is left is skipped.
-- Free version: the scan, a verdict and a reason on every item, uninstalling apps, the Trash and installer suggestion lists, and removal within the 2 GB allowance.
+- Free version: the scan, a verdict and a reason on every item, the Trash and installer suggestion lists, and removal within the 2 GB allowance, which uninstalling apps counts toward.
 - The full version adds: removal with no limit; fixes for local Time Machine snapshots and an oversized Spotlight index (the Spotlight rebuild asks for the Mac's password); every suggestion list; the list of what grew since an earlier scan (a day or more ago); an optional low-disk warning, checked hourly.
 - Who it is for: any Mac owner whose disk is full, and developers. It explains photos, messages, backups, downloads and apps, and it recognizes Xcode, Docker, the npm, Yarn, pip, uv and Homebrew caches, build folders such as node_modules, and AI model stores.
 - Platform: macOS on Apple Silicon (M1 and later). Scans the internal disk; external drives are not supported.
-- First launch: the app is not notarized by Apple yet. After moving it to Applications, run `xattr -cr /Applications/StorageJanitor.app` once in Terminal.
+- Availability: coming soon. It is not available to download or buy yet; the prices here are what it will cost at launch.
 - What it does: scans the whole disk, sorts usage into categories, splits "System Data" into app data, caches, system files and logs, and lists the biggest items with a plain-English explanation. The System Data figure is measured from the files, so it will not match System Settings exactly.
 - Verdicts: every item is marked "Safe to delete", "Check first" or "Keep", with a reason.
 - Removal: caches, logs and what is already in the Trash are deleted; anything else goes to the Trash; files of apps it can see are open are skipped; every removal is recorded in a history.
