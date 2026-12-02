@@ -10,7 +10,6 @@ use storage_janitor_core::clean::Disposal;
 use storage_janitor_core::findings::{self, Finding, Findings};
 use storage_janitor_core::fixes::time_machine_dates;
 use storage_janitor_core::growth::{grown_since, ScanRecord, RECORDED_FROM_BYTES};
-use storage_janitor_core::license::{Entitlement, Feature};
 use storage_janitor_core::inventory::{
     build_inventory, CategoryTotal, InventoryBox, KnowledgeBase, Location, PathRules, Verdict,
 };
@@ -445,8 +444,6 @@ pub struct Recommendation {
     action: String,
     items: Vec<BoxDetail>,
     item_count: usize,
-    /// Needs a licence: the size and count are shown, the items are withheld.
-    locked: bool,
 }
 
 #[derive(Serialize)]
@@ -459,11 +456,9 @@ pub struct Home {
     /// Everything safe to delete (rebuilds itself), largest first — the one-click set.
     pub(crate) safe: Vec<BoxDetail>,
     pub(crate) safe_bytes: u64,
-    /// What removing the safe items would free right now: those the guards and the free
-    /// allowance let through. Filled in by the command, which knows what is running.
+    /// What removing the safe items would free right now: those the guards let through.
+    /// Filled in by the command, which knows what is running.
     pub(crate) free_now_bytes: u64,
-    /// Safe items the free version leaves out. 0 with a licence.
-    pub(crate) over_free_limit_bytes: u64,
     recommendations: Vec<Recommendation>,
     /// Big things marked Keep that come with advice on making them smaller (Photos, Messages,
     /// cloud files). Not a suggestion: the app can't free these, only the user can.
@@ -483,7 +478,6 @@ fn recommendation(id: &str, title: &str, detail: String, items: Vec<BoxDetail>) 
         action: "review".into(),
         item_count: items.len(),
         items,
-        locked: false,
     })
 }
 
@@ -493,8 +487,6 @@ fn days_since(date: &str, now: chrono::DateTime<chrono::Utc>) -> Option<i64> {
         .map(|then| (now - then.with_timezone(&chrono::Utc)).num_days())
 }
 
-/// Suggestions any tool would give; they stay open without a licence.
-const FREE_SUGGESTIONS: [&str; 2] = ["trash", "installers"];
 /// A Keep item this big is worth pointing out, with how to make it smaller.
 const WORTH_SHRINKING: u64 = 5_000_000_000;
 
@@ -508,7 +500,6 @@ pub fn home(
     snapshot: &Snapshot,
     disk: Option<DiskBreakdown>,
     access: Option<bool>,
-    entitlement: &Entitlement,
     excluded: &[String],
 ) -> Home {
     let details_in = |category: &str, filter: &dyn Fn(&InventoryBox) -> bool| -> Vec<BoxDetail> {
@@ -611,14 +602,6 @@ pub fn home(
     }
     recommendations.retain(|recommendation| recommendation.bytes > 0);
     recommendations.sort_by_key(|recommendation| std::cmp::Reverse(recommendation.bytes));
-    if !entitlement.allows(Feature::Suggestions) {
-        for recommendation in &mut recommendations {
-            if !FREE_SUGGESTIONS.contains(&recommendation.id.as_str()) {
-                recommendation.locked = true;
-                recommendation.items.clear();
-            }
-        }
-    }
 
     let not_visible = not_visible_bytes(snapshot, disk.as_ref());
     if access == Some(false) && not_visible > 0 {
@@ -632,7 +615,6 @@ pub fn home(
                 action: "allowAccess".into(),
                 items: Vec::new(),
                 item_count: 0,
-                locked: false,
             },
         );
     }
@@ -660,7 +642,6 @@ pub fn home(
         purgeable_bytes: disk.as_ref().map(|breakdown| breakdown.purgeable_bytes).unwrap_or(0),
         safe_bytes: safe.iter().map(|item| item.bytes).sum(),
         free_now_bytes: safe.iter().map(|item| item.bytes).sum(),
-        over_free_limit_bytes: 0,
         safe,
         recommendations,
         shrinkable,
@@ -688,9 +669,8 @@ pub struct Growth {
     since: Option<String>,
     grew_bytes: u64,
     item_count: usize,
-    /// Most-grown first. Withheld (empty) without a licence.
+    /// Most-grown first.
     items: Vec<GrownItem>,
-    locked: bool,
 }
 
 /// Growth smaller than this is everyday churn, not worth listing.
@@ -715,10 +695,9 @@ impl Snapshot {
 
 /// `full_disk_access` is whether the current scan had it. When the earlier scan did not, an
 /// item it never saw (Photos, Mail) is newly visible, not newly grown, and is left out.
-pub fn growth(snapshot: &Snapshot, earlier: Option<&ScanRecord>, entitlement: &Entitlement, full_disk_access: bool) -> Growth {
-    let locked = !entitlement.allows(Feature::Growth);
+pub fn growth(snapshot: &Snapshot, earlier: Option<&ScanRecord>, full_disk_access: bool) -> Growth {
     let Some(earlier) = earlier else {
-        return Growth { since: None, grew_bytes: 0, item_count: 0, items: Vec::new(), locked };
+        return Growth { since: None, grew_bytes: 0, item_count: 0, items: Vec::new() };
     };
     let sees_more_than_earlier = full_disk_access && !earlier.full_disk_access;
     let seen_earlier: HashSet<&str> = earlier.items.iter().map(|(path, _)| path.as_str()).collect();
@@ -736,19 +715,17 @@ pub fn growth(snapshot: &Snapshot, earlier: Option<&ScanRecord>, entitlement: &E
         since: Some(earlier.timestamp.clone()),
         grew_bytes: items.iter().map(|item| item.grew_bytes).sum(),
         item_count: items.len(),
-        items: if locked { Vec::new() } else { items },
-        locked,
+        items,
     }
 }
 
 // ── Behind the scenes ─────────────────────────────────────────────────────
 
 /// Space that isn't a file the user can pick: snapshots, the Spotlight index, swap.
-/// Each one is named and explained for everyone; carrying out the fix needs a licence.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Fix {
-    /// "snapshots" | "spotlight-measure" | "spotlight" | "restart".
+    /// "snapshots" | "spotlight-check" | "restart".
     id: String,
     title: String,
     detail: String,
@@ -759,29 +736,22 @@ pub struct Fix {
     /// What happens if they go ahead, shown before they confirm.
     consequence: String,
     needs_password: bool,
-    /// Whether going ahead removes something (measuring doesn't).
+    /// Whether going ahead removes something.
     removes: bool,
-    locked: bool,
+    /// Terminal commands for the person to run themselves, when the app can't do it (each with a Copy button).
+    commands: Vec<String>,
 }
 
-/// A healthy index is a few GB; past this it is worth rebuilding.
-const SPOTLIGHT_WORTH_REBUILDING: u64 = 10_000_000_000;
+/// A healthy index is a few GB: below this much unreadable space it can't be unusually large.
+const SPOTLIGHT_WORTH_CHECKING: u64 = 10_000_000_000;
 const SWAP_WORTH_MENTIONING: u64 = 2_000_000_000;
 
-/// `swap_bytes` is what the swap files hold now (a restart clears them). `spotlight_bytes`
-/// is the size of the Spotlight index once the user has had it measured: only an
-/// administrator can read that folder, so the scan can't. `only_macos_reads` is the space
-/// the scan couldn't look inside although Full Disk Access is on (`None` without access:
-/// macOS then refuses to show the index even to an administrator). The index is part of
-/// that space, so measuring is only offered when there is enough of it to matter.
-pub fn fixes(
-    disk: Option<&DiskBreakdown>,
-    swap_bytes: u64,
-    spotlight_bytes: Option<u64>,
-    only_macos_reads: Option<u64>,
-    entitlement: &Entitlement,
-) -> Vec<Fix> {
-    let locked = !entitlement.allows(Feature::SystemFixes);
+/// `swap_bytes` is what the swap files hold now (a restart clears them). `only_macos_reads` is
+/// the space the scan couldn't look inside although Full Disk Access is on (`None` without it).
+/// The Spotlight index is part of that space. macOS won't let an app read the index's size, even
+/// as administrator, so when there is enough of that space to matter the person is shown how to
+/// check it in Terminal.
+pub fn fixes(disk: Option<&DiskBreakdown>, swap_bytes: u64, only_macos_reads: Option<u64>) -> Vec<Fix> {
     let mut found = Vec::new();
 
     let snapshots = disk.map(|breakdown| time_machine_dates(&breakdown.local_snapshots)).unwrap_or_default();
@@ -796,38 +766,25 @@ pub fn fixes(
             consequence: "Your files and the backups on your Time Machine disk are not touched. You lose the ability to restore the last day's versions without that disk connected.".into(),
             needs_password: false,
             removes: true,
-            locked,
+            commands: Vec::new(),
         });
     }
 
-    match (spotlight_bytes, only_macos_reads) {
-        // Measuring only shows a number, so it is free like every other size.
-        (None, Some(unread_bytes)) if unread_bytes >= SPOTLIGHT_WORTH_REBUILDING => found.push(Fix {
-            id: "spotlight-measure".into(),
-            title: "The Spotlight index hasn't been measured".into(),
+    if let Some(unread_bytes) = only_macos_reads.filter(|unread_bytes| *unread_bytes >= SPOTLIGHT_WORTH_CHECKING) {
+        found.push(Fix {
+            id: "spotlight-check".into(),
+            title: "Check the size of the Spotlight index".into(),
             detail: format!(
-                "{:.1} GB of this disk can only be read by macOS. The Spotlight index, which makes search fast, may be part of it: it is normally a few GB, but on some Macs it grows to tens of GB. Reading its size needs your password.",
+                "{:.1} GB of this disk can only be read by macOS. The Spotlight index, which makes search fast, may be part of it: it is normally a few GB, but on some Macs it grows to tens of GB. macOS doesn't let apps read its size, so you check it in Terminal.",
                 unread_bytes as f64 / 1e9
             ),
             bytes: None,
-            action: Some("Measure".into()),
-            consequence: "StorageJanitor reads how big the index is. Nothing is changed or removed.".into(),
+            action: Some("Show how".into()),
+            consequence: "Run the first command in Terminal to see the index's size. If it is tens of GB, the second makes macOS erase the index and build a new one: search results are incomplete for an hour or more while it works, and nothing else changes. If Terminal says \"Operation not permitted\", allow Full Disk Access for Terminal in System Settings, then try again.".into(),
             needs_password: true,
             removes: false,
-            locked: false,
-        }),
-        (Some(index_bytes), _) if index_bytes >= SPOTLIGHT_WORTH_REBUILDING => found.push(Fix {
-            id: "spotlight".into(),
-            title: "The Spotlight index is unusually large".into(),
-            detail: "The index that makes search fast. It is normally a few GB; when it grows this big, rebuilding it usually gives most of the space back.".into(),
-            bytes: Some(index_bytes),
-            action: Some("Rebuild".into()),
-            consequence: "macOS erases the index and builds a new one. Search results are incomplete for an hour or more while it works. Nothing else changes.".into(),
-            needs_password: true,
-            removes: true,
-            locked,
-        }),
-        _ => {}
+            commands: vec!["sudo du -sh /System/Volumes/Data/.Spotlight-V100".into(), "sudo mdutil -E /System/Volumes/Data".into()],
+        });
     }
 
     if swap_bytes >= SWAP_WORTH_MENTIONING {
@@ -840,20 +797,10 @@ pub fn fixes(
             consequence: String::new(),
             needs_password: false,
             removes: false,
-            locked: false,
+            commands: Vec::new(),
         });
     }
     found
-}
-
-/// What to say once the Spotlight index has been measured.
-pub fn spotlight_measured(index_bytes: u64) -> String {
-    let gigabytes = index_bytes as f64 / 1e9;
-    if index_bytes >= SPOTLIGHT_WORTH_REBUILDING {
-        format!("The index is {gigabytes:.1} GB, far more than the usual few GB. Rebuilding it is now offered on this screen.")
-    } else {
-        format!("The index is {gigabytes:.1} GB, which is normal. There is nothing to fix.")
-    }
 }
 
 // ── Apps ──────────────────────────────────────────────────────────────────
@@ -1047,25 +994,6 @@ pub fn requested_app_of<'a>(snapshot: &'a Snapshot, path: &str, requested: &[Str
         .find(|app| snapshot.app_data(app).iter().any(|data| data.path == path))
 }
 
-// ── Licence ───────────────────────────────────────────────────────────────
-
-/// Whether the free allowance stops this removal. A removal that fits is charged to
-/// `allowance_left` (`None` = licensed, no limit), so a batch spends it item by item.
-pub fn over_allowance(bytes: u64, allowance_left: &mut Option<u64>) -> bool {
-    let Some(left) = allowance_left.as_mut() else { return false };
-    if bytes > *left {
-        return true;
-    }
-    *left -= bytes;
-    false
-}
-
-/// Whether removing `path` counts against the free allowance. Emptying something from the
-/// Trash doesn't: it was charged when it went in. The plan and the history both ask this.
-pub fn is_metered(snapshot: &Snapshot, path: &str) -> bool {
-    !path.starts_with(&format!("{}/.Trash/", snapshot.home))
-}
-
 /// Drops removed paths from every view so they reflect the removal without a rescan.
 /// `deleted_bytes` is what was deleted outright (not moved to the Trash).
 pub fn forget_removed(snapshot: &mut Snapshot, removed: &[&str], deleted_bytes: u64) {
@@ -1152,31 +1080,13 @@ mod tests {
         (disk, Snapshot::from_parts(HOME, tree, apps, std::iter::empty(), false))
     }
 
-    fn free() -> Entitlement {
-        Entitlement::new(None, &[])
-    }
-
-    #[test]
-    fn the_free_allowance_is_spent_item_by_item() {
-        let mut left = Some(5_000_000);
-        assert!(!over_allowance(4_000_000, &mut left));
-        assert_eq!(left, Some(1_000_000), "the removal is charged to the allowance");
-        assert!(over_allowance(5_000_000, &mut left));
-        assert_eq!(left, Some(1_000_000), "a locked item costs nothing");
-        assert!(!over_allowance(u64::MAX, &mut None), "a licence has no limit");
-    }
-
     #[test]
     fn an_excluded_folder_is_never_suggested() {
         let (_disk, snapshot) = snapshot();
         let excluded = vec!["/Users/test/Library/Caches/Google".to_string()];
-        let home = home(&snapshot, None, Some(true), &free(), &excluded);
+        let home = home(&snapshot, None, Some(true), &excluded);
         assert!(home.safe.iter().all(|item| !item.path.contains("/Google/Chrome")), "inside an excluded folder");
         assert!(!is_excluded("/Users/test/Library/Caches/GoogleUpdater", &excluded), "a sibling with the same prefix is not excluded");
-    }
-
-    fn licensed() -> Entitlement {
-        Entitlement::new(Some(storage_janitor_core::license::Licence::for_tests()), &[])
     }
 
     fn disk_with_snapshots() -> DiskBreakdown {
@@ -1195,65 +1105,53 @@ mod tests {
     }
 
     #[test]
-    fn fixes_are_explained_to_everyone_and_actionable_with_a_licence() {
+    fn fixes_say_what_macos_keeps_and_how_to_check_the_spotlight_index() {
         let disk = disk_with_snapshots();
-        let found = fixes(Some(&disk), 3_000_000_000, Some(4_000_000_000), Some(30_000_000_000), &licensed());
+        let found = fixes(Some(&disk), 3_000_000_000, Some(4_000_000_000));
         let snapshots = found.iter().find(|fix| fix.id == "snapshots").expect("a snapshots fix");
         assert_eq!(snapshots.title, "macOS is keeping 2 backup snapshots on this disk", "the macOS update snapshot isn't ours to remove");
-        assert!(!snapshots.locked && snapshots.action.is_some());
+        assert!(snapshots.action.is_some() && snapshots.commands.is_empty());
         let restart = found.iter().find(|fix| fix.id == "restart").expect("a restart note");
         assert_eq!((restart.bytes, restart.action.is_some()), (Some(3_000_000_000), false));
-        assert!(found.iter().all(|fix| !fix.id.starts_with("spotlight")), "a 4 GB index is normal: nothing to say");
+        assert!(found.iter().all(|fix| !fix.id.starts_with("spotlight")), "too little unread space to hold a big index");
 
-        let free_view = fixes(Some(&disk), 0, None, Some(30_000_000_000), &free());
-        assert!(free_view.iter().find(|fix| fix.id == "snapshots").unwrap().locked);
-        assert!(free_view.iter().all(|fix| fix.id != "restart"), "no swap, nothing to say");
-        let measure = free_view.iter().find(|fix| fix.id == "spotlight-measure").expect("an unmeasured index can be measured");
-        assert!(!measure.locked && !measure.removes && measure.needs_password, "measuring is free and removes nothing");
-
-        assert!(fixes(None, 0, None, None, &free()).is_empty(), "without Full Disk Access macOS refuses the read, so it isn't offered");
-        assert!(fixes(None, 0, None, Some(3_000_000_000), &free()).is_empty(), "too little unread space to hold a big index");
-
-        let oversized = fixes(None, 0, Some(41_000_000_000), None, &free());
-        assert_eq!(oversized.len(), 1);
-        assert_eq!((oversized[0].id.as_str(), oversized[0].bytes, oversized[0].locked), ("spotlight", Some(41_000_000_000), true));
-        assert!(fixes(None, 0, Some(0), Some(30_000_000_000), &licensed()).is_empty());
+        let check = fixes(None, 0, Some(30_000_000_000));
+        assert_eq!(check.len(), 1);
+        assert_eq!(check[0].id, "spotlight-check");
+        assert!(!check[0].removes && check[0].commands.len() == 2, "the app can't read the index, so it shows the commands");
+        assert!(fixes(None, 0, None).is_empty(), "without Full Disk Access the unread space isn't known");
     }
 
     #[test]
-    fn growth_is_listed_with_a_licence() {
+    fn growth_is_listed() {
         let (_disk, snapshot) = snapshot();
         let chrome = "/Users/test/Library/Caches/Google/Chrome";
         let earlier = ScanRecord { timestamp: "2026-09-30T10:00:00Z".into(), scanned_bytes: 0, full_disk_access: true, items: vec![(chrome.into(), 0)] };
         // The test disk is tiny, so growth is measured here against the list's own threshold.
         let now: Vec<(String, u64)> = vec![(chrome.to_string(), WORTH_LISTING)];
         assert_eq!(grown_since(&earlier, &now, WORTH_LISTING).len(), 1);
-        let view = growth(&snapshot, Some(&earlier), &licensed(), true);
-        assert!(!view.locked);
+        let view = growth(&snapshot, Some(&earlier), true);
         assert_eq!(view.since.as_deref(), Some("2026-09-30T10:00:00Z"));
     }
 
     #[test]
-    fn growth_names_what_got_bigger_and_withholds_it_without_a_licence() {
+    fn growth_below_what_is_worth_listing_is_left_out() {
         let (_disk, snapshot) = snapshot();
         let chrome = "/Users/test/Library/Caches/Google/Chrome";
         let mut earlier = snapshot.record("2026-09-30T10:00:00Z".into(), true);
         assert!(earlier.items.is_empty(), "the test disk has nothing big enough to record");
         earlier.items.push((chrome.into(), 0));
-        let free_view = growth(&snapshot, Some(&earlier), &free(), true);
-        assert!(free_view.locked && free_view.items.is_empty());
-        assert_eq!(free_view.item_count, 0, "4 MB of growth is below what is worth listing");
-        assert_eq!(growth(&snapshot, None, &free(), true).since, None);
+        let view = growth(&snapshot, Some(&earlier), true);
+        assert_eq!(view.item_count, 0, "4 MB of growth is below what is worth listing");
+        assert_eq!(growth(&snapshot, None, true).since, None);
     }
 
     #[test]
-    fn suggestions_are_withheld_without_a_licence_except_the_everyday_ones() {
+    fn every_suggestion_lists_its_items() {
         let (_disk, snapshot) = snapshot();
-        let home = home(&snapshot, None, Some(true), &free(), &[]);
-        let trash = home.recommendations.iter().find(|recommendation| recommendation.id == "trash").expect("trash suggestion");
-        assert!(!trash.locked && !trash.items.is_empty(), "emptying the Trash stays free");
+        let home = home(&snapshot, None, Some(true), &[]);
         let leftovers = home.recommendations.iter().find(|recommendation| recommendation.id == "leftovers").expect("leftovers");
-        assert!(leftovers.locked && leftovers.items.is_empty() && leftovers.item_count > 0 && leftovers.bytes > 0);
+        assert!(!leftovers.items.is_empty() && leftovers.item_count == leftovers.items.len());
     }
 
     #[test]
@@ -1312,7 +1210,7 @@ mod tests {
     #[test]
     fn the_trash_is_its_own_suggestion_not_part_of_one_click() {
         let (_disk, snapshot) = snapshot();
-        let home = home(&snapshot, None, Some(true), &free(), &[]);
+        let home = home(&snapshot, None, Some(true), &[]);
         assert!(home.safe.iter().all(|item| !item.path.contains("/.Trash")));
         assert!(home.safe.iter().any(|item| item.path.ends_with("/Google/Chrome")));
         let trash = home.recommendations.iter().find(|suggestion| suggestion.id == "trash").expect("trash suggestion");
@@ -1346,7 +1244,7 @@ mod tests {
         write_file(disk.path(), "Users/test/Library/Application Support/Slack/IndexedDB/db", 30_000_000);
         let tree = tree::scan(disk.path(), &ScanProgress::default());
         let snapshot = Snapshot::from_parts(HOME, tree, Vec::new(), std::iter::empty(), false);
-        let home = home(&snapshot, None, Some(true), &free(), &[]);
+        let home = home(&snapshot, None, Some(true), &[]);
         let cache = home.safe.iter().find(|item| item.path.ends_with("/Slack/Cache")).expect("Slack's cache is safe");
         assert_eq!(cache.name, "Slack");
         let removal = plan_removal(&snapshot, &cache.path, false, &[]);
@@ -1362,33 +1260,25 @@ mod tests {
         let tree = tree::scan(disk.path(), &ScanProgress::default());
         let snapshot = Snapshot::from_parts(HOME, tree, Vec::new(), std::iter::empty(), false);
         let without_access = ScanRecord { timestamp: "2026-09-30T10:00:00Z".into(), scanned_bytes: 0, full_disk_access: false, items: Vec::new() };
-        assert_eq!(growth(&snapshot, Some(&without_access), &licensed(), true).item_count, 0, "seen for the first time, not grown");
-        assert_eq!(growth(&snapshot, Some(&without_access), &licensed(), false).item_count, 1, "same access both times: it is new");
+        assert_eq!(growth(&snapshot, Some(&without_access), true).item_count, 0, "seen for the first time, not grown");
+        assert_eq!(growth(&snapshot, Some(&without_access), false).item_count, 1, "same access both times: it is new");
         let with_access = snapshot.record("2026-09-30T10:00:00Z".into(), true);
         assert!(with_access.full_disk_access);
         let mut smaller = with_access.clone();
         smaller.items.clear();
-        assert_eq!(growth(&snapshot, Some(&smaller), &licensed(), true).item_count, 1);
+        assert_eq!(growth(&snapshot, Some(&smaller), true).item_count, 1);
     }
 
     #[test]
     fn leftovers_are_not_in_the_one_click_set() {
         let (_disk, snapshot) = snapshot();
         let leftover = "/Users/test/Library/Logs/com.gone.app";
-        let home = home(&snapshot, None, Some(true), &licensed(), &[]);
+        let home = home(&snapshot, None, Some(true), &[]);
         assert!(home.safe.iter().all(|item| item.path != leftover), "it only goes to the Trash, so it frees nothing in one click");
         let leftovers = home.recommendations.iter().find(|suggestion| suggestion.id == "leftovers").expect("leftovers");
         assert!(leftovers.items.iter().any(|item| item.path == leftover));
         let logs = overview(&snapshot, None, Some(true)).categories.into_iter().find(|category| category.id == "logs").expect("logs");
         assert_eq!(logs.safe_bytes, 0, "the only log folder here is a leftover");
-    }
-
-    #[test]
-    fn emptying_the_trash_is_not_metered() {
-        let (_disk, snapshot) = snapshot();
-        assert!(!is_metered(&snapshot, "/Users/test/.Trash/deleted.mov"));
-        assert!(is_metered(&snapshot, "/Users/test/Library/Caches/Google/Chrome"));
-        assert!(is_metered(&snapshot, "/Users/test/.Trashed/file"), "only the Trash itself");
     }
 
     #[test]

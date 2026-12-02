@@ -2,9 +2,8 @@ import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { check } from "@tauri-apps/plugin-updater";
 import { Lock, ShieldCheck } from "lucide-react";
-import { api, type Licence } from "../api";
+import { api } from "../api";
 import { displayPath } from "../format";
-import { allowanceText, FULL_PRICE, GET_FULL_VERSION } from "../pricing";
 import { MemoryWatchSwitch } from "./MemoryScreen";
 
 const HISTORY_FILE = "~/Library/Application Support/StorageJanitor/history.jsonl";
@@ -18,18 +17,12 @@ export function SettingsScreen({
   fullDiskAccess,
   onAllowAccess,
   home,
-  licence,
-  onUnlock,
-  onLicenceChanged,
   exclusions,
   onAllowAgain,
 }: {
   /** Folders the user asked never to have suggested. */
   exclusions: string[];
   onAllowAgain: (path: string) => void;
-  licence: Licence;
-  onUnlock: () => void;
-  onLicenceChanged: () => void;
   alwaysTrash: boolean;
   onAlwaysTrash: (value: boolean) => void;
   fullDiskAccess: boolean | null;
@@ -38,7 +31,6 @@ export function SettingsScreen({
 }) {
   const [version, setVersion] = useState("");
   const [updateStatus, setUpdateStatus] = useState<string | null>(null);
-  const [licenceError, setLicenceError] = useState<string | null>(null);
   const [warning, setWarning] = useState(false);
   const [warningError, setWarningError] = useState<string | null>(null);
   const [revealError, setRevealError] = useState<string | null>(null);
@@ -103,27 +95,14 @@ export function SettingsScreen({
           Notifications
         </h2>
         <MemoryWatchSwitch />
-        {/* Without a licence this is an offer, not a switch: a checkbox would look free. */}
-        {licence.licensed ? (
-          <label className="settings-row">
-            <span className="settings-text">
-              <span className="item-name">Warn me when the disk is nearly full</span>
-              <span className="item-meta">{LOW_DISK_WARNING}</span>
-              {warningError && <span className="inline-error">{warningError}</span>}
-            </span>
-            <input type="checkbox" checked={warning} onChange={(event) => toggleWarning(event.target.checked)} />
-          </label>
-        ) : (
-          <div className="settings-row">
-            <span className="settings-text">
-              <span className="item-name">A warning when the disk is nearly full</span>
-              <span className="item-meta">{LOW_DISK_WARNING} Part of the full version.</span>
-            </span>
-            <button className="button button-quiet" onClick={onUnlock}>
-              {GET_FULL_VERSION}
-            </button>
-          </div>
-        )}
+        <label className="settings-row">
+          <span className="settings-text">
+            <span className="item-name">Warn me when the disk is nearly full</span>
+            <span className="item-meta">{LOW_DISK_WARNING}</span>
+            {warningError && <span className="inline-error">{warningError}</span>}
+          </span>
+          <input type="checkbox" checked={warning} onChange={(event) => toggleWarning(event.target.checked)} />
+        </label>
       </section>
 
       {exclusions.length > 0 && (
@@ -172,49 +151,6 @@ export function SettingsScreen({
             <button className="button button-quiet" onClick={onAllowAccess}>
               Allow access
             </button>
-          )}
-        </div>
-      </section>
-
-      <section className="settings-group" aria-labelledby="licence-title">
-        <h2 id="licence-title" className="settings-heading">
-          License
-        </h2>
-        <div className="settings-row">
-          {licence.licensed ? (
-            <>
-              <span className="settings-text">
-                <span className="item-name">Full version</span>
-                <span className="item-meta">
-                  License {licence.licenceId}, issued {licence.issued}.
-                </span>
-                {licenceError && <span className="inline-error">{licenceError}</span>}
-              </span>
-              <button
-                className="button button-quiet"
-                onClick={() =>
-                  api
-                    .removeLicence()
-                    .then(onLicenceChanged)
-                    .catch((removeFailure) => setLicenceError(String(removeFailure)))
-                }
-              >
-                Remove license from this Mac
-              </button>
-            </>
-          ) : (
-            <>
-              <span className="settings-text">
-                <span className="item-name">Free version</span>
-                <span className="item-meta">
-                  {allowanceText(licence)} The full version is {FULL_PRICE} once, with no limit. Already have a key?
-                  Enter it there too.
-                </span>
-              </span>
-              <button className="button button-quiet" onClick={onUnlock}>
-                {GET_FULL_VERSION}
-              </button>
-            </>
           )}
         </div>
       </section>

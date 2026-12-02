@@ -3,10 +3,9 @@ import { homeDir } from "@tauri-apps/api/path";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { AppWindow, History, Lock, MemoryStick, PieChart, RotateCw, Settings, ShieldCheck, Sparkles, X } from "lucide-react";
-import { api, type AppRow, type BoxDetail, type Fix, type Growth, type Home, type Licence, type Overview, type RemovalReport } from "./api";
+import { api, type AppRow, type BoxDetail, type Fix, type Growth, type Home, type Overview, type RemovalReport } from "./api";
 import { FixSheet } from "./components/Fixes";
 import { ReviewSheet, SelectionBar } from "./components/Selection";
-import { UnlockSheet } from "./components/Unlock";
 import { formatBytes, formatRelative } from "./format";
 import { diskSegments, systemDataSize } from "./segments";
 import { appSelection, AppsScreen } from "./screens/AppsScreen";
@@ -59,8 +58,6 @@ function App() {
   const [home, setHome] = useState<Home | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [apps, setApps] = useState<AppRow[] | null>(null);
-  const [licence, setLicence] = useState<Licence | null>(null);
-  const [unlocking, setUnlocking] = useState(false);
   const [fixes, setFixes] = useState<Fix[]>([]);
   const [openFix, setOpenFix] = useState<Fix | null>(null);
   const [growth, setGrowth] = useState<Growth | null>(null);
@@ -95,11 +92,10 @@ function App() {
   const [, setClock] = useState(0);
 
   const refresh = useCallback(async () => {
-    const [nextHome, nextOverview, nextApps, nextLicence, nextFixes, nextGrowth, nextExclusions] = await Promise.all([
+    const [nextHome, nextOverview, nextApps, nextFixes, nextGrowth, nextExclusions] = await Promise.all([
       api.home(),
       api.overview(),
       api.apps(),
-      api.licence(),
       api.fixes(),
       api.growth(),
       api.exclusions(),
@@ -107,7 +103,6 @@ function App() {
     setHome(nextHome);
     setOverview(nextOverview);
     setApps(nextApps);
-    setLicence(nextLicence);
     setFixes(nextFixes ?? []);
     setGrowth(nextGrowth);
     setExclusions(nextExclusions ?? []);
@@ -124,7 +119,6 @@ function App() {
     // A sheet left open would come back after the scan showing items that are no longer there.
     setReviewPaths(null);
     setOpenFix(null);
-    setUnlocking(false);
     try {
       await api.startScan();
       await refresh();
@@ -163,7 +157,7 @@ function App() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const sheetOpen = reviewPaths !== null || openFix !== null || unlocking;
+      const sheetOpen = reviewPaths !== null || openFix !== null;
       if (event.metaKey && event.key.toLowerCase() === "r" && phase === "ready" && !sheetOpen) {
         event.preventDefault();
         scan();
@@ -171,13 +165,12 @@ function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [phase, scan, reviewPaths, openFix, unlocking]);
+  }, [phase, scan, reviewPaths, openFix]);
 
   // Dev harness: open one list screen, or the removal sheet, directly.
   useEffect(() => {
     if (home && devScreen === "categories") setAtSystemData(true);
     if (home && devScreen === "review") setReviewPaths(home.safe.map((item) => item.path));
-    if (home && devScreen === "unlock") setUnlocking(true);
     if (home && devScreen === "fix" && fixes.length > 0) setOpenFix(fixes[0]);
     if (!home || !devScreen?.startsWith("list:")) return;
     const id = devScreen.slice(5);
@@ -285,7 +278,7 @@ function App() {
       </main>
     );
   }
-  if (phase === "scanning" || !home || !overview || !licence) {
+  if (phase === "scanning" || !home || !overview) {
     return <Scanning expectedBytes={expectedBytes} onCancel={() => api.cancelScan()} />;
   }
 
@@ -435,12 +428,8 @@ function App() {
                 select(home.safe, true);
                 setList({ kind: "safe" });
               }}
-              onOpenRecommendation={(recommendation) =>
-                recommendation.locked ? setUnlocking(true) : setList({ kind: "recommendation", id: recommendation.id })
-              }
+              onOpenRecommendation={(recommendation) => setList({ kind: "recommendation", id: recommendation.id })}
               onAllowAccess={() => setPhase("access")}
-              licence={licence}
-              onUnlock={() => setUnlocking(true)}
               fixes={fixes}
               onOpenFix={setOpenFix}
               onFreePaths={setReviewPaths}
@@ -462,7 +451,6 @@ function App() {
               onOpenCategory={openCategory}
               onAllowAccess={() => setPhase("access")}
               growth={growth}
-              licensed={licence.licensed}
               tab={spaceTab}
               onTab={(tab) => {
                 setSpaceTab(tab);
@@ -472,7 +460,6 @@ function App() {
               folder={folder}
               onFolder={setFolder}
               dataVersion={dataVersion}
-              onUnlock={() => setUnlocking(true)}
             />
           ) : section === "apps" ? (
             <AppsScreen apps={apps} selection={selection} onToggleApp={toggleApp} onToggleData={toggleAppData} />
@@ -488,9 +475,6 @@ function App() {
               fullDiskAccess={home.fullDiskAccess}
               onAllowAccess={() => setPhase("access")}
               home={homePath}
-              licence={licence}
-              onUnlock={() => setUnlocking(true)}
-              onLicenceChanged={refreshOrReport}
               exclusions={exclusions}
               onAllowAgain={(path) => setExcluded(path, false)}
             />
@@ -508,8 +492,6 @@ function App() {
           details={new Map([...home.safe.map((item) => [item.path, item] as const), ...selection])}
           home={homePath}
           defaultAlwaysTrash={alwaysTrash}
-          licence={licence}
-          onUnlock={() => setUnlocking(true)}
           onClose={() => setReviewPaths(null)}
           onRemoved={onRemoved}
         />
@@ -520,17 +502,6 @@ function App() {
           onClose={() => setOpenFix(null)}
           onDone={() => {
             setDataVersion((version) => version + 1);
-            refreshOrReport();
-          }}
-        />
-      )}
-      {unlocking && (
-        <UnlockSheet
-          licence={licence}
-          onClose={() => setUnlocking(false)}
-          onActivated={() => {
-            setUnlocking(false);
-            // The licence changes what the backend shows and allows, so every view is re-read.
             refreshOrReport();
           }}
         />

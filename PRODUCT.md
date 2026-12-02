@@ -45,8 +45,8 @@ clean aggressively behind vague "junk" totals (CleanMyMac), or live in Terminal 
 - Nothing leaves the Mac: no telemetry, no account, no network except update checks.
 - Sizes are shown in decimal GB (1 GB = 1000³ bytes) to match Finder/System Settings.
 - Internal disk only for now; external drives later.
-- Price: $9.99, one-time purchase, no subscription (owner decision, 2026-10-01). Still undecided:
-  licence terms (Macs per licence, trial, refunds), the checkout, and Trash vs permanent default per verdict.
+- Price: free, with nothing locked (owner decision, 2026-12-02; it was $9.99 one-time before). Still
+  undecided: Trash vs permanent default per verdict.
 
 ## Brand Commitments
 - Name: StorageJanitor (kept; owner decision, 2026-10-01).

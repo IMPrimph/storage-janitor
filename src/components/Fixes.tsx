@@ -4,7 +4,7 @@ import { api, type Fix, type FixReport } from "../api";
 import { formatBytes } from "../format";
 
 /** Space that isn't a file to tick: snapshots, the Spotlight index, swap. */
-export function FixList({ fixes, onOpen, onUnlock }: { fixes: Fix[]; onOpen: (fix: Fix) => void; onUnlock: () => void }) {
+export function FixList({ fixes, onOpen }: { fixes: Fix[]; onOpen: (fix: Fix) => void }) {
   if (fixes.length === 0) return null;
   return (
     <section aria-labelledby="fixes-title">
@@ -23,7 +23,7 @@ export function FixList({ fixes, onOpen, onUnlock }: { fixes: Fix[]; onOpen: (fi
               <span className="suggestion-action">
                 {fix.action !== null && (
                   <>
-                    {fix.locked ? "Full version" : fix.action}
+                    {fix.action}
                     <ChevronRight size={15} aria-hidden="true" />
                   </>
                 )}
@@ -35,7 +35,7 @@ export function FixList({ fixes, onOpen, onUnlock }: { fixes: Fix[]; onOpen: (fi
               {fix.action === null ? (
                 <div className="suggestion static">{content}</div>
               ) : (
-                <button className="suggestion" onClick={() => (fix.locked ? onUnlock() : onOpen(fix))}>
+                <button className="suggestion" onClick={() => onOpen(fix)}>
                   {content}
                 </button>
               )}
@@ -47,12 +47,38 @@ export function FixList({ fixes, onOpen, onUnlock }: { fixes: Fix[]; onOpen: (fi
   );
 }
 
-/** Says what a fix will do, then does it and reports what came back. */
+/** One Terminal command with a Copy button. */
+function CommandLine({ command }: { command: string }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(command);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+  return (
+    <li>
+      <code>{command}</code>
+      <button className="button button-quiet" onClick={copy}>
+        {copied ? "Copied" : "Copy"}
+      </button>
+    </li>
+  );
+}
+
+/**
+ * Says what a fix will do, then does it and reports what came back. A fix the app can't carry
+ * out itself (macOS keeps the Spotlight index from apps) shows the Terminal commands instead.
+ */
 export function FixSheet({ fix, onClose, onDone }: { fix: Fix; onClose: () => void; onDone: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [running, setRunning] = useState(false);
   const [report, setReport] = useState<FixReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const byHand = fix.commands.length > 0;
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -74,7 +100,7 @@ export function FixSheet({ fix, onClose, onDone }: { fix: Fix; onClose: () => vo
   return (
     <dialog
       ref={dialog}
-      className="review-sheet unlock-sheet"
+      className="review-sheet fix-sheet"
       aria-labelledby="fix-title"
       onClose={onClose}
       onCancel={(event) => running && event.preventDefault()}
@@ -87,7 +113,7 @@ export function FixSheet({ fix, onClose, onDone }: { fix: Fix; onClose: () => vo
       </h2>
       {report ? (
         <>
-          <p className="unlock-price">
+          <p className="sheet-text">
             {fix.removes && <b>{report.freedBytes > 0 ? `${formatBytes(report.freedBytes)} came back.` : "Done."} </b>}
             {report.message}
           </p>
@@ -100,23 +126,40 @@ export function FixSheet({ fix, onClose, onDone }: { fix: Fix; onClose: () => vo
         </>
       ) : (
         <>
-          <p className="unlock-price">{fix.detail}</p>
-          <p className="unlock-price">
-            <b>What happens:</b> {fix.consequence}
+          <p className="sheet-text">{fix.detail}</p>
+          {byHand && (
+            <ol className="fix-commands" aria-label="Commands to run in Terminal">
+              {fix.commands.map((command) => (
+                <CommandLine key={command} command={command} />
+              ))}
+            </ol>
+          )}
+          <p className="sheet-text">
+            <b>{byHand ? "In Terminal:" : "What happens:"}</b> {fix.consequence}
           </p>
-          {fix.needsPassword && <p className="unlock-price">macOS will ask for your password to do this.</p>}
+          {fix.needsPassword && (
+            <p className="sheet-text">{byHand ? "Terminal will ask for your Mac's password." : "macOS will ask for your password to do this."}</p>
+          )}
           {error && (
             <p className="inline-error" role="alert">
               {error}
             </p>
           )}
           <div className="sheet-actions">
-            <button className="button button-quiet" onClick={onClose} disabled={running}>
-              Cancel
-            </button>
-            <button className={`button ${fix.removes ? "button-danger" : "button-primary"}`} onClick={run} disabled={running}>
-              {running ? "Working…" : fix.action}
-            </button>
+            {byHand ? (
+              <button className="button button-primary" onClick={onClose}>
+                Done
+              </button>
+            ) : (
+              <>
+                <button className="button button-quiet" onClick={onClose} disabled={running}>
+                  Cancel
+                </button>
+                <button className={`button ${fix.removes ? "button-danger" : "button-primary"}`} onClick={run} disabled={running}>
+                  {running ? "Working…" : fix.action}
+                </button>
+              </>
+            )}
           </div>
         </>
       )}

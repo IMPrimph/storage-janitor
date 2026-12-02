@@ -75,7 +75,6 @@ crates/core/                   pure Rust engine (NO tauri dep) — the safety co
   src/clean.rs                 Cleaner: 5 guards; Delete (Safe only) or move to Trash (Safe/Review)
   src/access.rs                Full Disk Access detection
   src/audit.rs                 AuditLog: append-only JSONL, crash-safe
-  src/license.rs               signed licence check, the paid-feature table, the free allowance
   src/fixes.rs                 local snapshot removal, Spotlight index measuring and rebuild (admin prompt)
   src/growth.rs                sizes of past scans, what grew
   src/lowdisk.rs               the low-disk warning's decision and launch agent
@@ -90,7 +89,7 @@ src-tauri/                     the Tauri app (Rust)
 src/                           React + TS frontend (Vite)
   App.tsx                      shell: sidebar (Free up space / What's using space / Apps / History), routing, selection
   screens/                     Home, Space (biggest items / what grew / categories / folders), Files, List, Apps, Memory, History, Settings, Onboarding, Scanning
-  components/                  ItemList, Selection (bar + review sheet), Fixes, Unlock, StorageBar, Verdict
+  components/                  ItemList, Selection (bar + review sheet), Fixes, StorageBar, Verdict
   devHarness.ts                DEV ONLY: fixture-backed commands for headless screenshots
 index.html                     app webview entry (NOT the website)
 website/                       the marketing landing page (deployed to Vercel)
@@ -106,8 +105,8 @@ Removal: UI sends paths → `views::plan_removal` decides tier/disposal from the
 `get_home`, `get_overview`, `get_category`, `get_tree`, `get_apps`, `get_history`,
 `get_access`, `open_full_disk_access_settings`, `reveal_in_finder`, `get_app_icon`,
 `quit_app`, `preview_removal`, `remove_items`, `get_fixes`, `run_fix`, `get_growth`,
-`get_low_disk_warning`, `set_low_disk_warning`, `get_exclusions`, `set_excluded`, plus the four
-licence commands in §4a. Heavy ones are `async fn`.
+`get_low_disk_warning`, `set_low_disk_warning`, `get_exclusions`, `set_excluded`, and the memory-watch
+commands. Heavy ones are `async fn`.
 
 ## 4. The safety model (the heart — do not weaken)
 
@@ -131,62 +130,30 @@ Disk Access the app can't see inside `~/.Trash`, so a name clash must fail, neve
 overwrite. Every removal is appended to
 `~/Library/Application Support/StorageJanitor/history.jsonl`.
 
-## 4a. Licensing (built 2026-10-01; no real payment provider yet)
+## 4a. Free (owner, 2026-12-02)
 
-$9.99 one-time. **No accounts, no user tracking, no telemetry**: the payment provider keeps the
-customer list. Everything below works offline.
+**The app is completely free: no licence, no limit, no paid features.** Licensing (built 2026-10-01, Polar
+as the provider) was removed on 2026-12-02 along with `license.rs`, `licence_tool`, the Unlock sheet and
+`pricing.ts`; it is in git history if it is ever wanted back. **No accounts, no user tracking, no telemetry.**
+Old installs may still hold `licence.key`, `licence.jsonl` and
+`~/Library/Preferences/com.storagejanitor.app.allowance`; nothing reads them any more. Old `history.jsonl`
+lines carry a `metered` field, which is ignored on read.
 
-- `crates/core/src/license.rs` — a licence is `<payload>.<signature>` (Ed25519), verified against the
-  public key embedded there. `Feature::needs_licence` is **the one table** of what is paid.
-  `FREE_ALLOWANCE_BYTES` (2 GB) is what the free version may remove, counted from the removal history.
-- Enforced in the backend, never in the UI: `commands::plan_batch` (shared by
-  `preview_removal` and `remove_items`) charges each item with `views::over_allowance`; `views::home` withholds the items of locked suggestions.
-- Commands: `get_licence`, `activate_licence`, `remove_licence`, `open_purchase_page`. The key is stored
-  in `~/Library/Application Support/StorageJanitor/licence.key`; events go to `licence.jsonl` beside it.
-- `commands::exchange_key` is where a provider's one activation call will go. Today the key the buyer
-  pastes **is** the signed licence.
-- **Provider: Polar (chosen 2026-10-02; merchant of record, pays an Indian individual, license keys built in).**
-  Set up in the dashboard (`polar.sh/dashboard/storage-janitor`): product "StorageJanitor Full Version",
-  $9.99 one-time, with a License Keys benefit (prefix `SJ`, 5 activations, buyers can deactivate).
-  Organization ID `28cace23-3e65-4987-a220-1944bd376b62`; checkout link
-  `https://buy.polar.sh/polar_cl_F0gqKVS9QfamSDakjfusfXLRcI9tK05N7wXwJ0AZxmQ`. Neither is a secret, and
-  Polar's public `POST /v1/customer-portal/license-keys/activate` and `/validate` need **no API key**, only
-  the organization ID and the buyer's key. **Activation goes through a small Cloudflare Worker (decided
-  2026-11-01):** Polar's `SJ` keys can't pass `license::verify`, and the private key can't ship in the app, so
-  the Worker holds it, checks the key with Polar and returns a signed licence. After that the app is offline.
-  Not built yet; that waits on a Cloudflare account and on the owner's identity check and payout setup passing
-  (if Stripe refuses an Indian individual, fall back to Paddle).
-- **The embedded key is a DEVELOPMENT key** (private half: `~/.tauri/storage-janitor-licence-dev.key`,
-  never commit). Before the first paid release: `licence_tool generate` a production key, replace
-  `PUBLIC_KEY`, keep the private key safe. Mint a test licence with
-  `cargo run -p storage-janitor-core --example licence_tool -- mint <key-file> <id> <date>`.
-- UI harness: add `&licence=free` to a `?screen=` URL for the free version; `?screen=unlock` opens the sheet,
-  `?screen=fix` a fix sheet, `?screen=grew` the What grew tab (fixes and growth are made-up data there).
-- **The 2 GB limit is the gate, not the lists.** Locked suggestion lists withhold their items, but the
-  same items can still be reached through "By category" and the Apps screen. That is accepted: a free
-  user can see and understand everything, and still can't remove more than the allowance. Only
-  removals made without a licence count (`AuditEntry.metered`); history from before the free version
-  counts for nothing, and emptying something from the Trash is not charged twice.
-- Paid today (`Feature`): opening suggestion lists, the system fixes, what grew, the low-disk warning.
-  Free: scan, verdicts, the Trash and installer suggestions, measuring the
-  Spotlight index, removing up to 2 GB (uninstalling apps counts toward that).
-- App files under `~/Library/Application Support/StorageJanitor/`: `history.jsonl`, `licence.key`,
-  `licence.jsonl`, `scans.jsonl`, `exclusions.json`, `low-disk-warned`. The low-disk agent is
+- **Spotlight index (2026-12-02):** the app no longer measures or rebuilds it. Its administrator prompt runs
+  `du` as a separate process that doesn't inherit the app's Full Disk Access, so macOS refused the read even
+  with access on. Above `SPOTLIGHT_WORTH_CHECKING` of unreadable space, `views::fixes` offers "Check the size
+  of the Spotlight index": the sheet shows the Terminal commands (`Fix.commands`) with Copy buttons. The only
+  fix the app runs itself is removing local snapshots.
+- UI harness: `?screen=fix` opens a fix sheet, `?screen=grew` the What grew tab (made-up data there).
+- App files under `~/Library/Application Support/StorageJanitor/`: `history.jsonl`, `scans.jsonl`,
+  `exclusions.json`, `low-disk-warned`, `memory-history.jsonl`. The low-disk agent is
   `~/Library/LaunchAgents/com.storagejanitor.lowdisk.plist` (only when the user turns the warning on).
-- **Memory watch** (2026-11-01, free for now): a switch on the Memory screen and in Settings. It installs
+- **Memory watch** (2026-11-01): a switch on the Memory screen and in Settings. It installs
   `~/Library/LaunchAgents/com.storagejanitor.memorywatch.plist`, which keeps the app's own executable running with
   `--watch-memory` (`commands::watch_memory`, `memwatch::run`). It samples every 5 s, warns through `osascript`, and
   keeps app names and sizes in `memory-history.jsonl` (+ `.1`, 64 MB at most) in the support folder. It never quits
   anything itself. The switch asks `launchctl print` whether the watcher is really running, not whether the file exists. Alert thresholds in `memwatch.rs` are provisional until recordings of real freezes exist.
   UI harness: `?screen=memory` with `&memory=low|critical`, `&watch=off|stopped`, `&history=empty` (made-up data).
-- **The free allowance is counted twice** (2026-10-13): from the metered removals in `history.jsonl`, and from
-  `license::AllowanceMark`, a plain number in `~/Library/Preferences/com.storagejanitor.app.allowance` that only
-  goes up. The larger wins, so deleting the support folder or reinstalling no longer resets the 2 GB. It is a
-  speed bump, not a lock: deleting both resets it, and nothing offline can stop that. The website says a note
-  stays after uninstalling but does not print its path (owner may choose to print it). When the app is signed
-  with a Developer ID, keep the mark in the Keychain too (unsigned, macOS would ask for the password after
-  every update). The stronger, separate hole is key sharing: a licence works on any Mac until Polar's
-  activation is wired.
 - **Audience (owner, 2026-10-13): both, equally.** Non-technical Mac owners and developers. The homepage has a
   section for each, built from the rules (`ANY_MAC`, `DEVELOPER_MAC` in the generator).
 
@@ -261,30 +228,29 @@ xattr -cr /Applications/StorageJanitor.app   # unsigned → clears quarantine
 
 ## 8. Release / push / publish (the whole flow)
 
-Releases are built + signed by GitHub Actions (`.github/workflows/release.yml`,
-`tauri-apps/tauri-action`) and the app **self-updates** from GitHub Releases via
-`tauri-plugin-updater`.
+**Since 1.0.0 (2026-12-02) releases are built on this Mac and served from the website**, because the GitHub
+repo is private (its Releases can't be downloaded by the public). The app **self-updates** via
+`tauri-plugin-updater` from `https://storage-janitor.vercel.app/download/latest.json`.
 
 **Cut a release:**
 ```sh
-./scripts/release.sh 0.1.1        # bumps package.json, tauri.conf.json, Cargo.toml
-git add -A && git commit -m "release: v0.1.1"
-git tag v0.1.1
-git push && git push --tags       # the v-tag triggers the Release workflow
+./scripts/release.sh 1.0.1        # bumps package.json, tauri.conf.json, Cargo.toml
+./scripts/publish-release.sh      # signed build → website/download/: StorageJanitor.dmg, the updater
+                                  # archive StorageJanitor-<ver>.app.tar.gz, latest.json
+git add -A && git commit -m "release: v1.0.1"   # with the owner's identity, see §9
+git push                          # Vercel serves the new files; installed apps prompt on next launch
 ```
-Then: GitHub → **Releases** → open the **draft** the workflow created → **Publish**.
-Publishing makes `releases/latest` resolve (website Download buttons) and updates
-`latest.json` (installed apps auto-prompt on next launch). The first release MUST
-be published for any of this to work.
+The disk image is made with `hdiutil`: Tauri's own DMG step drives Finder and fails headless. Each release
+replaces the files in `website/download/` (one archive at a time, so the repo grows by ~11 MB a release).
+`.github/workflows/release.yml` (GitHub Releases) is no longer used. Copies installed before 1.0.0 look for
+updates on GitHub, which they can't reach: they have to download 1.0.0 from the website once.
 
 **Secrets / keys (DO NOT COMMIT):**
 - Updater **private key**: `~/.tauri/storage-janitor-updater.key` (passwordless,
   outside the repo, gitignored via `*.key`). Losing it = can't ship updates to
   installed copies — back it up privately.
-- GitHub repo secret **`TAURI_SIGNING_PRIVATE_KEY`** = the contents of that file.
 - The matching **public key** is embedded in `src-tauri/tauri.conf.json`
-  (`plugins.updater.pubkey`) and the updater endpoint is
-  `github.com/IMPrimph/storage-janitor/releases/latest/download/latest.json`.
+  (`plugins.updater.pubkey`).
 
 **Commit conventions:** end commit messages with
 `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`. The user handles git in
@@ -330,8 +296,8 @@ and sets the security headers (a strict CSP, so test the demo after changing it)
   window), convert with `cwebp`, then put the real fixtures back. `pane-*` and `sheet-*` are cut out of
   `space-*` and `review-*` (the content pane without the 512 px sidebar; the review sheet at x 501, y 49,
   1238×1342): re-cut them after a re-capture. Cutting is fine; never redraw a screenshot.
-- **Claims:** price is $9.99 one-time. Every claim must be true of the app as built, and competitor
-  claims must not go beyond the competitor's own pages (re-read 2026-10-01, dated and linked). Facts about
+- **Claims:** the app is free, with nothing locked. Every claim must be true of the app as built, and competitor
+  claims must not go beyond the competitor's own pages (re-read 2026-12-02, dated and linked). Facts about
   macOS are stated in Apple's or the tool's own terms and linked (Apple Support, `man tmutil`).
   No testimonials, user counts, ratings or benchmarks exist; do not add any, in the copy or in the JSON-LD.
 - **Search (SEO, and AI answers):** Google's own guidance (its generative-AI search guide, 2026-07) is that
@@ -348,16 +314,17 @@ and sets the security headers (a strict CSP, so test the demo after changing it)
   it refuses to run until the key file is live). Once, by the owner: add the site in Google Search Console and
   Bing Webmaster Tools and submit `sitemap.xml`. When the site moves to its own domain, change `BASE` in the
   generator and rebuild.
-- **Coming soon (owner, 2026-11-01):** the site is live ahead of the app. Every Download button says "Coming
-  soon" and isn't a link (`get_button` in the generator); the page data has no download or offers. Restore them
-  at launch, in the order the launch list gives: release first, then the site.
+- **Downloads (2026-12-02):** every Download button links to `/download/StorageJanitor.dmg` (`DOWNLOAD` and
+  `get_button` in the generator); the page data has `downloadUrl` and a $0 offer. The app isn't notarized, so
+  the home FAQ "Why does macOS block the first launch?" (`FIRST_LAUNCH`, anchor `#first-launch`) gives the
+  Open Anyway steps and the `xattr -cr` fallback; drop it once the app is notarized.
 
 ## 10. Current state & possible next work
 
-- ✅ v0.1.0 shipped (old UI), auto-update live, website live.
+- ✅ v1.0.0 released free on 2026-12-02 (download and updates from the website). v0.1.0 (old UI) shipped 2026-06-04.
 - 📋 **Launch to-do list** (2026-10-13): `docs/plans/2026-10-13-launch-todo.md`. Every open item, split
   into what only the owner can do, the decisions owed, and what Claude does next. The owner wants to
   come back to it at the end; tick items there as they are done.
 - 🚧 Task-first rebuild in progress — status and task list in
   `docs/plans/2026-09-29-full-disk-explainer.md`. Launch work (notarization,
-  pricing, licensing, marketing) is deliberately last; research in `reports/`.
+  marketing) is deliberately last; research in `reports/`.

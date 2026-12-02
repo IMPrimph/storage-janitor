@@ -1,4 +1,4 @@
-//! Space the scan can't remove as files: local snapshots and the Spotlight index.
+//! Space the scan can't remove as files: local snapshots, and the swap files a restart clears.
 //! The commands here change the system, so each one validates what it is given.
 
 use std::process::Command;
@@ -40,8 +40,6 @@ pub fn delete_snapshot(date: &str) -> Result<(), String> {
     }
 }
 
-/// The index that grows lives on the Data volume, not on the read-only system volume at `/`.
-const SPOTLIGHT_VOLUME: &str = "/System/Volumes/Data";
 const SWAP_FOLDER: &str = "/System/Volumes/VM";
 
 /// Bytes in swap files, which a restart clears. The sleep image beside them is not counted:
@@ -57,51 +55,6 @@ pub fn swap_bytes() -> u64 {
                 .sum()
         })
         .unwrap_or(0)
-}
-
-/// Runs one fixed command as an administrator: macOS shows its own password prompt.
-/// `command` is only ever a constant from this file, never anything a caller supplies.
-fn run_as_administrator(command: &str) -> Result<String, String> {
-    let output = Command::new("/usr/bin/osascript")
-        .args(["-e", &format!("do shell script \"{command}\" with administrator privileges")])
-        .output()
-        .map_err(|spawn_error| spawn_error.to_string())?;
-    if output.status.success() {
-        return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
-    }
-    let said = String::from_utf8_lossy(&output.stderr);
-    // -128 is the user pressing Cancel in the password prompt.
-    if said.contains("-128") {
-        Err("Cancelled.".into())
-    } else {
-        Err(said.trim().to_string())
-    }
-}
-
-/// Erases the Spotlight index so macOS rebuilds it. Search results are incomplete until
-/// the rebuild finishes.
-pub fn rebuild_spotlight_index() -> Result<(), String> {
-    run_as_administrator(&format!("/usr/bin/mdutil -E {SPOTLIGHT_VOLUME}")).map(|_| ())
-}
-
-/// Bytes on disk of the Spotlight index. Only an administrator can read the folder, so the
-/// scan sees it as empty; this asks for the password and reads the size, nothing else.
-pub fn spotlight_index_bytes() -> Result<u64, String> {
-    let said = run_as_administrator(&format!("/usr/bin/du -sk {SPOTLIGHT_VOLUME}/.Spotlight-V100")).map_err(|refusal| {
-        // macOS guards the index beyond file permissions: even an administrator is refused
-        // unless the app asking has Full Disk Access.
-        if refusal.contains("Operation not permitted") {
-            "macOS wouldn't let the index be read. Allow Full Disk Access for StorageJanitor, then try again.".to_string()
-        } else {
-            refusal
-        }
-    })?;
-    parse_du_kilobytes(&said).ok_or_else(|| "Couldn't read the size of the index.".to_string())
-}
-
-/// `du -sk` prints `<kilobytes>\t<path>`.
-fn parse_du_kilobytes(said: &str) -> Option<u64> {
-    said.split_whitespace().next()?.parse::<u64>().ok().map(|kilobytes| kilobytes * 1024)
 }
 
 #[cfg(test)]
@@ -126,13 +79,6 @@ mod tests {
         let odd = vec!["com.apple.TimeMachine./.local".to_string()];
         assert!(time_machine_dates(&odd).is_empty());
         assert!(delete_snapshot("/").is_err());
-    }
-
-    #[test]
-    fn the_index_size_is_read_from_what_du_prints() {
-        assert_eq!(parse_du_kilobytes("41015296\t/System/Volumes/Data/.Spotlight-V100\n"), Some(41_999_663_104));
-        assert_eq!(parse_du_kilobytes("du: cannot access"), None);
-        assert_eq!(parse_du_kilobytes(""), None);
     }
 
     /// Run by hand: `cargo test -p storage-janitor-core fixes -- --ignored`.

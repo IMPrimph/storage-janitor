@@ -1,6 +1,6 @@
 [package]
 name = "tauri-app"
-version = "0.1.0"
+version = "1.0.0"
 description = "StorageJanitor: see what is using a Mac's storage and remove what is safe"
 edition = "2021"
 
@@ -30,4 +30,4 @@ base64 = "0.22"
 [dev-dependencies]
 tempfile = "3"
 # Tests need a licensed entitlement, which only the core can build.
-storage-janitor-core = { path = "../crates/core", features = ["test-support"] }
+storage-janitor-core = { path = "../crates/core" }

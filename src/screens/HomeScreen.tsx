@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { ChevronRight, Lock } from "lucide-react";
-import type { Fix, Home, Licence, Recommendation } from "../api";
+import type { Fix, Home, Recommendation } from "../api";
 import { FixList } from "../components/Fixes";
 import { formatBytes, formatCount, itemTitle } from "../format";
-import { allowanceText, GET_FULL_VERSION } from "../pricing";
 
 /**
  * The one job: free up space. A headline number with one button (safe items
@@ -15,8 +14,6 @@ export function HomeScreen({
   onReviewSafe,
   onOpenRecommendation,
   onAllowAccess,
-  licence,
-  onUnlock,
   fixes,
   onOpenFix,
   onFreePaths,
@@ -34,8 +31,6 @@ export function HomeScreen({
   /** Opens the removal sheet for these paths. */
   onFreePaths: (paths: string[]) => void;
   home: Home;
-  licence: Licence;
-  onUnlock: () => void;
   onFreeSafe: () => void;
   onReviewSafe: () => void;
   onOpenRecommendation: (recommendation: Recommendation) => void;
@@ -50,7 +45,6 @@ export function HomeScreen({
   const suggestions = home.recommendations.filter((recommendation) => recommendation !== accessNote);
   // What the main button will really free, as the removal sheet will say it: the backend plans both.
   const freeNow = home.freeNowBytes;
-  const limited = home.overFreeLimitBytes > 0;
 
   return (
     <div className="home">
@@ -93,21 +87,10 @@ export function HomeScreen({
                   Free up {formatBytes(freeNow)}
                 </button>
               )}
-              {limited && (
-                <button className={`button button-large ${freeNow > 0 ? "button-quiet" : "button-primary"}`} onClick={onUnlock}>
-                  {GET_FULL_VERSION}
-                </button>
-              )}
               <button className="button button-quiet button-large" onClick={onReviewSafe}>
                 See what's included
               </button>
             </div>
-            {licence.allowanceLeft !== null && (
-              <p className="hero-note">
-                {allowanceText(licence)}
-                {limited && ` The full version frees all ${formatBytes(home.safeBytes)}.`}
-              </p>
-            )}
           </>
         ) : (
           <>
@@ -141,7 +124,7 @@ export function HomeScreen({
         </div>
       )}
 
-      <FixList fixes={fixes} onOpen={onOpenFix} onUnlock={onUnlock} />
+      <FixList fixes={fixes} onOpen={onOpenFix} />
 
       {suggestions.length > 0 && (
         <section aria-labelledby="suggestions-title">
@@ -158,7 +141,7 @@ export function HomeScreen({
                   </span>
                   <span className="suggestion-size">{formatBytes(recommendation.bytes)}</span>
                   <span className="suggestion-action">
-                    {recommendation.locked ? "Full version" : "Review"}
+                    Review
                     <ChevronRight size={15} aria-hidden="true" />
                   </span>
                 </button>

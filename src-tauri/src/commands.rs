@@ -13,16 +13,12 @@ use storage_janitor_core::audit::{AuditEntry, AuditLog};
 use storage_janitor_core::clean::{CleanOutcome, CleanRejection, CleanResult, Cleaner, Disposal};
 use storage_janitor_core::fixes;
 use storage_janitor_core::growth::{self, ScanStore};
-use storage_janitor_core::license::{self, AllowanceMark, Entitlement, Feature, Licence, LicenceEvent, LicenceStore};
 use storage_janitor_core::lowdisk;
 use storage_janitor_core::memwatch;
 use storage_janitor_core::running::RunningApps;
 use storage_janitor_core::tier::Tier;
 use storage_janitor_core::tree::ScanProgress;
 use storage_janitor_core::volume::{disk_breakdown, DiskBreakdown};
-
-/// Where "Buy a licence" sends people.
-const PURCHASE_PAGE: &str = "https://storage-janitor.vercel.app/pricing/";
 
 fn home_dir() -> String {
     std::env::var("HOME").unwrap_or_default()
@@ -34,34 +30,6 @@ fn audit_log_path() -> PathBuf {
 
 fn support_dir() -> PathBuf {
     PathBuf::from(home_dir()).join("Library/Application Support/StorageJanitor")
-}
-
-fn licence_store() -> LicenceStore {
-    LicenceStore::new(support_dir().join("licence.key"))
-}
-
-fn allowance_mark() -> AllowanceMark {
-    AllowanceMark::new(PathBuf::from(home_dir()).join("Library/Preferences/com.storagejanitor.app.allowance"))
-}
-
-/// What this copy may do: the licence on disk, and how much of the free allowance has been used.
-fn entitlement() -> Entitlement {
-    entitlement_from(licence_store().load(), &AuditLog::new(audit_log_path()), &allowance_mark())
-}
-
-/// The history says what was removed without a licence. The mark is a second note of that total,
-/// kept outside the support folder, so deleting the history doesn't bring the allowance back.
-fn entitlement_from(licence: Option<Licence>, history: &AuditLog, mark: &AllowanceMark) -> Entitlement {
-    match history.read_all() {
-        Ok(history) => Entitlement::new(licence, &history).remembering(mark),
-        // The history is there but can't be read: what was already spent is unknown, so
-        // nothing is left. (A missing history is a fresh allowance, and reads as empty.)
-        Err(_) => {
-            let mut unknown = Entitlement::new(licence, &[]);
-            unknown.allowance_used = unknown.allowance_bytes;
-            unknown
-        }
-    }
 }
 
 fn scan_store() -> ScanStore {
@@ -120,11 +88,7 @@ fn launchctl(action: &str, agent: &Path) {
 }
 
 /// The agent's hourly run: warns once a day while less than a tenth of the disk is available.
-/// The agent can outlive the licence it was turned on with, so the licence is checked each run.
 pub fn check_disk() {
-    if !entitlement().allows(Feature::LowDiskWarning) {
-        return;
-    }
     let Some(disk) = disk_breakdown() else { return };
     // What Finder calls "available": free now, plus what macOS clears by itself when asked.
     let available_bytes = disk.free_bytes + disk.purgeable_bytes;
@@ -172,9 +136,6 @@ pub fn get_low_disk_warning() -> bool {
 #[tauri::command]
 pub fn set_low_disk_warning(enabled: bool) -> Result<bool, String> {
     if enabled {
-        if !entitlement().allows(Feature::LowDiskWarning) {
-            return Err("The low-disk warning needs the full version.".into());
-        }
         let executable = std::env::current_exe().map_err(|path_error| path_error.to_string())?;
         let folder = agent_path().parent().map(Path::to_path_buf).ok_or("No LaunchAgents folder.")?;
         std::fs::create_dir_all(folder).map_err(|create_error| create_error.to_string())?;
@@ -328,11 +289,8 @@ pub struct ScanState {
     progress: Mutex<Arc<ScanProgress>>,
     /// The last disk measurement and when it was taken.
     disk: Mutex<Option<(Instant, DiskBreakdown)>>,
-    /// Held for the whole of a removal, so two can't spend the same free allowance or
-    /// overwrite each other's changes to the snapshot.
+    /// Held for the whole of a removal, so two can't overwrite each other's changes to the snapshot.
     removal: tauri::async_runtime::Mutex<()>,
-    /// The Spotlight index's size, once the user has had it measured (it needs their password).
-    spotlight_bytes: Mutex<Option<u64>>,
 }
 
 /// A refresh asks several commands for the disk at once; measuring it runs `tmutil`,
@@ -340,16 +298,6 @@ pub struct ScanState {
 const DISK_FRESH_FOR: std::time::Duration = std::time::Duration::from_secs(2);
 
 impl ScanState {
-    fn spotlight_bytes(&self) -> Option<u64> {
-        self.spotlight_bytes.lock().ok().and_then(|measured| *measured)
-    }
-
-    fn set_spotlight_bytes(&self, bytes: u64) {
-        if let Ok(mut measured) = self.spotlight_bytes.lock() {
-            *measured = Some(bytes);
-        }
-    }
-
     fn disk(&self) -> Option<DiskBreakdown> {
         let mut cached = self.disk.lock().ok()?;
         if let Some((taken, breakdown)) = cached.as_ref() {
@@ -456,11 +404,10 @@ pub fn get_disk() -> Option<DiskBreakdown> {
 #[tauri::command(async)]
 pub fn get_home(state: tauri::State<'_, ScanState>) -> Option<Home> {
     let snapshot = state.snapshot()?;
-    let entitlement = entitlement();
-    let mut home = views::home(&snapshot, state.disk(), access(), &entitlement, &exclusions());
+    let mut home = views::home(&snapshot, state.disk(), access(), &exclusions());
     // The button says what the removal sheet will: the same plan decides both.
     let paths: Vec<String> = home.safe.iter().map(|item| item.path.clone()).collect();
-    let plans = plan_batch(&snapshot, &cleaner(RunningApps::current()), &paths, false, entitlement.allowance_left());
+    let plans = plan_batch(&snapshot, &cleaner(RunningApps::current()), &paths, false);
     settle_one_click(&mut home, &plans);
     Some(home)
 }
@@ -490,7 +437,7 @@ pub fn get_growth(state: tauri::State<'_, ScanState>) -> Option<Growth> {
     let snapshot = state.snapshot()?;
     let records = scan_store().load();
     let baseline = growth::baseline(&records, &scan_timestamp(SAME_SITTING_HOURS));
-    Some(views::growth(&snapshot, baseline, &entitlement(), access() == Some(true)))
+    Some(views::growth(&snapshot, baseline, access() == Some(true)))
 }
 
 #[tauri::command(async)]
@@ -499,9 +446,9 @@ pub fn get_fixes(state: tauri::State<'_, ScanState>) -> Vec<Fix> {
         .snapshot()
         .map(|snapshot| {
             let disk = state.disk();
-            // macOS shows the Spotlight index to an administrator only when the app has Full Disk Access.
+            // The space the scan couldn't read although Full Disk Access is on; the Spotlight index is part of it.
             let only_macos_reads = (access() == Some(true)).then(|| views::not_visible_bytes(&snapshot, disk.as_ref()));
-            views::fixes(disk.as_ref(), fixes::swap_bytes(), state.spotlight_bytes(), only_macos_reads, &entitlement())
+            views::fixes(disk.as_ref(), fixes::swap_bytes(), only_macos_reads)
         })
         .unwrap_or_default()
 }
@@ -516,36 +463,18 @@ pub struct FixReport {
     log_error: Option<String>,
 }
 
-/// Carries out a fix. The licence is checked here; the fix is recorded in the history.
-/// Measuring the Spotlight index removes nothing, so it is free and not recorded.
+/// Carries out a fix and records it in the history.
 #[tauri::command]
 pub async fn run_fix(id: String, state: tauri::State<'_, ScanState>) -> Result<FixReport, String> {
-    if id == "spotlight-measure" {
-        let index_bytes = tauri::async_runtime::spawn_blocking(fixes::spotlight_index_bytes)
-            .await
-            .map_err(|join_error| join_error.to_string())??;
-        state.set_spotlight_bytes(index_bytes);
-        return Ok(FixReport { freed_bytes: 0, message: views::spotlight_measured(index_bytes), log_error: None });
-    }
-    if !entitlement().allows(Feature::SystemFixes) {
-        return Err("This fix needs the full version.".into());
-    }
-    let rebuilding = id == "spotlight";
     let outcome = tauri::async_runtime::spawn_blocking(move || match id.as_str() {
         "snapshots" => remove_local_snapshots(),
-        "spotlight" => rebuild_spotlight_index(),
         _ => Err("Unknown fix.".into()),
     })
     .await
     .map_err(|join_error| join_error.to_string());
     // Whatever was measured while the fix ran is out of date, even if the fix stopped part-way.
     state.forget_disk();
-    let report = outcome??;
-    if rebuilding {
-        // The index was just erased; it isn't offered again until it is measured large again.
-        state.set_spotlight_bytes(0);
-    }
-    Ok(report)
+    outcome?
 }
 
 /// One line in the history for a whole fix. Returns why it couldn't be written, if it couldn't:
@@ -561,19 +490,9 @@ fn record_fix(trigger: &str, what: String, freed_bytes: u64) -> Option<String> {
             bytes_freed: freed_bytes,
             status: "deleted".into(),
             regenerates: false,
-            metered: false,
         })
         .err()
         .map(|append_error| append_error.to_string())
-}
-
-fn rebuild_spotlight_index() -> Result<FixReport, String> {
-    fixes::rebuild_spotlight_index()?;
-    Ok(FixReport {
-        freed_bytes: 0,
-        message: "macOS is rebuilding the index. The space comes back as it works; scan again later to see it.".into(),
-        log_error: record_fix("Rebuild the Spotlight index", "The Spotlight search index (macOS builds a new one)".into(), 0),
-    })
 }
 
 fn remove_local_snapshots() -> Result<FixReport, String> {
@@ -608,84 +527,6 @@ pub fn get_history() -> Vec<AuditEntry> {
     let mut entries = AuditLog::new(audit_log_path()).read_all().unwrap_or_default();
     entries.reverse();
     entries
-}
-
-#[derive(serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct LicenceView {
-    licensed: bool,
-    /// The order reference of the licence in use.
-    licence_id: Option<String>,
-    issued: Option<String>,
-    allowance_bytes: u64,
-    allowance_used: u64,
-    /// What the free version may still remove; `None` when licensed.
-    allowance_left: Option<u64>,
-}
-
-fn licence_view() -> LicenceView {
-    let entitlement = entitlement();
-    LicenceView {
-        licensed: entitlement.licensed(),
-        licence_id: entitlement.licence.as_ref().map(|licence| licence.id.clone()),
-        issued: entitlement.licence.as_ref().map(|licence| licence.issued.clone()),
-        allowance_bytes: entitlement.allowance_bytes,
-        allowance_used: entitlement.allowance_used,
-        allowance_left: entitlement.allowance_left(),
-    }
-}
-
-fn record_licence_event(event: &str, detail: &str) {
-    // The log is a convenience record; failing to write it must never block the licence itself.
-    let _ = license::record_event(
-        &support_dir().join("licence.jsonl"),
-        &LicenceEvent { timestamp: chrono::Utc::now().to_rfc3339(), event: event.into(), detail: detail.into() },
-    );
-}
-
-#[tauri::command]
-pub fn get_licence() -> LicenceView {
-    licence_view()
-}
-
-/// Turns what the buyer typed into a signed licence. Today the key they are given IS the
-/// signed licence; when a payment provider is wired in, its one activation call goes here.
-fn exchange_key(key: &str) -> Result<String, String> {
-    Ok(key.trim().to_string())
-}
-
-#[tauri::command]
-pub fn activate_licence(key: String) -> Result<LicenceView, String> {
-    let token = exchange_key(&key)?;
-    match license::verify(&token) {
-        Ok(licence) => {
-            licence_store().save(&token).map_err(|save_error| format!("Couldn't save the license: {save_error}"))?;
-            record_licence_event("activated", &licence.id);
-            Ok(licence_view())
-        }
-        Err(licence_error) => {
-            record_licence_event("rejected", &format!("{licence_error:?}"));
-            Err(licence_error.message().into())
-        }
-    }
-}
-
-/// Opens the page where a licence is bought, in the default browser.
-#[tauri::command]
-pub fn open_purchase_page() -> Result<(), String> {
-    std::process::Command::new("/usr/bin/open")
-        .arg(PURCHASE_PAGE)
-        .status()
-        .map(|_| ())
-        .map_err(|open_error| open_error.to_string())
-}
-
-/// Takes the licence off this Mac (the key itself stays valid).
-#[tauri::command]
-pub fn remove_licence() -> Result<LicenceView, String> {
-    licence_store().clear().map_err(|clear_error| clear_error.to_string())?;
-    record_licence_event("removed", "");
-    Ok(licence_view())
 }
 
 /// Whether the app has Full Disk Access (`None` = can't tell). Cheap enough to poll.
@@ -801,8 +642,6 @@ pub struct RemovalPreviewItem {
     blocked_reason: Option<String>,
     /// When blocked by an open app: its name, so the UI can offer "Quit".
     running_app: Option<String>,
-    /// Skipped only because the free version doesn't cover it; a licence unlocks it.
-    needs_licence: bool,
 }
 
 fn describe_rejection(reason: CleanRejection, path: &str) -> String {
@@ -821,8 +660,7 @@ fn describe_rejection(reason: CleanRejection, path: &str) -> String {
 }
 
 /// The batch without anything inside another item of the batch: it goes, or stays, with that
-/// item. Handled on its own it would be charged to the free limit twice, and would be gone
-/// by the time its turn came. The preview and the removal both start from this list.
+/// item. Handled on its own it would be gone by the time its turn came. The preview and the removal both start from this list.
 fn outermost(paths: Vec<String>) -> Vec<String> {
     let inside_another = |path: &String| paths.iter().any(|other| path.starts_with(&format!("{other}/")));
     paths.iter().filter(|path| !inside_another(path)).cloned().collect()
@@ -833,13 +671,11 @@ struct Planned {
     removal: views::Removal,
     /// The guard that stops it, if any.
     rejection: Option<CleanRejection>,
-    /// Stopped only by the free limit.
-    needs_licence: bool,
 }
 
 impl Planned {
     fn going(&self) -> bool {
-        self.rejection.is_none() && !self.needs_licence
+        self.rejection.is_none()
     }
 
     /// Stopped by a guard that quitting an app won't lift: the app can never remove it.
@@ -850,21 +686,18 @@ impl Planned {
 
 /// Decides a whole batch once, for the preview and the removal alike. An app's data is
 /// removable only together with its app, so each path is planned against the paths that
-/// will really go: if the app is stopped (a guard, or the free limit), its data stays too.
+/// will really go: if a guard stops the app, its data stays too.
 ///
-/// Stopping is final. An item stopped in one pass (by a guard or by the free limit) stays
-/// stopped and is never charged to the allowance, even if stopping something else would
-/// have made room for it. So each pass can only stop more, and the plan settles in at most
-/// one pass per path. Planning the settled set again gives the same answer.
-fn plan_batch(snapshot: &Snapshot, cleaner: &Cleaner, paths: &[String], always_trash: bool, allowance: Option<u64>) -> Vec<Planned> {
+/// Stopping is final: an item stopped in one pass stays stopped. So each pass can only stop
+/// more, and the plan settles in at most one pass per path. Planning the settled set again
+/// gives the same answer.
+fn plan_batch(snapshot: &Snapshot, cleaner: &Cleaner, paths: &[String], always_trash: bool) -> Vec<Planned> {
     let mut stopped: Vec<Option<Planned>> = paths.iter().map(|_| None).collect();
-    // Apps are charged to the allowance first, so an app that fits isn't refused because its
-    // own data, listed before it, used the room up.
+    // Apps first, so their data is planned against whether the app itself goes.
     let mut apps_first: Vec<usize> = (0..paths.len()).collect();
     apps_first.sort_by_key(|&index| snapshot.installed_app(&paths[index]).is_none());
     loop {
         let going: Vec<String> = paths.iter().zip(&stopped).filter(|(_, stop)| stop.is_none()).map(|(path, _)| path.clone()).collect();
-        let mut allowance_left = allowance;
         let mut cleared: Vec<Option<Planned>> = paths.iter().map(|_| None).collect();
         let mut stopped_more = false;
         for &index in &apps_first {
@@ -874,10 +707,7 @@ fn plan_batch(snapshot: &Snapshot, cleaner: &Cleaner, paths: &[String], always_t
             }
             let removal = views::plan_removal(snapshot, path, always_trash, &going);
             let rejection = cleaner.rejection(path, removal.tier, removal.disposal, &removal.owner_hints);
-            // The guards speak first; only a removal they allow is charged to the free allowance.
-            let needs_licence =
-                rejection.is_none() && views::is_metered(snapshot, path) && views::over_allowance(removal.bytes, &mut allowance_left);
-            let plan = Planned { removal, rejection, needs_licence };
+            let plan = Planned { removal, rejection };
             if plan.going() {
                 cleared[index] = Some(plan);
             } else {
@@ -897,9 +727,7 @@ fn plan_batch(snapshot: &Snapshot, cleaner: &Cleaner, paths: &[String], always_t
 /// refuse (a cache owned by the administrator account) is not "safe to delete right now",
 /// so it is left out of the set and its total.
 fn settle_one_click(home: &mut Home, plans: &[Planned]) {
-    let planned_bytes = |wanted: fn(&Planned) -> bool| plans.iter().filter(|plan| wanted(plan)).map(|plan| plan.removal.bytes).sum();
-    home.free_now_bytes = planned_bytes(Planned::going);
-    home.over_free_limit_bytes = planned_bytes(|plan| plan.needs_licence);
+    home.free_now_bytes = plans.iter().filter(|plan| plan.going()).map(|plan| plan.removal.bytes).sum();
     let mut plan_of_each = plans.iter();
     home.safe.retain(|_| !plan_of_each.next().is_some_and(Planned::never_going));
     home.safe_bytes = home.safe.iter().map(|item| item.bytes).sum();
@@ -912,7 +740,7 @@ pub fn preview_removal(paths: Vec<String>, always_trash: bool, state: tauri::Sta
     let paths = outermost(paths);
     let running = RunningApps::current();
     let cleaner = cleaner(running.clone());
-    let plans = plan_batch(&snapshot, &cleaner, &paths, always_trash, entitlement().allowance_left());
+    let plans = plan_batch(&snapshot, &cleaner, &paths, always_trash);
     paths
         .iter()
         .zip(plans)
@@ -930,21 +758,17 @@ pub fn preview_removal(paths: Vec<String>, always_trash: bool, state: tauri::Sta
                 path: path.clone(),
                 bytes: plan.removal.bytes,
                 disposal: plan.removal.disposal,
-                blocked_reason: if plan.needs_licence {
-                    Some(OVER_FREE_LIMIT.into())
-                } else if held_app.is_some() {
+                blocked_reason: if held_app.is_some() {
                     Some(APP_STAYS.into())
                 } else {
                     plan.rejection.map(|reason| describe_rejection(reason, path))
                 },
                 running_app: open_owner.map(|app| app.name.clone()),
-                needs_licence: plan.needs_licence,
             }
         })
         .collect()
 }
 
-const OVER_FREE_LIMIT: &str = "Over the free limit";
 /// Why an app's data is skipped when the app itself isn't going.
 const APP_STAYS: &str = "Its app isn't being removed, so its data stays";
 
@@ -968,7 +792,7 @@ pub struct RemovalReport {
     /// Set when the history couldn't be written. The batch stops there: the item being
     /// removed at that moment is gone but not recorded, and nothing after it was touched.
     log_error: Option<String>,
-    /// Every item that was not removed (refused by a guard, failed, or over the free limit).
+    /// Every item that was not removed (refused by a guard, or failed).
     skipped: Vec<SkippedItem>,
 }
 
@@ -988,12 +812,11 @@ fn remove_batch(
     log: &AuditLog,
     paths: &[String],
     always_trash: bool,
-    entitlement: &Entitlement,
     mut on_progress: impl FnMut(usize, &str),
 ) -> RemovalReport {
     let timestamp = chrono::Utc::now().to_rfc3339();
     let operation_id = format!("op-{timestamp}");
-    let plans = plan_batch(snapshot, cleaner, paths, always_trash, entitlement.allowance_left());
+    let plans = plan_batch(snapshot, cleaner, paths, always_trash);
     let mut going: Vec<String> = paths.iter().zip(&plans).filter(|(_, plan)| plan.going()).map(|(path, _)| path.clone()).collect();
     // Apps first: an app's data may only go once the app itself really has.
     let mut order: Vec<usize> = (0..paths.len()).collect();
@@ -1006,11 +829,6 @@ fn remove_batch(
         // Every removal is recorded. Once the history can't be written, nothing more is removed.
         if report.log_error.is_some() {
             report.skipped.push(SkippedItem { path: path.clone(), reason: "Not removed: History couldn't be updated".into() });
-            continue;
-        }
-        // The free limit is enforced here, not in the UI: an item over it is never handed to the Cleaner.
-        if plan.needs_licence {
-            report.skipped.push(SkippedItem { path: path.clone(), reason: OVER_FREE_LIMIT.into() });
             continue;
         }
         // Planned again against what has really gone: if its app is still here, an app's data
@@ -1053,7 +871,6 @@ fn remove_batch(
             bytes_freed: bytes,
             status,
             regenerates: removal.tier == Tier::Safe,
-            metered: !entitlement.licensed() && views::is_metered(snapshot, path),
         }) {
             report.log_error = Some(append_error.to_string());
         }
@@ -1077,14 +894,14 @@ pub async fn remove_items(
     app: tauri::AppHandle,
     state: tauri::State<'_, ScanState>,
 ) -> Result<RemovalReport, String> {
-    // One removal at a time: the allowance is read and spent, and the snapshot updated, under this lock.
+    // One removal at a time: the snapshot is updated under this lock.
     let _removal_turn = state.removal.lock().await;
     let snapshot = state.snapshot().ok_or("Scan first.")?;
     let paths = outermost(paths);
     history_is_writable().map_err(|history_error| format!("Nothing was removed, because History can't be written: {history_error}"))?;
     let cleaner = cleaner(RunningApps::current());
     let total = paths.len();
-    let report = remove_batch(&snapshot, &cleaner, &AuditLog::new(audit_log_path()), &paths, always_trash, &entitlement(), |done, path| {
+    let report = remove_batch(&snapshot, &cleaner, &AuditLog::new(audit_log_path()), &paths, always_trash, |done, path| {
         // Progress for the UI; a failed emit only costs the progress bar, never the removal.
         let _ = app.emit("removal-progress", RemovalProgress { done, total, path: path.to_string() });
     });
@@ -1176,8 +993,8 @@ mod tests {
         }
 
         /// The paths a plan lets through.
-        fn going(&self, paths: &[String], allowance: Option<u64>) -> Vec<String> {
-            let plans = plan_batch(&self.snapshot(), &self.cleaner(), paths, false, allowance);
+        fn going(&self, paths: &[String]) -> Vec<String> {
+            let plans = plan_batch(&self.snapshot(), &self.cleaner(), paths, false);
             assert_eq!(plans.len(), paths.len(), "one plan per path, in order");
             paths.iter().zip(&plans).filter(|(_, plan)| plan.going()).map(|(path, _)| path.clone()).collect()
         }
@@ -1190,10 +1007,6 @@ mod tests {
 
     fn installed(name: &str, bundle_id: &str, path: &str) -> InstalledApp {
         InstalledApp { name: name.into(), bundle_id: Some(bundle_id.into()), path: path.into(), last_used: None, needs_admin: false }
-    }
-
-    fn licensed() -> Entitlement {
-        Entitlement::new(Some(license::Licence::for_tests()), &[])
     }
 
     #[test]
@@ -1210,7 +1023,7 @@ mod tests {
         }
         let scanned = tree::scan(volume.path(), &ScanProgress::default());
         let snapshot = Snapshot::from_parts("/Users/test", scanned, Vec::new(), std::iter::empty(), false);
-        let mut home = views::home(&snapshot, None, Some(true), &licensed(), &[]);
+        let mut home = views::home(&snapshot, None, Some(true), &[]);
         let caches: Vec<String> = home.safe.iter().map(|item| item.path.rsplit('/').next().unwrap().to_string()).collect();
         assert_eq!(caches, vec!["Chrome", "pip", "Yarn"], "largest first");
         let (chrome, yarn) = (home.safe[0].bytes, home.safe[2].bytes);
@@ -1224,7 +1037,6 @@ mod tests {
             .map(|(item, rejection)| Planned {
                 removal: views::Removal { tier: Tier::Safe, disposal: Disposal::Delete, owner_hints: Vec::new(), bytes: item.bytes },
                 rejection,
-                needs_licence: false,
             })
             .collect();
         settle_one_click(&mut home, &plans);
@@ -1242,51 +1054,24 @@ mod tests {
     }
 
     #[test]
-    fn app_data_goes_with_its_app_when_there_is_no_limit() {
+    fn app_data_goes_with_its_app() {
         let fixture = Fixture::new();
         let paths = vec![fixture.kept_data(), fixture.kept_app()];
-        assert_eq!(fixture.going(&paths, None), paths);
-        assert!(fixture.going(&[fixture.kept_data()], None).is_empty(), "never on its own");
+        assert_eq!(fixture.going(&paths), paths);
+        assert!(fixture.going(&[fixture.kept_data()]).is_empty(), "never on its own");
     }
 
     #[test]
-    fn data_never_goes_when_its_app_is_stopped_by_a_guard_or_the_limit() {
+    fn data_never_goes_when_a_guard_stops_its_app() {
         let fixture = Fixture::new();
-        // The reviewer's trace: stopping the first app's data frees allowance, which must not
-        // let the second app's data go while its app stays.
         let paths = vec![fixture.runner_data(), RUNNER_APP.to_string(), fixture.kept_data(), fixture.kept_app()];
-        let allowance = Some(2_100_000);
-        let plans = plan_batch(&fixture.snapshot(), &fixture.cleaner(), &paths, false, allowance);
+        let plans = plan_batch(&fixture.snapshot(), &fixture.cleaner(), &paths, false);
         assert_eq!(plans[1].rejection, Some(CleanRejection::OutsideAllowedRoots));
         assert_eq!(plans[0].rejection, Some(CleanRejection::NotSafeTier), "its app stays, so it is Keep again");
-        assert!(plans[2].needs_licence, "stopped by the limit in the first pass, and stays stopped");
-        let cleared = fixture.going(&paths, allowance);
-        assert_eq!(cleared, vec![fixture.kept_app()]);
+        let cleared = fixture.going(&paths);
+        assert_eq!(cleared, vec![fixture.kept_data(), fixture.kept_app()]);
         // The sheet sends only what the preview cleared; the removal must plan it the same way.
-        assert_eq!(fixture.going(&cleared, allowance), cleared);
-    }
-
-    #[test]
-    fn a_tight_allowance_cannot_flip_the_plan_back_and_forth() {
-        let fixture = Fixture::new();
-        // Only one of the app and its data fits. The old loop swung between "data goes" and
-        // "app goes" and stopped on whichever pass came last. The app is charged first, so in
-        // either order the app goes and its data stays.
-        let allowance = Some(2_000_000);
-        let data_first = fixture.going(&[fixture.kept_data(), fixture.kept_app()], allowance);
-        assert_eq!(data_first, vec![fixture.kept_app()]);
-        let app_first = fixture.going(&[fixture.kept_app(), fixture.kept_data()], allowance);
-        assert_eq!(app_first, vec![fixture.kept_app()]);
-        assert_eq!(fixture.going(&app_first, allowance), app_first, "the removal plans what the preview cleared the same way");
-    }
-
-    #[test]
-    fn emptying_the_trash_is_not_checked_against_the_allowance() {
-        let fixture = Fixture::new();
-        let paths = vec![fixture.trashed(), fixture.kept_app()];
-        let plans = plan_batch(&fixture.snapshot(), &fixture.cleaner(), &paths, false, Some(900_000));
-        assert!(plans.iter().all(Planned::going), "5 MB in the Trash costs nothing, so the app still fits");
-        assert!(plans[0].removal.bytes > 900_000);
+        assert_eq!(fixture.going(&cleared), cleared);
     }
 
     #[test]
@@ -1297,7 +1082,7 @@ mod tests {
         // disk, so moving it to the Trash fails, as it would for a locked bundle.
         let paths = vec![fixture.kept_data(), fixture.kept_app()];
         let mut progress = Vec::new();
-        let report = remove_batch(&fixture.snapshot(), &fixture.cleaner(), &log, &paths, false, &licensed(), |done, path| {
+        let report = remove_batch(&fixture.snapshot(), &fixture.cleaner(), &log, &paths, false, |done, path| {
             progress.push((done, path.to_string()))
         });
         assert_eq!(progress, vec![(0, fixture.kept_app()), (1, fixture.kept_data())]);
@@ -1320,7 +1105,7 @@ mod tests {
         write_file(&Path::new(&fixture.kept_app()).join("Contents/binary"), 800_000);
         let log = AuditLog::new(fixture.volume.path().join("history.jsonl"));
         let paths = vec![fixture.kept_data(), fixture.kept_app()];
-        let report = remove_batch(&fixture.snapshot(), &fixture.cleaner(), &log, &paths, false, &licensed(), |_, _| {});
+        let report = remove_batch(&fixture.snapshot(), &fixture.cleaner(), &log, &paths, false, |_, _| {});
         assert!(report.skipped.is_empty() && report.trashed_bytes > 2_000_000 && report.freed_bytes == 0);
         assert!(fixture.home.path().join(".Trash/Kept.app/Contents/binary").exists());
         assert!(fixture.home.path().join(".Trash/com.kept.app/db").exists());
@@ -1333,35 +1118,11 @@ mod tests {
         // A folder where the history file should be: every append fails.
         let log = AuditLog::new(fixture.volume.path());
         let paths = vec![fixture.kept_app(), fixture.trashed()];
-        let report = remove_batch(&fixture.snapshot(), &fixture.cleaner(), &log, &paths, false, &licensed(), |_, _| {});
+        let report = remove_batch(&fixture.snapshot(), &fixture.cleaner(), &log, &paths, false, |_, _| {});
         assert!(report.log_error.is_some());
         assert_eq!(report.results.len(), 1, "the second item was never handed to the Cleaner");
         assert_eq!(report.skipped.last().map(|item| item.path.as_str()), Some(fixture.trashed().as_str()));
         assert!(Path::new(&fixture.trashed()).exists());
     }
 
-    #[test]
-    fn deleting_the_history_file_does_not_reset_the_free_allowance() {
-        let folder = tempfile::tempdir().unwrap();
-        let history_file = folder.path().join("support/history.jsonl");
-        std::fs::create_dir_all(history_file.parent().unwrap()).unwrap();
-        let history = AuditLog::new(&history_file);
-        let mark = AllowanceMark::new(folder.path().join("elsewhere/allowance"));
-        history
-            .append(&AuditEntry {
-                operation_id: "op-1".into(),
-                timestamp: "2026-10-13T10:00:00Z".into(),
-                trigger: "Free up space".into(),
-                path: "/Users/test/Library/Caches/Example".into(),
-                bytes_freed: 1_500_000_000,
-                status: "deleted".into(),
-                regenerates: true,
-                metered: true,
-            })
-            .unwrap();
-        assert_eq!(entitlement_from(None, &history, &mark).allowance_left(), Some(500_000_000));
-
-        std::fs::remove_dir_all(history_file.parent().unwrap()).unwrap();
-        assert_eq!(entitlement_from(None, &history, &mark).allowance_left(), Some(500_000_000), "the support folder is gone, the allowance is not back");
-    }
 }

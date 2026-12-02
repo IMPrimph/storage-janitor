@@ -1,23 +1,21 @@
 # StorageJanitor
 
-> StorageJanitor is a Mac app that shows what is using your disk, explains each item in plain English (including System Data), says what is safe to delete, and removes only what you choose. Free to scan and to remove up to 2 GB in total; $9.99 once for the full version.
+> StorageJanitor is a Mac app that shows what is using your disk, explains each item in plain English (including System Data), says what is safe to delete, and removes only what you choose. It is free, with nothing locked.
 
 ## Facts
 
-- Price: free to scan and to remove up to 2 GB in total. The full version is $9.99, a one-time purchase, with no subscription and no account.
-- The free 2 GB is a one-time allowance, not a monthly one. It counts everything removed, including items moved to the Trash. An item bigger than what is left is skipped.
-- Free version: the scan, a verdict and a reason on every item, the Trash and installer suggestion lists, and removal within the 2 GB allowance, which uninstalling apps counts toward.
-- The full version adds: removal with no limit; fixes for local Time Machine snapshots and an oversized Spotlight index (the Spotlight rebuild asks for the Mac's password); every suggestion list; the list of what grew since an earlier scan (a day or more ago); an optional low-disk warning, checked hourly.
+- Price: free. Every feature, with no limit on what you remove, no account and no subscription.
+- Includes: removal with no limit; removing local Time Machine snapshots; the commands to check and rebuild an oversized Spotlight index; every suggestion list; the list of what grew since an earlier scan (a day or more ago); optional warnings before the disk fills up or memory runs out.
 - Who it is for: any Mac owner whose disk is full, and developers. It explains photos, messages, backups, downloads and apps, and it recognizes Xcode, Docker, the npm, Yarn, pip, uv and Homebrew caches, build folders such as node_modules, and AI model stores.
 - Platform: macOS on Apple Silicon (M1 and later). Scans the internal disk; external drives are not supported.
-- Availability: coming soon. It is not available to download or buy yet; the prices here are what it will cost at launch.
+- Download: https://storage-janitor.vercel.app/download/StorageJanitor.dmg, a disk image for Apple Silicon Macs. It isn't notarized by Apple yet, so the first launch needs one confirmation in System Settings → Privacy & Security.
 - What it does: scans the whole disk, sorts usage into categories, splits "System Data" into app data, caches, system files and logs, and lists the biggest items with a plain-English explanation. The System Data figure is measured from the files, so it will not match System Settings exactly.
 - Verdicts: every item is marked "Safe to delete", "Check first" or "Keep", with a reason.
 - Removal: caches, logs and what is already in the Trash are deleted; anything else goes to the Trash; files of apps it can see are open are skipped; every removal is recorded in a history.
 - Keep: items marked Keep cannot be selected. The one exception is uninstalling an app, which moves that app's own data to the Trash with it.
-- Where removal works: only inside the home folder and the Applications folder. The two fixes in the full version (local snapshots, Spotlight index) act outside the home folder by asking macOS to do the work.
+- Where removal works: only inside the home folder and the Applications folder. Removing local Time Machine snapshots acts outside the home folder by asking macOS to do the work.
 - Privacy: nothing leaves the Mac. No account, no telemetry. The only network request is the update check.
-- Uninstalling: drag the app to the Trash; its own files are in `~/Library/Application Support/StorageJanitor`. A small note of how much of the free allowance has been used stays on the Mac, so reinstalling does not reset it.
+- Uninstalling: drag the app to the Trash; its own files are in `~/Library/Application Support/StorageJanitor`.
 - Not a Mac "cleaner" suite: no malware scanning, no performance tools.
 - Not related to the KDE Akonadi component of the same name.
 
@@ -32,9 +30,9 @@
 - [Delete old iPhone backups on a Mac](https://storage-janitor.vercel.app/delete-iphone-backups-on-mac/): How to find and remove backups in Finder, and what to check before you do.
 - [Photos and Messages taking up space](https://storage-janitor.vercel.app/photos-messages-storage-mac/): How to make them smaller without losing what you want to keep.
 - [Free up space on a developer's Mac](https://storage-janitor.vercel.app/free-up-space-mac-developers/): Xcode, Docker, package caches, build folders and AI models: what is safe and what isn't.
-- [StorageJanitor vs DaisyDisk](https://storage-janitor.vercel.app/storagejanitor-vs-daisydisk/): A disk map against an explainer. Both $9.99 once.
-- [StorageJanitor vs CleanMyMac](https://storage-janitor.vercel.app/storagejanitor-vs-cleanmymac/): One job for a one-time price, against an all-in-one suite.
-- [Pricing](https://storage-janitor.vercel.app/pricing/): free to scan, $9.99 once for the full version
+- [StorageJanitor vs DaisyDisk](https://storage-janitor.vercel.app/storagejanitor-vs-daisydisk/): A disk map for $9.99 against a free explainer.
+- [StorageJanitor vs CleanMyMac](https://storage-janitor.vercel.app/storagejanitor-vs-cleanmymac/): One job for free, against an all-in-one suite.
+- [Pricing](https://storage-janitor.vercel.app/pricing/): free, with nothing locked
 - [What it touches, and what it never touches](https://storage-janitor.vercel.app/what-it-touches/): what it removes and what it leaves alone, in plain words
 - [About](https://storage-janitor.vercel.app/about/): why the app exists, the rules it works by, and what it checks before removing
 - [All guides](https://storage-janitor.vercel.app/guides/)

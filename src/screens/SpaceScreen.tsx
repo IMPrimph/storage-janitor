@@ -3,8 +3,7 @@ import { ChevronRight, Lock } from "lucide-react";
 import type { BoxDetail, Growth, Overview } from "../api";
 import { ItemList } from "../components/ItemList";
 import { StorageBar } from "../components/StorageBar";
-import { formatBytes, formatCount, formatDateTime } from "../format";
-import { GET_FULL_VERSION } from "../pricing";
+import { formatBytes, formatDateTime } from "../format";
 import { roomStyle } from "../rooms";
 import { systemDataSize, type Segment } from "../segments";
 import { FilesScreen } from "./FilesScreen";
@@ -31,14 +30,12 @@ export function SpaceScreen({
   onOpenCategory,
   onAllowAccess,
   growth,
-  licensed,
   tab,
   onTab,
   atSystemData,
   folder,
   onFolder,
   dataVersion,
-  onUnlock,
 }: {
   /** The open tab lives in the app, so coming back from a list returns to it. */
   tab: SpaceTab;
@@ -51,8 +48,6 @@ export function SpaceScreen({
   /** Changes whenever something was removed, so listings are read again. */
   dataVersion: number;
   growth: Growth | null;
-  licensed: boolean;
-  onUnlock: () => void;
   overview: Overview;
   segments: Segment[];
   home: string;
@@ -135,7 +130,7 @@ export function SpaceScreen({
           </section>
         )}
         {tab === "grew" && (
-          <GrowthList growth={growth} licensed={licensed} home={home} selection={selection} onToggle={onToggle} onUnlock={onUnlock} />
+          <GrowthList growth={growth} home={home} selection={selection} onToggle={onToggle} />
         )}
         {tab === "categories" && <CategoryRows segments={segments} onOpen={openSegment} atSystemData={atSystemData} />}
         {tab === "folders" && <FilesScreen home={home} path={folder} onPath={onFolder} dataVersion={dataVersion} />}
@@ -215,45 +210,25 @@ function CategoryRows({
 /** What is bigger than at an earlier scan, most-grown first. */
 function GrowthList({
   growth,
-  licensed,
   home,
   selection,
   onToggle,
-  onUnlock,
 }: {
   growth: Growth | null;
-  licensed: boolean;
   home: string;
   selection: Map<string, BoxDetail>;
   onToggle: (item: BoxDetail) => void;
-  onUnlock: () => void;
 }) {
   if (!growth || growth.since === null) {
     return (
       <p className="empty-note">
-        Nothing to compare yet. StorageJanitor remembers the sizes from each scan, so the next scan can show what grew
-        {licensed ? "." : " (full version)."}
+        Nothing to compare yet. StorageJanitor remembers the sizes from each scan, so the next scan can show what grew.
       </p>
     );
   }
   const since = formatDateTime(growth.since);
   if (growth.itemCount === 0) {
     return <p className="empty-note">Nothing has grown noticeably since the scan on {since}.</p>;
-  }
-  if (growth.locked) {
-    return (
-      <div className="notice neutral">
-        <p>
-          <b>
-            {formatCount(growth.itemCount, "thing")} grew by {formatBytes(growth.grewBytes)}
-          </b>{" "}
-          since the scan on {since}. Seeing which ones is part of the full version.
-        </p>
-        <button className="button button-quiet" onClick={onUnlock}>
-          {GET_FULL_VERSION}
-        </button>
-      </div>
-    );
   }
   return (
     <section aria-label="What grew">

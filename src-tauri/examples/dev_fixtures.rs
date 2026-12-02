@@ -16,24 +16,10 @@ fn write(name: &str, value: &impl serde::Serialize) {
 
 fn main() {
     let home = std::env::var("HOME").unwrap_or_default();
-    // home.json is the licensed view (licence key in SJ_LICENCE, else whatever this Mac has).
-    // Without one it would silently be the free view again, so stop before the scan.
-    let support = std::path::PathBuf::from(&home).join("Library/Application Support/StorageJanitor");
-    let Some(licence) = std::env::var("SJ_LICENCE")
-        .ok()
-        .and_then(|key| storage_janitor_core::license::verify(&key).ok())
-        .or_else(|| storage_janitor_core::license::LicenceStore::new(support.join("licence.key")).load())
-    else {
-        eprintln!("No valid licence found, so home.json can't be the licensed view. Set SJ_LICENCE to a licence key, or activate one in the app, and run this again.");
-        std::process::exit(1);
-    };
     let snapshot = Snapshot::scan(&home, &ScanProgress::default());
     let access = full_disk_access(Path::new(&home));
     let overview = views::overview(&snapshot, disk_breakdown(), access);
-    let licensed = storage_janitor_core::license::Entitlement::new(Some(licence), &[]);
-    let free = storage_janitor_core::license::Entitlement::new(None, &[]);
-    write("home.json", &views::home(&snapshot, disk_breakdown(), access, &licensed, &[]));
-    write("home-free.json", &views::home(&snapshot, disk_breakdown(), access, &free, &[]));
+    write("home.json", &views::home(&snapshot, disk_breakdown(), access, &[]));
     write("overview.json", &overview);
     write("apps.json", &views::apps(&snapshot));
     write("tree.json", &views::tree_listing(&snapshot, None));

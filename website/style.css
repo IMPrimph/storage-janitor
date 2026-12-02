@@ -78,7 +78,7 @@
   }
 }
 
-/* The pine stage: the bar at the top, the opening of every page, the full version's panel, the closing
+/* The pine stage: the bar at the top, the opening of every page, the closing
    band and the footer. Anything placed on it picks up these values through the same names. */
 .stage {
   --ink: #ffffff;
@@ -308,12 +308,6 @@ html:not(.js) .nav,
 }
 .button-primary:hover {
   background: var(--primary-hover);
-}
-.button-soon,
-.button-soon:hover {
-  background: var(--primary);
-  cursor: default;
-  transform: none;
 }
 .button-quiet {
   color: var(--ink);
@@ -1072,61 +1066,7 @@ td.ours {
 }
 
 /* ── Price ───────────────────────────────────────────────────────────── */
-.plans {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-}
-.plan {
-  padding: clamp(24px, 3.2vw, 44px);
-  border-radius: 28px;
-}
 /* The free version is drawn the way the bar draws free space. */
-.plan-free {
-  outline: 1.5px dashed var(--rule-strong);
-  outline-offset: -1.5px;
-}
-.plan h3 {
-  font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-}
-.plan-price {
-  margin-top: 14px;
-  font-family: var(--font-display);
-  font-size: clamp(60px, 7.6vw, 100px);
-  font-weight: 800;
-  line-height: 0.95;
-  letter-spacing: -0.05em;
-  font-variant-numeric: tabular-nums;
-}
-.plan-full .plan-price {
-  color: var(--mint);
-}
-.plan-price small {
-  margin-left: 0.3em;
-  font-size: 0.27em;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  color: var(--ink-2);
-}
-.plan-sum {
-  margin-top: 14px;
-  color: var(--ink-2);
-}
-.plan ul {
-  margin-top: 18px;
-  border-top: 1px solid var(--rule-strong);
-}
-.plan li {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--rule);
-  font-size: 16px;
-}
-.plans + .actions {
-  margin-top: 32px;
-}
 
 /* ── Questions ───────────────────────────────────────────────────────── */
 .faq-layout {
@@ -1727,7 +1667,6 @@ td.ours {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
   }
-  .plans,
   .guides,
   .hub,
   .audiences {
@@ -1879,4 +1818,7 @@ td.ours {
     transition: none !important;
     animation: none !important;
   }
+}
+.points + .actions {
+  margin-top: 32px;
 }

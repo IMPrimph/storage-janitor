@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, X } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
-import { api, type BoxDetail, type Licence, type RemovalPreviewItem, type RemovalProgress, type RemovalReport } from "../api";
+import { api, type BoxDetail, type RemovalPreviewItem, type RemovalProgress, type RemovalReport } from "../api";
 import { displayPath, formatBytes, formatCount, itemTitle, roomFor } from "../format";
-import { allowanceText, GET_FULL_VERSION } from "../pricing";
 
 /** What's selected for removal, pinned to the bottom of the window. */
 export function SelectionBar({
@@ -38,8 +37,6 @@ export function ReviewSheet({
   details,
   home,
   defaultAlwaysTrash,
-  licence,
-  onUnlock,
   onClose,
   onRemoved,
 }: {
@@ -49,9 +46,6 @@ export function ReviewSheet({
   home: string;
   /** From Settings: start with "move everything to the Trash" ticked. */
   defaultAlwaysTrash: boolean;
-  /** The items are checked again when a licence is added while the sheet is open. */
-  licence: Licence;
-  onUnlock: () => void;
   onClose: () => void;
   onRemoved: (report: RemovalReport) => void;
 }) {
@@ -67,7 +61,7 @@ export function ReviewSheet({
   const refresh = useCallback(async () => {
     setPreview(await api.previewRemoval(paths, alwaysTrash));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paths, alwaysTrash, licence.licensed]);
+  }, [paths, alwaysTrash]);
 
   // A native modal dialog traps focus and closes on Escape; focus goes back to whatever opened it.
   useEffect(() => {
@@ -98,8 +92,7 @@ export function ReviewSheet({
   const cleared = preview?.filter((item) => !item.blockedReason) ?? [];
   const deleting = cleared.filter((item) => item.disposal === "delete");
   const trashing = cleared.filter((item) => item.disposal === "trash");
-  const locked = preview?.filter((item) => item.needsLicence) ?? [];
-  const blocked = preview?.filter((item) => item.blockedReason && !item.needsLicence) ?? [];
+  const blocked = preview?.filter((item) => item.blockedReason) ?? [];
   const openApps = [...new Set(blocked.map((item) => item.runningApp).filter((name): name is string => !!name))];
   const sum = (items: RemovalPreviewItem[]) => items.reduce((total, item) => total + item.bytes, 0);
   const freedNow = sum(deleting);
@@ -109,9 +102,7 @@ export function ReviewSheet({
   const title = !preview
     ? `Remove ${formatCount(paths.length, "item")}?`
     : cleared.length === 0
-      ? locked.length > 0
-        ? allowanceText(licence)
-        : "Nothing here can be removed right now"
+      ? "Nothing here can be removed right now"
       : freedNow + trashedLater === 0
         ? `Remove ${formatCount(cleared.length, "item")}?`
         : trashedLater === 0
@@ -282,23 +273,6 @@ export function ReviewSheet({
               )}
             </div>
           )}
-          {/* Outside the scrolling list, so what the free version leaves out is always in view. */}
-          {locked.length > 0 && (
-            <div className="notice neutral">
-              <p>
-                <b>
-                  {formatCount(locked.length, cleared.length > 0 ? "more item" : "item")} ({formatBytes(sum(locked))})
-                </b>{" "}
-                {locked.length === 1 ? "needs" : "need"} the full version. Nothing happens to{" "}
-                {locked.length === 1 ? "it" : "them"} now.
-              </p>
-              {cleared.length > 0 && (
-                <button className="button button-quiet" onClick={onUnlock}>
-                  {GET_FULL_VERSION}
-                </button>
-              )}
-            </div>
-          )}
           {(!preview || cleared.length > 0) && (
             <label className="trash-option">
               <input
@@ -350,13 +324,8 @@ export function ReviewSheet({
             {preview && cleared.length === 0 ? (
               <>
                 <button className="button button-quiet" onClick={onClose}>
-                  {locked.length > 0 ? "Not now" : "Close"}
+                  Close
                 </button>
-                {locked.length > 0 && (
-                  <button className="button button-primary" onClick={onUnlock}>
-                    {GET_FULL_VERSION}
-                  </button>
-                )}
               </>
             ) : (
               <>

@@ -27,32 +27,8 @@ async function knownItems(): Promise<FixtureItem[]> {
 
 const GIGABYTE = 1e9;
 const query = new URLSearchParams(window.location.search);
-// `?licence=free` shows the free version (`&allowance=used` with nothing left); anything else behaves as licensed.
-let licensed = query.get("licence") !== "free";
-const allowanceUsed = (query.get("allowance") === "used" ? 2 : 0.4) * GIGABYTE;
-
-function licence() {
-  return {
-    licensed,
-    licenceId: licensed ? "dev-fixture" : null,
-    issued: licensed ? "2026-10-01" : null,
-    allowanceBytes: 2 * GIGABYTE,
-    allowanceUsed,
-    allowanceLeft: licensed ? null : 2 * GIGABYTE - allowanceUsed,
-  };
-}
-
 async function handle(command: string, args: Args): Promise<unknown> {
   switch (command) {
-    case "get_licence":
-      return licence();
-    case "activate_licence":
-      if (String(args?.key).trim().length < 20) throw "That doesn't look like a license key. Paste the whole key, with nothing added.";
-      licensed = true;
-      return licence();
-    case "remove_licence":
-      licensed = false;
-      return licence();
     case "start_scan":
       // `?screen=scanning` keeps the scan running so its screen can be captured.
       await new Promise((resolve) => setTimeout(resolve, query.get("screen") === "scanning" ? 600_000 : 300));
@@ -80,39 +56,20 @@ async function handle(command: string, args: Args): Promise<unknown> {
           consequence: "Your files and the backups on your Time Machine disk are not touched. You lose the ability to restore the last day's versions without that disk connected.",
           needsPassword: false,
           removes: true,
-          locked: !licensed,
+          commands: [],
         },
-        // `&spotlight=large` shows the index after it was measured and found oversized. Measuring is
-        // only offered with Full Disk Access, as in the app.
-        ...(new URLSearchParams(window.location.search).get("spotlight") === "large"
-          ? [
-              {
-                id: "spotlight",
-                title: "The Spotlight index is unusually large",
-                detail: "The index that makes search fast. It is normally a few GB; when it grows this big, rebuilding it usually gives most of the space back.",
-                bytes: 41 * GIGABYTE,
-                action: "Rebuild",
-                consequence: "macOS erases the index and builds a new one. Search results are incomplete for an hour or more while it works. Nothing else changes.",
-                needsPassword: true,
-                removes: true,
-                locked: !licensed,
-              },
-            ]
-          : (await fixture<{ fullDiskAccess: boolean | null }>("home"))?.fullDiskAccess === true
-            ? [
-                {
-                  id: "spotlight-measure",
-                  title: "The Spotlight index hasn't been measured",
-                  detail: "12.4 GB of this disk can only be read by macOS. The Spotlight index, which makes search fast, may be part of it: it is normally a few GB, but on some Macs it grows to tens of GB. Reading its size needs your password.",
-                  bytes: null,
-                  action: "Measure",
-                  consequence: "StorageJanitor reads how big the index is. Nothing is changed or removed.",
-                  needsPassword: true,
-                  removes: false,
-                  locked: false,
-                },
-              ]
-            : []),
+        // Shown only with Full Disk Access, as in the app.
+        ...((await fixture<{ fullDiskAccess: boolean | null }>("home"))?.fullDiskAccess === true ? [{
+          id: "spotlight-check",
+          title: "Check the size of the Spotlight index",
+          detail: "12.4 GB of this disk can only be read by macOS. The Spotlight index, which makes search fast, may be part of it: it is normally a few GB, but on some Macs it grows to tens of GB. macOS doesn't let apps read its size, so you check it in Terminal.",
+          bytes: null,
+          action: "Show how",
+          consequence: "Run the first command in Terminal to see the index's size. If it is tens of GB, the second makes macOS erase the index and build a new one: search results are incomplete for an hour or more while it works, and nothing else changes. If Terminal says \"Operation not permitted\", allow Full Disk Access for Terminal in System Settings, then try again.",
+          needsPassword: true,
+          removes: false,
+          commands: ["sudo du -sh /System/Volumes/Data/.Spotlight-V100", "sudo mdutil -E /System/Volumes/Data"],
+        }] : []),
         {
           id: "restart",
           title: "Restarting your Mac gives space back",
@@ -122,7 +79,7 @@ async function handle(command: string, args: Args): Promise<unknown> {
           consequence: "",
           needsPassword: false,
           removes: false,
-          locked: false,
+          commands: [],
         },
       ];
     case "run_fix":
@@ -135,8 +92,7 @@ async function handle(command: string, args: Args): Promise<unknown> {
         since: "2026-09-24T09:30:00Z",
         grewBytes: items.reduce((sum, item) => sum + item.grewBytes, 0),
         itemCount: items.length,
-        items: licensed ? items : [],
-        locked: !licensed,
+        items,
       };
     }
     case "get_low_disk_warning":
@@ -202,15 +158,7 @@ async function handle(command: string, args: Args): Promise<unknown> {
         safe: FixtureItem[];
         safeBytes: number;
         freeNowBytes: number;
-        overFreeLimitBytes: number;
-      }>(licensed ? "home" : "home-free");
-      if (home) {
-        // The real command plans the removal; here the allowance is spent item by item, in order.
-        let left = licence().allowanceLeft ?? Infinity;
-        for (const item of home.safe) if (item.bytes <= left) left -= item.bytes;
-        home.freeNowBytes = licensed ? home.safeBytes : (licence().allowanceLeft ?? 0) - left;
-        home.overFreeLimitBytes = home.safeBytes - home.freeNowBytes;
-      }
+      }>("home");
       // Made-up examples: without Full Disk Access the real scan can't see Photos or Messages.
       if (home && home.shrinkable.length === 0) {
         home.shrinkable = [
@@ -252,21 +200,16 @@ async function handle(command: string, args: Args): Promise<unknown> {
       return (await fixture<{ fullDiskAccess: boolean | null }>("home"))?.fullDiskAccess ?? null;
     case "preview_removal": {
       const items = await knownItems();
-      // Like the backend: the free allowance is spent item by item, in order.
-      let allowanceLeft = licence().allowanceLeft;
       return ((args?.paths as string[]) ?? []).map((path) => {
         const item = items.find((candidate) => candidate.path === path);
         const bytes = item?.bytes ?? 0;
         const chrome = path.includes("/Google/Chrome");
-        const overLimit = !chrome && allowanceLeft !== null && bytes > allowanceLeft;
-        if (!chrome && !overLimit && allowanceLeft !== null) allowanceLeft -= bytes;
         return {
           path,
           bytes,
           disposal: item?.explanation.verdict === "safe" && !args?.alwaysTrash ? "delete" : "trash",
-          blockedReason: overLimit ? "Over the free limit" : chrome ? "Its app is open" : null,
+          blockedReason: chrome ? "Its app is open" : null,
           runningApp: chrome ? "Google Chrome" : null,
-          needsLicence: overLimit,
         };
       });
     }

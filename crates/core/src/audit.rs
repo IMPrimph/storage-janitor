@@ -37,10 +37,6 @@ pub struct AuditEntry {
     pub bytes_freed: u64,
     pub status: String,
     pub regenerates: bool,
-    /// Counts against the free allowance: removed without a licence. Entries written
-    /// before the free version existed have no such field and so count for nothing.
-    #[serde(default)]
-    pub metered: bool,
 }
 
 /// Append-only JSON Lines audit log. Since deletions are permanent, this file is
@@ -93,15 +89,14 @@ mod tests {
             bytes_freed: bytes,
             status: status.into(),
             regenerates: true,
-            metered: false,
         }
     }
 
     #[test]
-    fn entries_from_before_the_free_version_are_not_metered() {
-        let old_line = r#"{"operationId":"op","timestamp":"t","trigger":"Clean","app":null,"path":"/a","bytesFreed":5,"status":"deleted","regenerates":true}"#;
+    fn older_lines_with_fields_since_removed_still_read() {
+        let old_line = r#"{"operationId":"op","timestamp":"t","trigger":"Clean","app":null,"path":"/a","bytesFreed":5,"status":"deleted","regenerates":true,"metered":true}"#;
         let entry: AuditEntry = serde_json::from_str(old_line).unwrap();
-        assert!(!entry.metered);
+        assert_eq!(entry.bytes_freed, 5);
     }
 
     #[test]

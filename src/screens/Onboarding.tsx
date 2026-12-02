@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, Lock, ShieldCheck } from "lucide-react";
-import { api, type Licence } from "../api";
-import { freeAllowance, FULL_PRICE } from "../pricing";
+import { api } from "../api";
 import { VerdictChip } from "../components/Verdict";
 
 /**
@@ -20,15 +19,6 @@ export function Onboarding({
 }) {
   const step = startAtAccess ? "access" : "welcome";
   const [access, setAccess] = useState<boolean | null>(null);
-  const [licence, setLicence] = useState<Licence | null>(null);
-
-  // What the free version covers is said before the first scan, from the app's own limit.
-  useEffect(() => {
-    api
-      .licence()
-      .then(setLicence)
-      .catch(() => undefined);
-  }, []);
 
   useEffect(() => {
     if (step !== "access") return;
@@ -78,12 +68,6 @@ export function Onboarding({
             During the scan, macOS may ask whether StorageJanitor can look in folders such as Documents and Downloads.
             Allow each one so it can be measured.
           </p>
-          {licence && !licence.licensed && (
-            <p className="onboarding-note">
-              Free: scan, see where your space went, and remove up to {freeAllowance(licence)} in total. The full version
-              ({FULL_PRICE}, once) removes without limit and opens every suggestion and fix.
-            </p>
-          )}
           <button className="button button-primary button-large" onClick={onScan}>
             Scan my Mac
           </button>

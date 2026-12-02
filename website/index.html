@@ -73,7 +73,7 @@
         "height": 630
       },
       "datePublished": "2026-10-01T00:00:00+00:00",
-      "dateModified": "2026-11-01T00:00:00+00:00"
+      "dateModified": "2026-12-02T00:00:00+00:00"
     },
     {
       "@type": "SoftwareApplication",
@@ -82,7 +82,7 @@
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "macOS",
       "processorRequirements": "Apple silicon (M1 or later)",
-      "description": "StorageJanitor is a Mac app that shows what is using your disk, explains each item in plain English (including System Data), says what is safe to delete, and removes only what you choose. Free to scan and to remove up to 2 GB in total; $9.99 once for the full version.",
+      "description": "StorageJanitor is a Mac app that shows what is using your disk, explains each item in plain English (including System Data), says what is safe to delete, and removes only what you choose. It is free, with nothing locked.",
       "url": "https://storage-janitor.vercel.app/",
       "image": "https://storage-janitor.vercel.app/og.png",
       "screenshot": [
@@ -90,6 +90,13 @@
         "https://storage-janitor.vercel.app/img/space-light.webp",
         "https://storage-janitor.vercel.app/img/review-light.webp"
       ],
+      "downloadUrl": "https://storage-janitor.vercel.app/download/StorageJanitor.dmg",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
       "featureList": [
         "Scans the whole internal disk",
         "Splits System Data into app data, caches, system files and logs",
@@ -112,7 +119,7 @@
           "name": "What does StorageJanitor do?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "StorageJanitor is a Mac app that shows what is using your disk, explains each item in plain English (including System Data), says what is safe to delete, and removes only what you choose. Free to scan and to remove up to 2 GB in total; $9.99 once for the full version."
+            "text": "StorageJanitor is a Mac app that shows what is using your disk, explains each item in plain English (including System Data), says what is safe to delete, and removes only what you choose. It is free, with nothing locked."
           }
         },
         {
@@ -144,7 +151,7 @@
           "name": "How much does it cost?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Scanning is free, and so is removing up to 2 GB in total. The full version is $9.99, paid once: it removes the limit and adds the fixes for snapshots and the Spotlight index, every suggestion list, what grew since an earlier scan, and the low-disk warning. There is no subscription and no account."
+            "text": "Nothing. Every feature is free, with no limit on what you remove, no account and no subscription."
           }
         },
         {
@@ -197,10 +204,10 @@
         },
         {
           "@type": "Question",
-          "name": "When can I download it?",
+          "name": "Why does macOS block the first launch?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Soon. StorageJanitor isn't available to download yet, and this page will have the download when it is."
+            "text": "StorageJanitor isn't notarized by Apple yet, so the first time you open it macOS says it can't check the app. Click Done, then open System Settings \u2192 Privacy &amp; Security, scroll down, and click Open Anyway next to StorageJanitor. You only do this once. If there is no Open Anyway button, run xattr -cr /Applications/StorageJanitor.app once in Terminal, then open it normally."
           }
         },
         {
@@ -208,7 +215,7 @@
           "name": "How do I uninstall StorageJanitor?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "If you turned on the low-disk warning, turn it off in Settings first. Then drag StorageJanitor from Applications to the Trash. To remove its own files too (the removal history, your license key and the sizes from past scans), delete the folder ~/Library/Application Support/StorageJanitor. One small note stays on the Mac: how much of the free allowance has been used, so that reinstalling doesn't reset it."
+            "text": "If you turned on the low-disk or memory warning, turn them off in Settings first. Then drag StorageJanitor from Applications to the Trash. To remove its own files too (the removal history and the sizes from past scans), delete the folder ~/Library/Application Support/StorageJanitor."
           }
         },
         {
@@ -216,7 +223,7 @@
           "name": "How is it different from DaisyDisk and CleanMyMac?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "DaisyDisk shows a map of your disk, protects system files and leaves the rest for you to judge. CleanMyMac is an all-in-one suite that also covers malware and performance, sold by subscription or as a one-time purchase that covers one major version. StorageJanitor does one job: it explains each item, gives it a verdict, and removes what you choose, for a one-time price."
+            "text": "DaisyDisk shows a map of your disk, protects system files and leaves the rest for you to judge. CleanMyMac is an all-in-one suite that also covers malware and performance, sold by subscription or as a one-time purchase that covers one major version. StorageJanitor does one job: it explains each item, gives it a verdict, and removes what you choose, for free."
           }
         }
       ]
@@ -235,7 +242,7 @@
       <div class="wrap nav-inner">
         <a class="brand" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#16181d"/><rect x="8" y="21" width="20" height="22" rx="4" fill="#fff"/><rect x="32" y="21" width="10" height="22" rx="4" fill="#8b8d98"/><rect x="46" y="21" width="10" height="22" rx="4" fill="#3dd68c"/></svg>StorageJanitor</a>
         <nav class="nav-links" id="nav-links" aria-label="Main"><a href="/guides/">Guides</a><a href="/storagejanitor-vs-daisydisk/">vs DaisyDisk</a><a href="/storagejanitor-vs-cleanmymac/">vs CleanMyMac</a><a href="/pricing/">Pricing</a></nav>
-        <span class="button button-primary button-soon button-small">Coming soon</span>
+        <a class="button button-primary button-small" href="/download/StorageJanitor.dmg">Download</a>
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" hidden><span aria-hidden="true"></span><b>Menu</b></button>
       </div>
     </header>
@@ -246,14 +253,14 @@
           <div class="hero-row">
             <p class="hero-lead">StorageJanitor scans your whole disk, explains every big item in plain English, System Data included, and removes only what you choose.</p>
             <div class="hero-get">
-              <div class="actions"><span class="button button-primary button-soon">Coming soon</span><a class="button button-quiet" href="#how">See how it works</a></div><ul class="terms"><li><b>Free</b> to scan and to remove up to 2 GB in total</li><li><b>$9.99 once</b> for the full version</li><li>For <b>Apple Silicon</b> Macs</li></ul><p class="caveat">Coming soon: not available to download yet. Prices are what it will cost at launch.</p>
+              <div class="actions"><a class="button button-primary" href="/download/StorageJanitor.dmg">Download for Mac</a><a class="button button-quiet" href="#how">See how it works</a></div><ul class="terms"><li><b>Free</b>, with nothing locked</li><li>No account or subscription</li><li>For <b>Apple Silicon</b> Macs</li></ul><p class="caveat">Not notarized by Apple yet, so the first launch needs one confirmation. <a href="/#first-launch">How</a>.</p>
             </div>
           </div>
         </div>
       </section>
       <div class="hero-shot">
         <div class="wrap">
-          <figure class="shot"><div class="window" data-demo="/demo/"><picture><source srcset="/img/home-phone-dark.webp" media="(max-width: 700px) and (prefers-color-scheme: dark)" width="1040" height="1320" /><source srcset="/img/home-phone-light.webp" media="(max-width: 700px)" width="1040" height="1320" /><source srcset="/img/home-dark.webp" media="(prefers-color-scheme: dark)" width="2240" height="1440" /><img src="/img/home-light.webp" width="2240" height="1440" alt="StorageJanitor showing 12.4 GB safe to delete right now, with the space macOS uses without showing you listed beneath" fetchpriority="high" /></picture></div><figcaption>From a demo scan, not a real Mac. Shown: the full version.</figcaption></figure>
+          <figure class="shot"><div class="window" data-demo="/demo/"><picture><source srcset="/img/home-phone-dark.webp" media="(max-width: 700px) and (prefers-color-scheme: dark)" width="1040" height="1320" /><source srcset="/img/home-phone-light.webp" media="(max-width: 700px)" width="1040" height="1320" /><source srcset="/img/home-dark.webp" media="(prefers-color-scheme: dark)" width="2240" height="1440" /><img src="/img/home-light.webp" width="2240" height="1440" alt="StorageJanitor showing 12.4 GB safe to delete right now, with the space macOS uses without showing you listed beneath" fetchpriority="high" /></picture></div><figcaption>From a demo scan, not a real Mac.</figcaption></figure>
         </div>
       </div>
 
@@ -266,7 +273,7 @@
           <ul class="points points-row">
             <li><b>Only what rebuilds itself</b>The figure counts caches, logs and build files. Apps rebuild them when they need them, so nothing of yours is lost.</li>
             <li><b>More you could free</b>Below it come suggestions: device backups, large old files, unused apps, installers and data left by deleted apps. Each has a size and a reason.</li>
-            <li><b>Space macOS doesn't show you</b>Local Time Machine snapshots and an oversized Spotlight index are shown and explained. The full version fixes them for you.</li>
+            <li><b>Space macOS doesn't show you</b>Local Time Machine snapshots are explained and can be removed for you. For an oversized Spotlight index, it shows the commands to check and rebuild it.</li>
           </ul>
         </div>
       </section>
@@ -361,20 +368,20 @@
         <div class="wrap">
           <div class="section-head">
             <h2>How it compares.</h2>
-            <p class="section-lead">Two well-known Mac storage apps, and where StorageJanitor differs. Their columns say only what their own pages say, checked 1 October 2026.</p>
+            <p class="section-lead">Two well-known Mac storage apps, and where StorageJanitor differs. Their columns say only what their own pages say, checked 2 December 2026.</p>
           </div>
           <div class="table-scroll">
             <table class="ours-first">
               <thead><tr><td></td><th scope="col">StorageJanitor</th><th scope="col">DaisyDisk</th><th scope="col">CleanMyMac</th></tr></thead>
               <tbody>
-                <tr><th scope="row">Price</th><td data-label="StorageJanitor" class="ours">Free to scan; $9.99 once for everything</td><td data-label="DaisyDisk">$9.99 once, free trial, up to 5 personal Macs</td><td data-label="CleanMyMac">7-day free trial; $39.99 a year or $9.99 a month</td></tr>
+                <tr><th scope="row">Price</th><td data-label="StorageJanitor" class="ours">Free</td><td data-label="DaisyDisk">$9.99 once, free trial, up to 5 personal Macs</td><td data-label="CleanMyMac">7-day free trial; $39.99 a year or $9.99 a month</td></tr>
                 <tr><th scope="row">What it is</th><td data-label="StorageJanitor" class="ours">Storage explainer with safe removal</td><td data-label="DaisyDisk">Visual disk map</td><td data-label="CleanMyMac">All-in-one cleaning, malware and performance suite</td></tr>
                 <tr><th scope="row">Says what is safe to delete</th><td data-label="StorageJanitor" class="ours">Yes, a verdict and a reason on every item</td><td data-label="DaisyDisk">No per-item verdict; system files are protected and you judge the rest</td><td data-label="CleanMyMac">Its listing says it trims outdated caches, broken downloads and logs</td></tr>
                 <tr><th scope="row">Subscription</th><td data-label="StorageJanitor" class="ours">No</td><td data-label="DaisyDisk">No</td><td data-label="CleanMyMac">Yearly or monthly; a one-time purchase is also listed</td></tr>
               </tbody>
             </table>
           </div>
-          <p class="source">Sources: <a href="https://daisydiskapp.com/">daisydiskapp.com</a> and the US <a href="https://apps.apple.com/us/app/cleanmymac/id1339170533?mt=12">Mac App Store</a>, 1 October 2026.</p>
+          <p class="source">Sources: <a href="https://daisydiskapp.com/">daisydiskapp.com</a> and the US <a href="https://apps.apple.com/us/app/cleanmymac/id1339170533?mt=12">Mac App Store</a>, 2 December 2026.</p>
           <div class="guides">
             <a href="/storagejanitor-vs-daisydisk/">StorageJanitor vs DaisyDisk</a>
             <a href="/storagejanitor-vs-cleanmymac/">StorageJanitor vs CleanMyMac</a>
@@ -385,24 +392,11 @@
       <section class="section" id="pricing">
         <div class="wrap">
           <div class="section-head">
-            <h2>Free to scan. $9.99 once for everything.</h2>
-            <p class="section-lead">Scanning is free, and so is removing up to 2 GB in total. One price unlocks the rest. No subscription and no account.</p>
+            <h2>Free. Nothing locked.</h2>
+            <p class="section-lead">Every feature is in the free app: no trial, no limit, no account and no subscription.</p>
           </div>
-          <div class="plans">
-            <section class="plan plan-free">
-              <h3>Free</h3>
-              <p class="plan-price">$0</p>
-              <p class="plan-sum">See everything on your disk, and try removal.</p>
-              <ul><li>Scan the whole disk, with the System Data breakdown</li><li>A verdict and a reason on every item</li><li>The Trash and installer suggestion lists</li><li>Remove up to 2 GB in total, one time, including uninstalling apps</li></ul>
-            </section>
-            <section class="plan plan-full stage">
-              <h3>Full version</h3>
-              <p class="plan-price">$9.99<small>once</small></p>
-              <p class="plan-sum">Everything in Free, and:</p>
-              <ul><li>Removal with no limit</li><li>Fixes for snapshots and the Spotlight index</li><li>Every suggestion list: old backups, large old files, unused apps, leftovers, developer files and build folders</li><li>What grew since an earlier scan</li><li>A low-disk warning</li></ul>
-            </section>
-          </div>
-          <div class="actions"><span class="button button-primary button-soon">Coming soon</span><a class="button button-quiet" href="/pricing/">Free and paid, compared</a></div>
+          <ul class="points"><li>Scans the whole disk, with the System Data breakdown</li><li>A verdict and a reason on every item</li><li>Removal with no limit, and uninstalling apps with their data</li><li>Every suggestion list: old backups, large old files, unused apps, leftovers, installers, developer files and build folders</li><li>Removes local Time Machine snapshots, and shows how to check an oversized Spotlight index</li><li>What grew since an earlier scan</li><li>Optional warnings before the disk fills up or memory runs out</li></ul>
+          <div class="actions"><a class="button button-primary" href="/download/StorageJanitor.dmg">Download for Mac</a><a class="button button-quiet" href="/pricing/">What similar apps cost</a></div>
         </div>
       </section>
 
@@ -415,7 +409,7 @@
               <a href="/guides/">All guides</a>
             </div>
           </div>
-          <div class="faq"><details><summary>What does StorageJanitor do?</summary><p>StorageJanitor is a Mac app that shows what is using your disk, explains each item in plain English (including System Data), says what is safe to delete, and removes only what you choose. Free to scan and to remove up to 2 GB in total; $9.99 once for the full version.</p></details><details><summary>What is System Data on a Mac?</summary><p>System Data is the label macOS gives to everything it can't sort into another category: app data, caches, logs and system files. StorageJanitor splits it into those parts and lists the biggest items in each. <a href="/what-is-system-data-on-mac/">Read the full explanation</a>.</p></details><details><summary>Will it delete my files?</summary><p>Only what you select. Before anything is removed you see the full list with sizes. Caches, logs and what is already in your Trash are deleted. Everything else goes to the Trash. Items marked Keep, such as your Photos library and Messages history, can't be selected. The one exception: when you uninstall an app, that app's own data goes to the Trash with it.</p></details><details><summary>How do I get something back after removing it?</summary><p>If it went to the Trash, open the Trash from the Dock and drag it back to where it was; History in the app shows where each item used to be. Caches, logs and items that were already in the Trash are deleted for good and can't be restored. Apps rebuild their caches and logs on their own.</p></details><details><summary>How much does it cost?</summary><p>Scanning is free, and so is removing up to 2 GB in total. The full version is $9.99, paid once: it removes the limit and adds the fixes for snapshots and the Spotlight index, every suggestion list, what grew since an earlier scan, and the low-disk warning. There is no subscription and no account.</p></details><details><summary>Do I need to be technical to use it?</summary><p>No. Every item has a plain name, a verdict and a reason, and nothing is removed until you have seen the list.</p></details><details><summary>Does it help with developer tools?</summary><p>Yes. It recognizes Xcode build files and simulators, Docker, the npm, Yarn, pip, uv and Homebrew caches, node_modules and other build folders, and AI model stores such as Hugging Face and Ollama, each with a verdict. <a href="/free-up-space-mac-developers/">What is safe to delete on a developer's Mac</a>.</p></details><details><summary>How long does a scan take?</summary><p>Usually under a minute for the whole internal disk.</p></details><details><summary>Which Macs does it work on?</summary><p>Macs with Apple Silicon (M1 and later). It scans the internal disk; external drives aren't supported.</p></details><details><summary>Why does it ask for Full Disk Access?</summary><p>macOS keeps some folders private, including Photos, Mail and Messages. With Full Disk Access the app can read their sizes. It never opens the contents of your files, and it still works without the permission; it then shows that space as not checked.</p></details><details><summary>Does it send anything from my Mac?</summary><p>No. There is no account and no telemetry. The only network request is the check for app updates.</p></details><details><summary>When can I download it?</summary><p>Soon. StorageJanitor isn't available to download yet, and this page will have the download when it is.</p></details><details><summary>How do I uninstall StorageJanitor?</summary><p>If you turned on the low-disk warning, turn it off in Settings first. Then drag StorageJanitor from Applications to the Trash. To remove its own files too (the removal history, your license key and the sizes from past scans), delete the folder <code>~/Library/Application Support/StorageJanitor</code>. One small note stays on the Mac: how much of the free allowance has been used, so that reinstalling doesn't reset it.</p></details><details><summary>How is it different from DaisyDisk and CleanMyMac?</summary><p>DaisyDisk shows a map of your disk, protects system files and leaves the rest for you to judge. CleanMyMac is an all-in-one suite that also covers malware and performance, sold by subscription or as a one-time purchase that covers one major version. StorageJanitor does one job: it explains each item, gives it a verdict, and removes what you choose, for a one-time price. See <a href="/storagejanitor-vs-daisydisk/">vs DaisyDisk</a> and <a href="/storagejanitor-vs-cleanmymac/">vs CleanMyMac</a>.</p></details></div>
+          <div class="faq"><details><summary>What does StorageJanitor do?</summary><p>StorageJanitor is a Mac app that shows what is using your disk, explains each item in plain English (including System Data), says what is safe to delete, and removes only what you choose. It is free, with nothing locked.</p></details><details><summary>What is System Data on a Mac?</summary><p>System Data is the label macOS gives to everything it can't sort into another category: app data, caches, logs and system files. StorageJanitor splits it into those parts and lists the biggest items in each. <a href="/what-is-system-data-on-mac/">Read the full explanation</a>.</p></details><details><summary>Will it delete my files?</summary><p>Only what you select. Before anything is removed you see the full list with sizes. Caches, logs and what is already in your Trash are deleted. Everything else goes to the Trash. Items marked Keep, such as your Photos library and Messages history, can't be selected. The one exception: when you uninstall an app, that app's own data goes to the Trash with it.</p></details><details><summary>How do I get something back after removing it?</summary><p>If it went to the Trash, open the Trash from the Dock and drag it back to where it was; History in the app shows where each item used to be. Caches, logs and items that were already in the Trash are deleted for good and can't be restored. Apps rebuild their caches and logs on their own.</p></details><details><summary>How much does it cost?</summary><p>Nothing. Every feature is free, with no limit on what you remove, no account and no subscription.</p></details><details><summary>Do I need to be technical to use it?</summary><p>No. Every item has a plain name, a verdict and a reason, and nothing is removed until you have seen the list.</p></details><details><summary>Does it help with developer tools?</summary><p>Yes. It recognizes Xcode build files and simulators, Docker, the npm, Yarn, pip, uv and Homebrew caches, node_modules and other build folders, and AI model stores such as Hugging Face and Ollama, each with a verdict. <a href="/free-up-space-mac-developers/">What is safe to delete on a developer's Mac</a>.</p></details><details><summary>How long does a scan take?</summary><p>Usually under a minute for the whole internal disk.</p></details><details><summary>Which Macs does it work on?</summary><p>Macs with Apple Silicon (M1 and later). It scans the internal disk; external drives aren't supported.</p></details><details><summary>Why does it ask for Full Disk Access?</summary><p>macOS keeps some folders private, including Photos, Mail and Messages. With Full Disk Access the app can read their sizes. It never opens the contents of your files, and it still works without the permission; it then shows that space as not checked.</p></details><details><summary>Does it send anything from my Mac?</summary><p>No. There is no account and no telemetry. The only network request is the check for app updates.</p></details><details id="first-launch" open><summary>Why does macOS block the first launch?</summary><p>StorageJanitor isn't notarized by Apple yet, so the first time you open it macOS says it can't check the app. Click Done, then open System Settings → Privacy &amp; Security, scroll down, and click Open Anyway next to StorageJanitor. You only do this once. If there is no Open Anyway button, run <code>xattr -cr /Applications/StorageJanitor.app</code> once in Terminal, then open it normally.</p></details><details><summary>How do I uninstall StorageJanitor?</summary><p>If you turned on the low-disk or memory warning, turn them off in Settings first. Then drag StorageJanitor from Applications to the Trash. To remove its own files too (the removal history and the sizes from past scans), delete the folder <code>~/Library/Application Support/StorageJanitor</code>.</p></details><details><summary>How is it different from DaisyDisk and CleanMyMac?</summary><p>DaisyDisk shows a map of your disk, protects system files and leaves the rest for you to judge. CleanMyMac is an all-in-one suite that also covers malware and performance, sold by subscription or as a one-time purchase that covers one major version. StorageJanitor does one job: it explains each item, gives it a verdict, and removes what you choose, for free. See <a href="/storagejanitor-vs-daisydisk/">vs DaisyDisk</a> and <a href="/storagejanitor-vs-cleanmymac/">vs CleanMyMac</a>.</p></details></div>
         </div>
       </section>
       <section class="closing stage">
@@ -423,7 +417,7 @@
         <div class="wrap">
           <h2>See what's filling your Mac.</h2>
           <p class="closing-lead">Scanning is free. Nothing is removed until you've seen the list.</p>
-          <div class="actions"><span class="button button-primary button-soon">Coming soon</span></div><ul class="terms"><li><b>Free</b> to scan and to remove up to 2 GB in total</li><li><b>$9.99 once</b> for the full version</li><li>For <b>Apple Silicon</b> Macs</li></ul><p class="caveat">Coming soon: not available to download yet. Prices are what it will cost at launch.</p>
+          <div class="actions"><a class="button button-primary" href="/download/StorageJanitor.dmg">Download for Mac</a></div><ul class="terms"><li><b>Free</b>, with nothing locked</li><li>No account or subscription</li><li>For <b>Apple Silicon</b> Macs</li></ul><p class="caveat">Not notarized by Apple yet, so the first launch needs one confirmation. <a href="/#first-launch">How</a>.</p>
         </div>
       </section>
     </main>
@@ -431,7 +425,7 @@
       <div class="wrap footer-inner">
         <div class="footer-about">
           <a class="brand" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#16181d"/><rect x="8" y="21" width="20" height="22" rx="4" fill="#fff"/><rect x="32" y="21" width="10" height="22" rx="4" fill="#8b8d98"/><rect x="46" y="21" width="10" height="22" rx="4" fill="#3dd68c"/></svg>StorageJanitor</a>
-          <p>A storage explainer for Apple Silicon Macs. Free to scan; $9.99 once for the full version. Nothing leaves your Mac.</p>
+          <p>A storage explainer for Apple Silicon Macs. Free, with nothing locked. Nothing leaves your Mac.</p>
         </div>
         <nav aria-label="Guides"><p class="footer-title">Guides</p><a href="/what-is-system-data-on-mac/">What is System Data on Mac?</a><a href="/mac-storage-full/">Mac storage full: what to remove first</a><a href="/clear-cache-on-mac/">How to clear the cache on a Mac</a><a href="/time-machine-local-snapshots/">Time Machine local snapshots</a><a href="/mac-run-out-of-application-memory/">Your system has run out of application memory</a><a href="/delete-iphone-backups-on-mac/">Delete old iPhone backups on a Mac</a><a href="/photos-messages-storage-mac/">Photos and Messages taking up space</a><a href="/free-up-space-mac-developers/">Free up space on a developer's Mac</a></nav><nav aria-label="Compare"><p class="footer-title">Compare</p><a href="/storagejanitor-vs-daisydisk/">StorageJanitor vs DaisyDisk</a><a href="/storagejanitor-vs-cleanmymac/">StorageJanitor vs CleanMyMac</a></nav><nav aria-label="Product"><p class="footer-title">Product</p><a href="/#how">How it works</a><a href="/pricing/">Pricing</a><a href="/what-it-touches/">What it touches</a><a href="/about/">About</a></nav>
       </div>

@@ -14,9 +14,7 @@ type Args = Record<string, unknown> | undefined;
 
 const GIGABYTE = 1e9;
 const HOME = "/Users/alex";
-const FREE_ALLOWANCE = 2 * GIGABYTE;
 const SCAN_MILLISECONDS = 2600;
-const FREE_SUGGESTIONS = ["trash", "installers"];
 const NOT_IN_DEMO = "This demo runs in your browser, so it can't open Finder. In the app, this shows the item in a Finder window.";
 
 // ── The few rules this made-up Mac needs ───────────────────────────────────────────────────
@@ -201,11 +199,8 @@ const state = {
   trashedItems: [] as BoxDetail[],
   freedBytes: 0,
   excluded: [] as string[],
-  licensed: true,
-  allowanceUsed: 0,
   open: new Set(["Google Chrome"]),
   snapshotsRemoved: false,
-  spotlight: "unmeasured" as "unmeasured" | "large" | "rebuilt",
   lowDiskWarning: false,
   memoryWatch: true,
   memoryQuit: new Set<string>(),
@@ -220,7 +215,6 @@ const state = {
       bytesFreed: 3.8 * GIGABYTE,
       status: "deleted",
       regenerates: true,
-      metered: false,
     },
     {
       operationId: "op-earlier",
@@ -230,7 +224,6 @@ const state = {
       bytesFreed: 1.2 * GIGABYTE,
       status: "trashed",
       regenerates: false,
-      metered: false,
     },
   ],
 };
@@ -294,20 +287,7 @@ function smallFiles(categoryId: string, bytes: number): BoxDetail[] {
 
 const safeNow = () => SAFE.filter(here).filter((entry) => !insideAny(entry.path, state.excluded));
 const blockedByOpenApp = (path: string) => state.open.has("Google Chrome") && path.includes("/Google/Chrome");
-const allowanceLeft = () => (state.licensed ? null : Math.max(0, FREE_ALLOWANCE - state.allowanceUsed));
 const unusedApps = () => appItems().filter((entry) => APPS.some((app) => app.path === entry.path && app.lastUsed && Date.now() - Date.parse(app.lastUsed.replace(" +0000", "Z").replace(" ", "T")) > 180 * 86_400_000));
-
-function licenceView() {
-  const leftOver = allowanceLeft();
-  return {
-    licensed: state.licensed,
-    licenceId: state.licensed ? "DEMO-LICENSE" : null,
-    issued: state.licensed ? new Date().toISOString().slice(0, 10) : null,
-    allowanceBytes: FREE_ALLOWANCE,
-    allowanceUsed: state.allowanceUsed,
-    allowanceLeft: leftOver,
-  };
-}
 
 function recommendations(): Recommendation[] {
   const fixed = (id: string) => homeFixture.recommendations.find((entry) => entry.id === id);
@@ -322,7 +302,6 @@ function recommendations(): Recommendation[] {
   return lists
     .map(([id, items]) => {
       const shown = items.filter(here).filter((entry) => !insideAny(entry.path, state.excluded));
-      const locked = !state.licensed && !FREE_SUGGESTIONS.includes(id);
       return {
         id,
         title: fixed(id)?.title ?? id,
@@ -330,8 +309,7 @@ function recommendations(): Recommendation[] {
         bytes: sumOf(shown),
         action: "review" as const,
         itemCount: shown.length,
-        items: locked ? [] : shown,
-        locked,
+        items: shown,
       };
     })
     .filter((entry) => entry.bytes > 0)
@@ -344,19 +322,7 @@ function diskFree() {
 
 function home() {
   const safe = safeNow();
-  const left = allowanceLeft();
-  let spendable = left ?? Infinity;
-  let freeNow = 0;
-  let overLimit = 0;
-  for (const entry of safe) {
-    if (blockedByOpenApp(entry.path)) continue;
-    if (entry.bytes <= spendable) {
-      spendable -= entry.bytes;
-      freeNow += entry.bytes;
-    } else {
-      overLimit += entry.bytes;
-    }
-  }
+  const freeNow = sumOf(safe.filter((entry) => !blockedByOpenApp(entry.path)));
   const shrinkable = SHRINK_PATHS.map((path) => Object.values(BOXES).flat().find((entry) => entry.path === path)).filter((entry): entry is BoxDetail => entry !== undefined);
   return {
     totalBytes: homeFixture.totalBytes,
@@ -366,7 +332,6 @@ function home() {
     safe,
     safeBytes: sumOf(safe),
     freeNowBytes: freeNow,
-    overFreeLimitBytes: overLimit,
     recommendations: recommendations(),
     shrinkable,
     fullDiskAccess: true,
@@ -508,13 +473,11 @@ function growth() {
     since: daysAgo(9).toISOString(),
     grewBytes: items.reduce((total, entry) => total + entry.grewBytes, 0),
     itemCount: items.length,
-    items: state.licensed ? items : [],
-    locked: !state.licensed,
+    items,
   };
 }
 
 function fixes(): Fix[] {
-  const locked = !state.licensed;
   const found: Fix[] = [];
   if (!state.snapshotsRemoved) {
     found.push({
@@ -526,34 +489,20 @@ function fixes(): Fix[] {
       consequence: "Your files and the backups on your Time Machine disk are not touched. You lose the ability to restore the last day's versions without that disk connected.",
       needsPassword: false,
       removes: true,
-      locked,
+      commands: [],
     });
   }
-  if (state.spotlight === "unmeasured") {
-    found.push({
-      id: "spotlight-measure",
-      title: "The Spotlight index hasn't been measured",
-      detail: "12.4 GB of this disk can only be read by macOS. The Spotlight index, which makes search fast, may be part of it: it is normally a few GB, but on some Macs it grows to tens of GB. Reading its size needs your password.",
+  found.push({
+      id: "spotlight-check",
+      title: "Check the size of the Spotlight index",
+      detail: "12.4 GB of this disk can only be read by macOS. The Spotlight index, which makes search fast, may be part of it: it is normally a few GB, but on some Macs it grows to tens of GB. macOS doesn't let apps read its size, so you check it in Terminal.",
       bytes: null,
-      action: "Measure",
-      consequence: "StorageJanitor reads how big the index is. Nothing is changed or removed.",
+      action: "Show how",
+      consequence: "Run the first command in Terminal to see the index's size. If it is tens of GB, the second makes macOS erase the index and build a new one: search results are incomplete for an hour or more while it works, and nothing else changes. If Terminal says \"Operation not permitted\", allow Full Disk Access for Terminal in System Settings, then try again.",
       needsPassword: true,
       removes: false,
-      locked: false,
+      commands: ["sudo du -sh /System/Volumes/Data/.Spotlight-V100", "sudo mdutil -E /System/Volumes/Data"],
     });
-  } else if (state.spotlight === "large") {
-    found.push({
-      id: "spotlight",
-      title: "The Spotlight index is unusually large",
-      detail: "The index that makes search fast. It is normally a few GB; when it grows this big, rebuilding it usually gives most of the space back.",
-      bytes: 11.6 * GIGABYTE,
-      action: "Rebuild",
-      consequence: "macOS erases the index and builds a new one. Search results are incomplete for an hour or more while it works. Nothing else changes.",
-      needsPassword: true,
-      removes: true,
-      locked,
-    });
-  }
   found.push({
     id: "restart",
     title: "Restarting your Mac gives space back",
@@ -563,7 +512,7 @@ function fixes(): Fix[] {
     consequence: "",
     needsPassword: false,
     removes: false,
-    locked: false,
+    commands: [],
   });
   return found;
 }
@@ -577,25 +526,16 @@ function recordFix(trigger: string, path: string, freed: number) {
     bytesFreed: freed,
     status: "deleted",
     regenerates: false,
-    metered: false,
   });
 }
 
 async function runFix(id: string) {
   await new Promise((resolve) => setTimeout(resolve, 900));
-  if (id === "spotlight-measure") {
-    state.spotlight = "large";
-    return { freedBytes: 0, message: "The index is 11.6 GB, far more than the usual few GB. Rebuilding it is now offered on this screen.", logError: null };
-  }
-  if (id === "snapshots") {
-    state.snapshotsRemoved = true;
-    state.freedBytes += 6.8 * GIGABYTE;
-    recordFix("Remove local snapshots", "6 of 6 local Time Machine snapshots", 6.8 * GIGABYTE);
-    return { freedBytes: 6.8 * GIGABYTE, message: "Removed 6 of 6 snapshots. More space can come back over the next few minutes.", logError: null };
-  }
-  state.spotlight = "rebuilt";
-  recordFix("Rebuild the Spotlight index", "The Spotlight search index (macOS builds a new one)", 0);
-  return { freedBytes: 0, message: "macOS is rebuilding the index. The space comes back as it works; scan again later to see it.", logError: null };
+  if (id !== "snapshots") throw "Unknown fix.";
+  state.snapshotsRemoved = true;
+  state.freedBytes += 6.8 * GIGABYTE;
+  recordFix("Remove local snapshots", "6 of 6 local Time Machine snapshots", 6.8 * GIGABYTE);
+  return { freedBytes: 6.8 * GIGABYTE, message: "Removed 6 of 6 snapshots. More space can come back over the next few minutes.", logError: null };
 }
 
 // ── Removal, as `plan_batch` and `remove_batch` decide it ─────────────────
@@ -621,9 +561,8 @@ function outermost(paths: string[]) {
 }
 
 function plan(paths: string[], alwaysTrash: boolean) {
-  let spendable = allowanceLeft() ?? Infinity;
   const ordered = [...paths].sort((first, second) => Number(!APPS.some((app) => app.path === first)) - Number(!APPS.some((app) => app.path === second)));
-  const planned = new Map<string, { bytes: number; disposal: "delete" | "trash"; blockedReason: string | null; runningApp: string | null; needsLicence: boolean }>();
+  const planned = new Map<string, { bytes: number; disposal: "delete" | "trash"; blockedReason: string | null; runningApp: string | null }>();
   for (const path of ordered) {
     const found = known(path);
     const verdict = found?.dataOf ? "review" : found?.detail.leftover ? "review" : found?.detail.explanation.verdict;
@@ -632,7 +571,6 @@ function plan(paths: string[], alwaysTrash: boolean) {
     const disposal = safe && (inTrash(path) || !alwaysTrash) ? ("delete" as const) : ("trash" as const);
     let blockedReason: string | null = null;
     let runningApp: string | null = null;
-    let needsLicence = false;
     if (!found || verdict === "keep") {
       blockedReason = "Marked Keep";
     } else if (found.dataOf && !paths.includes(found.dataOf.path)) {
@@ -640,13 +578,8 @@ function plan(paths: string[], alwaysTrash: boolean) {
     } else if (blockedByOpenApp(path) || (found.app && state.open.has(found.app.name))) {
       blockedReason = "Its app is open";
       runningApp = found.app?.name ?? "Google Chrome";
-    } else if (!inTrash(path) && bytes > spendable) {
-      blockedReason = "Over the free limit";
-      needsLicence = true;
-    } else if (!inTrash(path)) {
-      spendable -= bytes;
     }
-    planned.set(path, { bytes, disposal, blockedReason, runningApp, needsLicence });
+    planned.set(path, { bytes, disposal, blockedReason, runningApp });
   }
   return paths.map((path) => ({ path, ...planned.get(path)! }));
 }
@@ -680,8 +613,6 @@ async function removeItems(paths: string[], alwaysTrash: boolean) {
         state.trashedSinceScan.push({ ...item(`${HOME}/.Trash/${name}`, planned.bytes / GIGABYTE), name, bytes: planned.bytes });
       }
     }
-    const metered = !state.licensed && !inTrash(planned.path);
-    if (metered) state.allowanceUsed += planned.bytes;
     state.history.push({
       operationId,
       timestamp,
@@ -690,7 +621,6 @@ async function removeItems(paths: string[], alwaysTrash: boolean) {
       bytesFreed: planned.bytes,
       status: planned.disposal === "delete" ? "deleted" : "trashed",
       regenerates: planned.disposal === "delete",
-      metered,
     });
   }
   state.freedBytes += freed;
@@ -832,18 +762,6 @@ async function handle(command: string, args: Args): Promise<unknown> {
       return memoryNow();
     case "get_memory_history":
       return memoryHistory();
-    case "get_licence":
-      return licenceView();
-    case "activate_licence":
-      if (String(args?.key).trim().length < 20) throw "That doesn't look like a license key. Paste the whole key, with nothing added.";
-      state.licensed = true;
-      return licenceView();
-    case "remove_licence":
-      state.licensed = false;
-      return licenceView();
-    case "open_purchase_page":
-      window.open("/pricing/", "_blank", "noopener");
-      return null;
     case "open_full_disk_access_settings":
       return null;
     case "reveal_in_finder":

@@ -3,6 +3,9 @@
 Written 2026-10-13. Nothing here is started unless it is ticked. The owner wants to come back to
 all of these at the end.
 
+**2026-12-02: the app is free and 1.0.0 is released from the website.** Every item about Polar,
+payouts, licence keys, refunds, disputes, the free allowance and the paid release no longer applies.
+
 **Money needed:** about $110 a year. Apple is $99; a domain is $10 to $14. Everything else has a
 free route.
 
@@ -39,13 +42,12 @@ free route.
       the production public key in place of the development one. Then correct "no network except
       update checks" in `PRODUCT.md`, and the privacy page: activation makes one network call.
 - [ ] Add notarization to the release workflow. Needs: your Apple account.
-- [ ] Make the downloads and the update feed public (both return 404 today), then cut the paid
-      release.
+- [x] Make the downloads and the update feed public: served from the website since 1.0.0 (2026-12-02).
 
 ## 4. At go-live, in this order
 
 - [ ] Change the site's address to the domain (`BASE` in `scripts/build_website.py`) and rebuild.
-- [ ] TODO: the new site went live on 2026-11-01 with "Coming soon" in place of every Download
+- [x] (Done 2026-12-02.) The new site went live on 2026-11-01 with "Coming soon" in place of every Download
       button, and no way to buy. Publish the release, then point `get_button` in
       `scripts/build_website.py` at the download, restore `downloadUrl` and `offers`, remove the
       "Coming soon" lines, and deploy. Never the other way round.
