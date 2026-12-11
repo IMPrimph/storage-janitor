@@ -1,3 +1,4 @@
+import { binName } from "../platform";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, X } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
@@ -108,7 +109,7 @@ export function ReviewSheet({
         : trashedLater === 0
           ? `Free up ${formatBytes(freedNow)}?`
           : freedNow === 0
-            ? `Move ${formatBytes(trashedLater)} to the Trash?`
+            ? `Move ${formatBytes(trashedLater)} to the ${binName}?`
             : `Remove ${formatBytes(freedNow + trashedLater)}?`;
 
   async function quit(name: string) {
@@ -195,13 +196,13 @@ export function ReviewSheet({
               ? "Nothing was removed"
               : report.freedBytes > 0
                 ? `${formatBytes(report.freedBytes)} freed`
-                : "Moved to the Trash"}
+                : `Moved to the ${binName}`}
           </h2>
           {report.freedBytes > 0 && roomFor(report.freedBytes) && <p className="done-sub">That's {roomFor(report.freedBytes)}.</p>}
           {report.trashedBytes > 0 && (
             <p className="done-sub">
-              {formatBytes(report.trashedBytes)} is in the Trash — empty it to get that space back, or drag anything back
-              out if you change your mind.
+              {formatBytes(report.trashedBytes)} is in the {binName} — empty it to get that space back, or restore items
+              if you change your mind.
             </p>
           )}
           {report.skipped.length > 0 && (
@@ -258,7 +259,7 @@ export function ReviewSheet({
               {trashing.length > 0 && (
                 <section>
                   <h3 className="review-group">
-                    Will move to the Trash <span>· you can get it back until you empty the Trash</span>
+                    Will move to the {binName} <span>· you can get it back until you empty the {binName}</span>
                   </h3>
                   <ul className="review-lines">{trashing.map((item) => line(item.path, formatBytes(item.bytes)))}</ul>
                 </section>
@@ -281,7 +282,7 @@ export function ReviewSheet({
                 disabled={removing}
                 onChange={(event) => setAlwaysTrash(event.target.checked)}
               />
-              Move everything to the Trash instead, so I can undo it
+              Move everything to the {binName} instead, so I can undo it
             </label>
           )}
           {error && <p className="inline-error">{error}</p>}
@@ -315,7 +316,7 @@ export function ReviewSheet({
               )}
               {trashedLater > 0 && (
                 <span>
-                  After emptying the Trash <b>{formatBytes(trashedLater)}</b>
+                  After emptying the {binName} <b>{formatBytes(trashedLater)}</b>
                 </span>
               )}
             </div>

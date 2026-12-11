@@ -86,7 +86,7 @@ impl FindingKind {
             FindingKind::LargeOldFile => (
                 "Large file",
                 "A large file in your folders that hasn't changed in over 6 months.",
-                "Check whether you still need it. Moved to the Trash, it can be restored until you empty the Trash. If this folder syncs with iCloud, removing the file here removes it from your other devices too.",
+                if cfg!(windows) { "Check whether you still need this file. You can restore it from the Recycle Bin until you empty it." } else { "Check whether you still need it. Moved to the Trash, it can be restored until you empty the Trash. If this folder syncs with iCloud, removing the file here removes it from your other devices too." },
                 Verdict::Review,
             ),
         }
@@ -136,6 +136,10 @@ pub fn find(root: &Node, home: &str, now: i64, min_file_bytes: u64, min_age_days
     };
     let min_age_seconds = min_age_days * 86_400;
     for child in home_node.children.iter() {
+        #[cfg(windows)]
+        if child.name.eq_ignore_ascii_case("AppData") || is_cloud_folder(&child.name) || child.name.to_lowercase().starts_with("onedrive") {
+            continue;
+        }
         let hidden = child.name.starts_with('.');
         if child.kind != NodeKind::Folder || hidden || &*child.name == "Library" || &*child.name == "Applications" {
             if child.kind == NodeKind::File && is_large_and_old(child, now, min_file_bytes, min_age_seconds) {
@@ -146,21 +150,26 @@ pub fn find(root: &Node, home: &str, now: i64, min_file_bytes: u64, min_age_days
         let synced = is_cloud_folder(&child.name);
         walk(child, &format!("{home}/{}", child.name), now, min_file_bytes, min_age_seconds, synced, &mut findings);
     }
-    findings.app_caches = app_caches(home_node, home);
+    #[cfg(not(windows))]
+    { findings.app_caches = app_caches(home_node, home); }
     findings.build_folders.sort_by_key(|finding| std::cmp::Reverse(finding.bytes));
     findings.large_old_files.sort_by_key(|finding| std::cmp::Reverse(finding.bytes));
     findings
 }
 
 /// Cache folders Electron/Chromium apps keep inside `~/Library/Application Support/<App>/`.
+#[cfg(not(windows))]
 const APP_CACHE_FOLDERS: [&str; 5] = ["Cache", "Code Cache", "GPUCache", "DawnGraphiteCache", "DawnWebGPUCache"];
 /// Folders Chromium keeps beside its caches. A folder named `Cache` only counts as a
 /// rebuildable cache when one of these sits next to it; any other app may keep real
 /// data under that name, so it stays with its Keep parent.
+#[cfg(not(windows))]
 const CHROMIUM_SIBLINGS: [&str; 5] = ["Local Storage", "IndexedDB", "Session Storage", "Network", "Service Worker"];
 /// App caches smaller than this aren't worth listing.
+#[cfg(not(windows))]
 const MIN_APP_CACHE_BYTES: u64 = 20_000_000;
 
+#[cfg(not(windows))]
 fn app_caches(home_node: &Node, home: &str) -> Vec<Finding> {
     let Some(support) = home_node.find("Library/Application Support") else {
         return Vec::new();
@@ -195,6 +204,7 @@ fn is_cloud_folder(name: &str) -> bool {
 /// `in_hidden`: inside a hidden folder (`.terraform`, `.cache`…) or a cloud-synced one. Build folders are
 /// still found there, but big files belong to the tool, so they aren't suggested.
 fn walk(node: &Node, path: &str, now: i64, min_file_bytes: u64, min_age_seconds: i64, in_hidden: bool, findings: &mut Findings) {
+    if cfg!(windows) && is_cloud_folder(&node.name) { return; }
     if OPAQUE_SUFFIXES.iter().any(|suffix| node.name.to_lowercase().ends_with(suffix)) || &*node.name == ".git" {
         return;
     }
@@ -270,7 +280,7 @@ fn build_folder_kind(node: &Node) -> Option<FindingKind> {
         "target" if has_folder(node, "classes") && MAVEN_MARKERS.iter().any(|marker| has_folder(node, marker)) => {
             Some(FindingKind::JavaTarget)
         }
-        ".venv" | "venv" if has_folder(node, "bin") && has_folder(node, "lib") => Some(FindingKind::PythonEnv),
+        ".venv" | "venv" if (has_folder(node, "bin") && has_folder(node, "lib")) || (cfg!(windows) && has_folder(node, "Scripts") && has_folder(node, "Lib")) => Some(FindingKind::PythonEnv),
         ".build" if has_folder(node, "checkouts") || profile_with(&["ModuleCache", "index"]) => Some(FindingKind::SwiftBuild),
         "Pods" if has_folder(node, "Target Support Files") => Some(FindingKind::CocoaPods),
         ".terraform" if has_folder(node, "providers") || has_folder(node, "modules") => Some(FindingKind::Terraform),
@@ -278,7 +288,7 @@ fn build_folder_kind(node: &Node) -> Option<FindingKind> {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(windows)))]
 mod tests {
     use super::*;
 

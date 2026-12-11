@@ -1,3 +1,4 @@
+import { windowsPC, setSystemDrive } from "./platform";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { homeDir } from "@tauri-apps/api/path";
 import { check, type Update } from "@tauri-apps/plugin-updater";
@@ -100,6 +101,7 @@ function App() {
       api.growth(),
       api.exclusions(),
     ]);
+    if (windowsPC) setSystemDrive(nextOverview?.disk?.volumes[0]?.label);
     setHome(nextHome);
     setOverview(nextOverview);
     setApps(nextApps);
@@ -132,9 +134,9 @@ function App() {
 
   useEffect(() => {
     homeDir()
-      .then((path) => setHomePath(path.replace(/\/$/, "")))
+      .then((path) => setHomePath((windowsPC ? path.replace(/\\/g, "/").replace(/^[A-Za-z]:/, "") : path).replace(/\/$/, "")))
       .catch(() => undefined);
-    check()
+    if (!windowsPC) check()
       .then((available) => available && setUpdate(available))
       .catch(() => undefined);
     // In development StrictMode runs this effect twice; a second scan would cancel the first.
@@ -150,7 +152,7 @@ function App() {
   useEffect(() => {
     if (phase !== "scanning") return;
     api.disk().then((disk) => {
-      const dataVolume = disk?.volumes.find((volume) => volume.mountPoint === "/System/Volumes/Data");
+      const dataVolume = disk?.volumes.find((volume) => volume.mountPoint === (windowsPC ? "/" : "/System/Volumes/Data"));
       if (dataVolume) setExpectedBytes(dataVolume.usedBytes);
     });
   }, [phase]);
@@ -158,7 +160,7 @@ function App() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const sheetOpen = reviewPaths !== null || openFix !== null;
-      if (event.metaKey && event.key.toLowerCase() === "r" && phase === "ready" && !sheetOpen) {
+      if ((windowsPC ? event.ctrlKey : event.metaKey) && event.key.toLowerCase() === "r" && phase === "ready" && !sheetOpen) {
         event.preventDefault();
         scan();
       }
@@ -333,7 +335,7 @@ function App() {
         </nav>
         <div className="sidebar-foot">
           {navItem("settings", "Settings", <Settings size={17} />)}
-          {home.fullDiskAccess === false ? (
+          {!windowsPC && (home.fullDiskAccess === false ? (
             <button className="access-pill off" onClick={() => setPhase("access")} title="Allow Full Disk Access">
               <Lock size={14} /> <span className="nav-label">Allow Full Disk Access</span>
             </button>
@@ -341,7 +343,7 @@ function App() {
             <span className="access-pill on">
               <ShieldCheck size={14} /> <span className="nav-label">Full Disk Access on</span>
             </span>
-          )}
+          ))}
         </div>
       </aside>
 
@@ -353,7 +355,7 @@ function App() {
           <span className="toolbar-meta" data-tauri-drag-region>
             {scannedAt && `Scanned ${formatRelative(scannedAt)}`}
           </span>
-          <button className="button button-quiet" onClick={scan} title="Scan again (⌘R)">
+          <button className="button button-quiet" onClick={scan} title={windowsPC ? "Scan again (Ctrl+R)" : "Scan again (⌘R)"}>
             <RotateCw size={15} /> Scan again
           </button>
         </header>

@@ -1,3 +1,4 @@
+import { binName } from "../platform";
 import { useEffect, useState } from "react";
 import { api, type AuditEntry } from "../api";
 import { displayPath, formatBytes, formatCount, formatDateTime } from "../format";
@@ -59,13 +60,13 @@ export function HistoryScreen({ home, refreshKey }: { home: string; refreshKey: 
               {receipt.freed > 0
                 ? `Freed ${formatBytes(receipt.freed)}`
                 : receipt.trashed > 0
-                  ? `${formatBytes(receipt.trashed)} to the Trash`
+                  ? `${formatBytes(receipt.trashed)} to the ${binName}`
                   : "Nothing removed"}
             </span>
           </header>
           <p className="receipt-sub">
             {receipt.trigger} · {formatCount(receipt.entries.length, "item")}
-            {receipt.trashed > 0 && receipt.freed > 0 && ` · ${formatBytes(receipt.trashed)} moved to the Trash`}
+            {receipt.trashed > 0 && receipt.freed > 0 && ` · ${formatBytes(receipt.trashed)} moved to the ${binName}`}
           </p>
           <ul className="receipt-lines">
             {receipt.entries.map((entry, index) => {
@@ -74,7 +75,7 @@ export function HistoryScreen({ home, refreshKey }: { home: string; refreshKey: 
                 <li key={`${entry.path}-${index}`} className={removed ? "" : "skipped"}>
                   <span className="path-text">{displayPath(entry.path, home)}</span>
                   <span className="receipt-status">{entry.status === "trashed"
-                      ? `To Trash · ${formatBytes(entry.bytesFreed)}`
+                      ? `To ${binName} · ${formatBytes(entry.bytesFreed)}`
                       : removed
                         ? formatBytes(entry.bytesFreed)
                         : describeStatus(entry.status)}</span>

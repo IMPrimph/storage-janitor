@@ -1,3 +1,4 @@
+import { device, windowsPC, systemName } from "../platform";
 import { useEffect, useState } from "react";
 import { Check, Lock, ShieldCheck } from "lucide-react";
 import { api } from "../api";
@@ -42,7 +43,7 @@ export function Onboarding({
           <p className="wordmark">
             Storage<b>Janitor</b>
           </p>
-          <h1 className="onboarding-title">See what's using your Mac's storage.</h1>
+          <h1 className="onboarding-title">See what's using your {device}'s storage.</h1>
           <p className="onboarding-lead">
             One scan finds what's taking space, explains each thing in plain English, and tells you
             whether it's safe to delete.
@@ -58,18 +59,18 @@ export function Onboarding({
             </li>
             <li>
               <VerdictChip verdict="keep" />
-              <span>for your files and what macOS needs. We never remove these, unless you uninstall the app they belong to.</span>
+              <span>for your files and what {systemName} needs. {windowsPC ? "Windows manages these files." : "We never remove these, unless you uninstall the app they belong to."}</span>
             </li>
           </ul>
           <p className="onboarding-note">
-            Nothing is removed without your OK. Your files and their names never leave your Mac.
+            Nothing is removed without your OK. Your files and their names never leave your {device}.
           </p>
           <p className="onboarding-note">
-            During the scan, macOS may ask whether StorageJanitor can look in folders such as Documents and Downloads.
-            Allow each one so it can be measured.
+            {windowsPC ? "The scan measures your Windows system drive with your account’s permissions. Protected folders and online-only files are skipped." : <>During the scan, macOS may ask whether StorageJanitor can look in folders such as Documents and Downloads.
+            Allow each one so it can be measured.</>}
           </p>
           <button className="button button-primary button-large" onClick={onScan}>
-            Scan my Mac
+            Scan my {device}
           </button>
         </div>
       </main>
@@ -103,7 +104,7 @@ export function Onboarding({
         <div className="onboarding-actions">
           {access ? (
             <button className="button button-primary button-large" onClick={onScan} >
-              <Check size={18} /> Scan my Mac
+              <Check size={18} /> Scan my {device}
             </button>
           ) : (
             <>

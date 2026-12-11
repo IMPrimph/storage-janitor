@@ -1,3 +1,4 @@
+import { fileManager } from "../platform";
 import { useState } from "react";
 import { AlertTriangle, ChevronDown, Copy, FolderOpen } from "lucide-react";
 import { api, type BoxDetail } from "../api";
@@ -130,7 +131,7 @@ export function ItemList({
                   {item.path && (
                     <div className="item-actions">
                       <button className="button button-quiet" onClick={() => reveal(item.path)}>
-                        <FolderOpen size={15} /> Show in Finder
+                        <FolderOpen size={15} /> Show in {fileManager}
                       </button>
                       <button className="button button-quiet" onClick={() => copyPath(item.path)}>
                         <Copy size={15} /> {copiedPath === item.path ? "Copied" : "Copy path"}

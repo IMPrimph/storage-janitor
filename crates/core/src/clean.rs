@@ -1,9 +1,14 @@
 use crate::running::RunningApps;
 use crate::tier::Tier;
+#[cfg(windows)]
+use crate::windows_os::{bytes_on_disk, is_protected as is_root_owned, recycle as move_to_trash};
 use serde::{Deserialize, Serialize};
+#[cfg(not(windows))]
 use std::collections::HashSet;
+#[cfg(not(windows))]
 use std::os::unix::fs::MetadataExt;
 use std::path::{Component, Path, PathBuf};
+#[cfg(not(windows))]
 use walkdir::WalkDir;
 
 /// Why a removal was refused by one of the Cleaner's guards.
@@ -108,6 +113,12 @@ impl Cleaner {
         // allowed root (never the root itself). If the parent is inside a root but
         // the resolved path is not, a symlink is escaping; otherwise the path is
         // simply out of bounds. A path that can't be resolved is out of bounds.
+        #[cfg(windows)]
+        let native = crate::windows_os::native(path);
+        #[cfg(windows)]
+        let Some(path) = native.as_ref().and_then(|p| p.to_str()) else {
+            return Some(CleanRejection::OutsideAllowedRoots);
+        };
         let Some(resolved) = canonical(path) else {
             return Some(CleanRejection::OutsideAllowedRoots);
         };
@@ -145,13 +156,18 @@ impl Cleaner {
             };
         }
 
+        let reported_path = path.to_string();
+        #[cfg(windows)]
+        let native = crate::windows_os::native(path).expect("validated by rejection");
+        #[cfg(windows)]
+        let path = native.to_str().expect("validated by rejection");
         let bytes = bytes_on_disk(Path::new(path));
         let removed = match (disposal, &self.trash) {
             (Disposal::Trash, Some(trash)) => move_to_trash(Path::new(path), trash).map(|_| CleanOutcome::Trashed { bytes }),
             _ => remove_path(path).map(|_| CleanOutcome::Deleted { bytes_freed: bytes }),
         };
         CleanResult {
-            path: path.to_string(),
+            path: reported_path,
             // A folder delete that fails half-way has already removed some files:
             // measure what is left so the record says what actually went.
             outcome: removed.unwrap_or_else(|removal_error| CleanOutcome::Failed {
@@ -174,6 +190,7 @@ impl Cleaner {
 /// overwriting what's already there.
 /// ponytail: a plain rename, so Finder's "Put Back" isn't available; switch to
 /// NSFileManager.trashItem if users ask for it.
+#[cfg(not(windows))]
 fn move_to_trash(path: &Path, trash: &Path) -> std::io::Result<PathBuf> {
     use std::os::unix::ffi::OsStrExt;
     std::fs::create_dir_all(trash)?;
@@ -207,6 +224,7 @@ fn move_to_trash(path: &Path, trash: &Path) -> std::io::Result<PathBuf> {
     Err(std::io::Error::other("too many items with this name in the Trash"))
 }
 
+#[cfg(not(windows))]
 fn is_root_owned(path: &str) -> bool {
     std::fs::metadata(path)
         .map(|metadata| metadata.uid() == 0)
@@ -238,6 +256,7 @@ fn canonical(path: &str) -> Option<PathBuf> {
 /// Bytes on disk of everything at `path` (allocated blocks, as the scan counts them),
 /// not following symlinks; a file with several hard links inside counts once.
 /// 0 if nothing is there.
+#[cfg(not(windows))]
 fn bytes_on_disk(path: &Path) -> u64 {
     let mut counted_links: HashSet<(u64, u64)> = HashSet::new();
     WalkDir::new(path)
@@ -251,7 +270,7 @@ fn bytes_on_disk(path: &Path) -> u64 {
         .sum()
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(windows)))]
 mod tests {
     use super::*;
     use std::fs;

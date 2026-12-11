@@ -1,0 +1,304 @@
+{
+  "categories": [
+    {
+      "id": "system",
+      "name": "System & reserved",
+      "description": "Windows, its recovery files and system-managed storage."
+    },
+    {
+      "id": "applications",
+      "name": "Installed apps",
+      "description": "Program files on the system drive."
+    },
+    {
+      "id": "app_data",
+      "name": "App data",
+      "description": "Settings and files used by Windows apps."
+    },
+    {
+      "id": "caches",
+      "name": "App caches",
+      "description": "Downloads and graphics data that apps can build again."
+    },
+    {
+      "id": "temporary",
+      "name": "Temporary files",
+      "description": "Working files that may still be in use."
+    },
+    {
+      "id": "downloads",
+      "name": "Downloads",
+      "description": "Files saved in your Downloads folder."
+    },
+    {
+      "id": "documents",
+      "name": "Documents & desktop",
+      "description": "Your work, documents and desktop files."
+    },
+    {
+      "id": "photos",
+      "name": "Pictures & videos",
+      "description": "Photos, videos and their libraries."
+    },
+    {
+      "id": "music",
+      "name": "Music",
+      "description": "Music saved on this PC."
+    },
+    {
+      "id": "cloud",
+      "name": "Cloud storage",
+      "description": "Files in a cloud sync folder."
+    },
+    {
+      "id": "trash",
+      "name": "Recycle Bin",
+      "description": "Files Windows is holding for restoration."
+    },
+    {
+      "id": "home_other",
+      "name": "Other files",
+      "description": "Other readable files on the system drive."
+    }
+  ],
+  "locations": [
+    {
+      "path": "/",
+      "category": "home_other",
+      "boxes": "children",
+      "title": "Other files",
+      "verdict": "keep",
+      "description": "Other readable files on the system drive."
+    },
+    {
+      "path": "/Windows",
+      "category": "system",
+      "boxes": "self",
+      "title": "System & reserved",
+      "verdict": "keep",
+      "description": "Windows, its recovery files and system-managed storage."
+    },
+    {
+      "path": "/Recovery",
+      "category": "system",
+      "boxes": "self",
+      "title": "System & reserved",
+      "verdict": "keep",
+      "description": "Windows, its recovery files and system-managed storage."
+    },
+    {
+      "path": "/System Volume Information",
+      "category": "system",
+      "boxes": "self",
+      "title": "System & reserved",
+      "verdict": "keep",
+      "description": "Windows, its recovery files and system-managed storage."
+    },
+    {
+      "path": "/hiberfil.sys",
+      "category": "system",
+      "boxes": "self",
+      "title": "System & reserved",
+      "verdict": "keep",
+      "description": "Windows, its recovery files and system-managed storage."
+    },
+    {
+      "path": "/pagefile.sys",
+      "category": "system",
+      "boxes": "self",
+      "title": "System & reserved",
+      "verdict": "keep",
+      "description": "Windows, its recovery files and system-managed storage."
+    },
+    {
+      "path": "/swapfile.sys",
+      "category": "system",
+      "boxes": "self",
+      "title": "System & reserved",
+      "verdict": "keep",
+      "description": "Windows, its recovery files and system-managed storage."
+    },
+    {
+      "path": "/Boot",
+      "category": "system",
+      "boxes": "self",
+      "title": "System & reserved",
+      "verdict": "keep",
+      "description": "Windows, its recovery files and system-managed storage."
+    },
+    {
+      "path": "/Program Files",
+      "category": "applications",
+      "boxes": "children",
+      "title": "Installed apps",
+      "verdict": "keep",
+      "description": "Program files on the system drive."
+    },
+    {
+      "path": "/Program Files (x86)",
+      "category": "applications",
+      "boxes": "children",
+      "title": "Installed apps",
+      "verdict": "keep",
+      "description": "Program files on the system drive."
+    },
+    {
+      "path": "/ProgramData",
+      "category": "app_data",
+      "boxes": "children",
+      "title": "App data",
+      "verdict": "keep",
+      "description": "Settings and files used by Windows apps."
+    },
+    {
+      "path": "/$Recycle.Bin",
+      "category": "trash",
+      "boxes": "self",
+      "title": "Recycle Bin",
+      "verdict": "keep",
+      "description": "Open the Recycle Bin in Windows to restore or empty it."
+    },
+    {
+      "path": "~",
+      "category": "home_other",
+      "boxes": "children",
+      "title": "Other files",
+      "verdict": "keep",
+      "description": "Other readable files on the system drive."
+    },
+    {
+      "path": "~/Documents",
+      "category": "documents",
+      "boxes": "children",
+      "title": "Documents & desktop",
+      "verdict": "keep",
+      "description": "Your work, documents and desktop files."
+    },
+    {
+      "path": "~/Desktop",
+      "category": "documents",
+      "boxes": "children",
+      "title": "Documents & desktop",
+      "verdict": "keep",
+      "description": "Your work, documents and desktop files."
+    },
+    {
+      "path": "~/Downloads",
+      "category": "downloads",
+      "boxes": "children",
+      "title": "Downloads",
+      "verdict": "review",
+      "description": "Files saved in your Downloads folder."
+    },
+    {
+      "path": "~/Music",
+      "category": "music",
+      "boxes": "children",
+      "title": "Music",
+      "verdict": "keep",
+      "description": "Music saved on this PC."
+    },
+    {
+      "path": "~/Videos",
+      "category": "photos",
+      "boxes": "children",
+      "title": "Pictures & videos",
+      "verdict": "keep",
+      "description": "Photos, videos and their libraries."
+    },
+    {
+      "path": "~/Pictures",
+      "category": "photos",
+      "boxes": "children",
+      "title": "Pictures & videos",
+      "verdict": "keep",
+      "description": "Photos, videos and their libraries."
+    },
+    {
+      "path": "~/OneDrive",
+      "category": "cloud",
+      "boxes": "children",
+      "title": "Cloud storage",
+      "verdict": "keep",
+      "description": "Files in a cloud sync folder."
+    },
+    {
+      "path": "~/AppData/Local",
+      "category": "app_data",
+      "boxes": "children",
+      "title": "App data",
+      "verdict": "keep",
+      "description": "Settings and files used by Windows apps."
+    },
+    {
+      "path": "~/AppData/Roaming",
+      "category": "app_data",
+      "boxes": "children",
+      "title": "App data",
+      "verdict": "keep",
+      "description": "Settings and files used by Windows apps."
+    },
+    {
+      "path": "~/AppData/LocalLow",
+      "category": "app_data",
+      "boxes": "children",
+      "title": "App data",
+      "verdict": "keep",
+      "description": "Settings and files used by Windows apps."
+    },
+    {
+      "path": "~/AppData/Local/Temp",
+      "category": "temporary",
+      "boxes": "children",
+      "title": "Temporary files",
+      "verdict": "keep",
+      "description": "Apps and installers may still need these files. Review temporary files in Windows Storage settings."
+    },
+    {
+      "path": "~/AppData/Local/npm-cache/_cacache",
+      "category": "caches",
+      "boxes": "self",
+      "title": "npm download cache",
+      "verdict": "safe",
+      "description": "Downloaded content that the app can fetch again.",
+      "apps": [
+        "node.exe"
+      ]
+    },
+    {
+      "path": "~/AppData/Local/pip/Cache",
+      "category": "caches",
+      "boxes": "self",
+      "title": "Python package cache",
+      "verdict": "safe",
+      "description": "Downloaded content that the app can fetch again.",
+      "apps": [
+        "python.exe",
+        "pip.exe"
+      ]
+    },
+    {
+      "path": "~/AppData/Local/Google/Chrome/User Data/*/Cache/Cache_Data",
+      "category": "caches",
+      "boxes": "self",
+      "title": "Chrome web cache",
+      "verdict": "safe",
+      "description": "Downloaded content that the app can fetch again.",
+      "apps": [
+        "chrome.exe"
+      ]
+    },
+    {
+      "path": "~/AppData/Local/Microsoft/Edge/User Data/*/Cache/Cache_Data",
+      "category": "caches",
+      "boxes": "self",
+      "title": "Edge web cache",
+      "verdict": "safe",
+      "description": "Downloaded content that the app can fetch again.",
+      "apps": [
+        "msedge.exe",
+        "msedgewebview2.exe"
+      ]
+    }
+  ]
+}

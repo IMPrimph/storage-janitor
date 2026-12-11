@@ -16,6 +16,26 @@ safe removal (delete what rebuilds itself, Trash the rest). See
 [`docs/plans/2026-09-29-full-disk-explainer.md`](docs/plans/2026-09-29-full-disk-explainer.md)
 and `CLAUDE.md` §3–4 for the architecture and safety model.
 
+## Windows x64 test build
+
+StorageJanitor can also scan the Windows system drive. It measures allocated file space, counts hard links once and skips junctions, offline files and cloud placeholders. The storage breakdown includes Windows system files, installed programs, app data, caches, temporary files, personal folders, the Recycle Bin and unmeasured space. Folder names and rules determine the breakdown, so category totals can differ from Windows Settings.
+
+The Windows app shares the folder map, growth comparison, exclusions, cleanup preview and removal history with the Mac app. It sends review items to the Windows Recycle Bin. File Explorer reveals a selected file. Windows Settings handles software uninstallation and system cleanup. The Apps list reads registered desktop programs. Last-used dates and leftover-app suggestions are unavailable on Windows. Low-disk and memory warnings are optional per-user background processes. History lives in `%LOCALAPPDATA%\StorageJanitor`. This test installer is unsigned and uses manual updates.
+
+**Develop on a Mac.** For the Windows screens with synthetic data, run `npm ci` and `npm run dev:windows-ui`. For an x64 installer, install the cross-compiler once and build:
+
+```sh
+brew install mingw-w64 nsis
+rustup target add x86_64-pc-windows-gnu
+npm run build:windows
+```
+
+The installer is `target/x86_64-pc-windows-gnu/release/bundle/nsis/StorageJanitor_1.0.0_x64-setup.exe`. Send the **setup executable** to the tester. It includes the WebView2 loader and can install the runtime if needed.
+
+**Develop on Windows.** Install Node 22, stable Rust with the x64 MSVC target, Visual Studio C++ Build Tools with the Windows SDK, and WebView2. Run `npm ci`, then `npm run tauri dev`. Use `cargo test --locked --workspace` for native tests and `npm run build:windows` for the installer. GitHub Actions builds and tests the same MSVC target and uploads the installer as a workflow artifact. [Tauri Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows)
+
+**First PC test.** Install as your usual user, scan the drive and compare its capacity and free space with File Explorer. StorageJanitor uses decimal GB. For a reversible check, put a disposable file larger than 1 MiB in Downloads, scan again, select it under Downloads and check the Recycle Bin preview. Confirm, check History, then restore the file from the Recycle Bin. Test the optional watchers by enabling them in Settings, closing the app and reopening it.
+
 ## Running it on another Mac
 
 There is no `.env` file and none is needed: the app has no server, no API keys and no accounts.

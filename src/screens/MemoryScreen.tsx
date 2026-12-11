@@ -1,9 +1,10 @@
+import { windowsPC, device } from "../platform";
 import { useEffect, useState } from "react";
 import { api, type MemoryHistory, type MemoryNow, type MemoryRestart, type MemoryWatch } from "../api";
 import { formatBytes, formatDateTime } from "../format";
 
 const MEMORY_WATCH_TEXT =
-  "Checks memory every few seconds in the background, without keeping StorageJanitor open, and warns you when an app grows fast or memory runs low. It also keeps a few days of app names and sizes on this Mac, so a freeze can be explained afterwards. Nothing leaves your Mac, and it never quits anything by itself.";
+  `Checks memory every few seconds in the background, without keeping StorageJanitor open, and warns you when an app grows fast or memory runs low. It also keeps a few days of app names and sizes on this ${device}, so a freeze can be explained afterwards. Nothing leaves your ${device}, and it never quits anything by itself.`;
 
 const REFRESH_MILLISECONDS = 5000;
 const PRESSURE_LOW = 2;
@@ -11,12 +12,12 @@ const PRESSURE_CRITICAL = 4;
 
 function statusOf(pressure: number): { title: string; detail: string; tone: string } {
   if (pressure >= PRESSURE_CRITICAL) {
-    return { title: "Memory is critically low", detail: "Your Mac may freeze soon. Save your work and quit what you can.", tone: "critical" };
+    return { title: "Memory is critically low", detail: `Your ${device} may freeze soon. Save your work and quit what you can.`, tone: "critical" };
   }
   if (pressure >= PRESSURE_LOW) {
-    return { title: "Memory is running low", detail: "Quit what you don't need to keep your Mac responsive.", tone: "low" };
+    return { title: "Memory is running low", detail: `Quit what you don't need to keep your ${device} responsive.`, tone: "low" };
   }
-  return { title: "Memory is fine", detail: "Your Mac has room for what's running.", tone: "" };
+  return { title: "Memory is fine", detail: `Your ${device} has room for what's running.`, tone: "" };
 }
 
 /** The switch, on this screen and in Settings. It shows what macOS says, not just what was asked for. */
@@ -57,7 +58,7 @@ export function MemoryWatchSwitch() {
   return (
     <label className="settings-row">
       <span className="settings-text">
-        <span className="item-name">Warn me before my Mac runs out of memory</span>
+        <span className="item-name">Warn me before my {device} runs out of memory</span>
         <span className="item-meta">{MEMORY_WATCH_TEXT}</span>
         {(error || stopped) && (
           <span className="inline-error" role="alert">
@@ -122,7 +123,7 @@ export function MemoryScreen() {
         </div>
         <p className="list-description" role="status">
           {status.detail}
-          {now.swapUsed > 0 && ` macOS has moved ${formatBytes(now.swapUsed)} of memory to disk.`}
+          {windowsPC ? ` ${now.freePercent}% of physical memory is available.` : now.swapUsed > 0 && ` macOS has moved ${formatBytes(now.swapUsed)} of memory to disk.`}
         </p>
       </header>
 
@@ -140,7 +141,7 @@ export function MemoryScreen() {
         <h2 id="memory-apps-title" className="section-title">
           Using the most now
         </h2>
-        <p className="section-note">Each app counts with all its helpers, so every Chrome tab is part of Google Chrome. In Chrome, Window ▸ Task Manager shows which tab.</p>
+        <p className="section-note">{windowsPC ? "Processes with the same executable name are grouped. Open Task Manager for individual processes." : <>Each app counts with all its helpers, so every Chrome tab is part of Google Chrome. In Chrome, Window ▸ Task Manager shows which tab.</>}</p>
         <ul className="memory-apps">
           {now.apps.map((app) => (
             <li key={app.name}>
@@ -188,7 +189,7 @@ export function MemoryScreen() {
       )}
 
       {history && history.restarts.length === 0 && (
-        <p className="empty-note">With the warning on, if your Mac freezes and you have to restart it, this screen will show what was growing just before.</p>
+        <p className="empty-note">With the warning on, if your {device} freezes and you have to restart it, this screen will show what was growing just before.</p>
       )}
     </div>
   );
@@ -201,7 +202,7 @@ function RestartRecord({ restart }: { restart: MemoryRestart }) {
       <h3 className="memory-restart-title">{whenOf(restart.time)}</h3>
       <p className="memory-restart-note">
         {short
-          ? `Memory was ${restart.pressure >= PRESSURE_CRITICAL ? "critically low" : "running low"}, with ${formatBytes(restart.swapUsed)} moved to disk. This may be why your Mac froze.`
+          ? `Memory was ${restart.pressure >= PRESSURE_CRITICAL ? "critically low" : "running low"}, with ${formatBytes(restart.swapUsed)} moved to disk. This may be why your ${device} froze.`
           : "Memory looked fine, so this restart probably wasn't a memory problem."}
       </p>
       <ul className="memory-restart-apps">

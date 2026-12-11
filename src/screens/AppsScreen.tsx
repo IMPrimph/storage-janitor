@@ -1,3 +1,4 @@
+import { windowsPC } from "../platform";
 import { useEffect, useState } from "react";
 import { AppWindow } from "lucide-react";
 import { api, type AppRow, type BoxDetail } from "../api";
@@ -76,6 +77,7 @@ export function AppsScreen({
   onToggleData: (app: AppRow) => void;
 }) {
   const [sort, setSort] = useState<Sort>("size");
+  const [settingsError, setSettingsError] = useState<string | null>(null);
   if (!apps) return <p className="empty-note">Loading apps…</p>;
 
   const sorted = [...apps].sort((left, right) => {
@@ -95,12 +97,16 @@ export function AppsScreen({
         <div>
           <h1 className="list-title">Apps</h1>
           <p className="list-description">
-            What each app really takes. That's the app itself plus everything it stored: settings, caches, and
+            {windowsPC ? "Registered desktop apps on this PC. Sizes come from the scan or the installer. Windows Settings manages uninstalling apps." : <>What each app really takes. That's the app itself plus everything it stored: settings, caches, and
             anything you made or downloaded inside it. Removing an app moves both to the Trash, unless you
-            untick its data.
+            untick its data.</>}
           </p>
         </div>
       </header>
+      {windowsPC && <>
+        <button className="button button-quiet" onClick={() => api.runFix("apps").catch(e => setSettingsError(String(e)))}>Open installed apps in Settings</button>
+        {settingsError && <p role="alert" className="inline-error">{settingsError}</p>}
+      </>}
       <div className="list-toolbar">
         <div className="segmented" role="group" aria-label="Sort">
           {(
@@ -109,7 +115,7 @@ export function AppsScreen({
               ["lastUsed", "Least used"],
               ["name", "Name"],
             ] as [Sort, string][]
-          ).map(([id, label]) => (
+          ).filter(([id]) => !windowsPC || id !== "lastUsed").map(([id, label]) => (
             <button key={id} className={sort === id ? "active" : ""} aria-pressed={sort === id} onClick={() => setSort(id)}>
               {label}
             </button>
@@ -123,25 +129,25 @@ export function AppsScreen({
           return (
             <li key={app.path} className={`item-row${checked ? " checked" : ""}`}>
               <div className="item-line app-line">
-                <span className="item-check">
+                {!windowsPC && <span className="item-check">
                   {!app.needsAdmin && (
                     <input type="checkbox" checked={checked} onChange={() => onToggleApp(app)} aria-label={`Select ${app.name}`} />
                   )}
-                </span>
-                <AppIcon path={app.path} />
+                </span>}
+                {windowsPC ? <AppWindow size={20} aria-hidden="true" /> : <AppIcon path={app.path} />}
                 <span className="item-text">
                   <span className="item-name">{app.name}</span>
-                  <span className="item-meta" title={app.needsAdmin ? "Removing it needs your password, so drag it to the Trash in Finder." : undefined}>
-                    {lastOpened(app.lastUsed)}
-                    {app.needsAdmin && " · remove in Finder"}
+                  <span className="item-meta" title={!windowsPC && app.needsAdmin ? "Removing it needs your password, so drag it to the Trash in Finder." : undefined}>
+                    {windowsPC ? (app.bytes ? "Registered desktop app" : "Size unavailable") : lastOpened(app.lastUsed)}
+                    {!windowsPC && app.needsAdmin && " · remove in Finder"}
                   </span>
                 </span>
                 <span className="app-split">
-                  App {formatBytes(app.bytes)}
+                  App {windowsPC && !app.bytes ? "—" : formatBytes(app.bytes)}
                   {app.dataBytes > 0 && ` · data ${formatBytes(app.dataBytes)}`}
                 </span>
                 <span className="size-cell">
-                  {formatBytes(total)}
+                  {windowsPC && !total ? "—" : formatBytes(total)}
                   <span className="magnitude" style={{ width: barWidth(total, largest) }} />
                 </span>
               </div>

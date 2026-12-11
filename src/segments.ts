@@ -1,3 +1,4 @@
+import { windowsPC } from "./platform";
 import type { Overview } from "./api";
 import { formatBytes } from "./format";
 
@@ -34,18 +35,18 @@ export function diskSegments(overview: Overview): Segment[] {
     segments.push({
       id: "not_visible",
       // "Yet" is only true while Full Disk Access is off; with it on, nothing more can be read.
-      name: overview.fullDiskAccess === false ? "Not checked yet" : "Only macOS can read",
-      description: overview.fullDiskAccess === false
+      name: windowsPC ? "Unmeasured space" : overview.fullDiskAccess === false ? "Not checked yet" : "Only macOS can read",
+      description: windowsPC ? "Protected folders, filesystem overhead, skipped links and space outside the scan." : overview.fullDiskAccess === false
         ? "Folders macOS keeps private until you allow Full Disk Access (like Photos and Mail), plus macOS's own."
         : "Folders only macOS itself can read, like its own databases and other accounts' files.",
       bytes: overview.notVisibleBytes,
       kind: "not_visible",
       // Without access this may hold Photos or Mail, which macOS doesn't count as System Data.
-      systemData: overview.fullDiskAccess !== false,
+      systemData: !windowsPC && overview.fullDiskAccess !== false,
     });
   }
   const disk = overview.disk;
-  if (disk) {
+  if (disk && !windowsPC) {
     const systemVolumes = disk.volumes.filter((volume) => volume.mountPoint !== "/System/Volumes/Data");
     const macosBytes =
       systemVolumes.reduce((sum, volume) => sum + volume.usedBytes, 0) + disk.otherVolumesBytes;

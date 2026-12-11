@@ -53,7 +53,11 @@ impl Snapshot {
     pub fn scan(home: &str, progress: &ScanProgress) -> Self {
         let (tree, apps) = std::thread::scope(|scope| {
             let apps = scope.spawn(|| installed_apps(&app_folders(Path::new(home))));
-            let tree = tree::scan(Path::new(DATA_MOUNT), progress);
+            #[cfg(not(windows))]
+            let root = Path::new(DATA_MOUNT).to_owned();
+            #[cfg(windows)]
+            let root = storage_janitor_core::windows_os::system_root();
+            let tree = tree::scan(&root, progress);
             (tree, apps.join().unwrap_or_default())
         });
         let running = RunningApps::current();
@@ -177,7 +181,7 @@ impl Snapshot {
 
     /// An app the user installed (not part of macOS) at `path`.
     pub fn installed_app(&self, path: &str) -> Option<&InstalledApp> {
-        self.apps.iter().find(|app| app.path == path && !app.path.starts_with("/System/"))
+        self.apps.iter().find(|app| !cfg!(windows) && app.path == path && !app.path.starts_with("/System/"))
     }
 
     /// An installed app as a list item, whether or not it has an inventory entry of its
@@ -213,7 +217,7 @@ impl Snapshot {
     /// Data an app that's no longer installed left behind (only in your home
     /// folder — the only place we can remove it from).
     fn is_leftover(&self, item: &InventoryBox) -> bool {
-        item.path.starts_with(&format!("{}/", self.home))
+        !cfg!(windows) && item.path.starts_with(&format!("{}/", self.home))
             && APP_DATA_CATEGORIES.contains(&self.location(item).category.as_str())
             && is_leftover(&item.name, &self.known_ids)
     }
@@ -524,7 +528,7 @@ pub fn home(
     safe.retain(|item| !is_excluded(&item.path, excluded));
     safe.sort_by_key(|item| std::cmp::Reverse(item.bytes));
 
-    let installers = [".dmg", ".pkg", ".zip", ".iso", ".xip"];
+    let installers: &[&str] = if cfg!(windows) { &[".exe", ".msi", ".msix", ".zip", ".iso"] } else { &[".dmg", ".pkg", ".zip", ".iso", ".xip"] };
     let now = chrono::Utc::now();
     let unused_apps: Vec<BoxDetail> = snapshot
         .apps
@@ -545,7 +549,7 @@ pub fn home(
             "trash",
             "Empty the Trash",
             "Files you already deleted. They keep using space until the Trash is emptied.".into(),
-            details_in("trash", &|_| true),
+            details_in("trash", &|_| !cfg!(windows)),
         ),
         recommendation(
             "backups",
@@ -576,7 +580,7 @@ pub fn home(
         recommendation(
             "large_files",
             "Large files you haven't changed in 6 months",
-            "Big files in your folders. Check whether you still need them; they go to the Trash, so you can get them back.".into(),
+            (if cfg!(windows) { "Review large files in your profile before moving them to the Recycle Bin." } else { "Big files in your folders. Check whether you still need them; they go to the Trash, so you can get them back." }).into(),
             snapshot.findings.large_old_files.iter().map(|finding| snapshot.finding_detail(finding)).collect(),
         ),
         recommendation(
@@ -742,6 +746,17 @@ pub struct Fix {
     commands: Vec<String>,
 }
 
+#[cfg(windows)]
+pub fn windows_fixes() -> Vec<Fix> {
+    [("storage", "Windows Storage settings", "Review temporary files, update files and Storage Sense.", "Open Storage settings"),
+     ("bin", "Recycle Bin", "Restore items or empty the bin to reclaim their space.", "Open Recycle Bin")]
+        .into_iter().map(|(id, title, detail, action)| Fix {
+            id: id.into(), title: title.into(), detail: detail.into(), bytes: None, action: Some(action.into()),
+            consequence: "Windows opens a separate window where you can review and choose items.".into(),
+            needs_password: false, removes: false, commands: Vec::new(),
+        }).collect()
+}
+
 /// A healthy index is a few GB: below this much unreadable space it can't be unusually large.
 const SPOTLIGHT_WORTH_CHECKING: u64 = 10_000_000_000;
 const SWAP_WORTH_MENTIONING: u64 = 2_000_000_000;
@@ -833,7 +848,10 @@ pub fn apps(snapshot: &Snapshot) -> Vec<AppRow> {
         .map(|app| {
             let data = snapshot.app_data(app);
             AppRow {
+                #[cfg(not(windows))]
                 bytes: snapshot.size_at(&app.path),
+                #[cfg(windows)]
+                bytes: { let measured = snapshot.size_at(&app.path); if measured > 0 { measured } else { app.estimated_bytes } },
                 data_bytes: data.iter().map(|item| item.bytes).sum(),
                 data: data
                     .iter()
@@ -987,6 +1005,7 @@ pub fn plan_removal(snapshot: &Snapshot, path: &str, always_trash: bool, request
 
 /// The app among `requested` whose data `path` is, if any: that data only goes with it.
 pub fn requested_app_of<'a>(snapshot: &'a Snapshot, path: &str, requested: &[String]) -> Option<&'a InstalledApp> {
+    if cfg!(windows) { return None; }
     snapshot
         .apps
         .iter()
@@ -1038,7 +1057,7 @@ pub fn forget_removed(snapshot: &mut Snapshot, removed: &[&str], deleted_bytes: 
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(windows)))]
 mod tests {
     use super::*;
     use std::fs;

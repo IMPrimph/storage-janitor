@@ -1,3 +1,4 @@
+import { windowsPC, drivePath } from "./platform";
 
 // Decimal units (1 GB = 1000³ bytes) — the same numbers Finder and System Settings show.
 const UNITS = ["bytes", "KB", "MB", "GB", "TB"];
@@ -42,6 +43,7 @@ export function barWidth(bytes: number, largest: number): string {
 
 /** "/Users/you/Library/Caches" → "~/Library/Caches" for display. */
 export function displayPath(path: string, home: string): string {
+  if (windowsPC) return drivePath(path);
   return home && path.startsWith(home) ? `~${path.slice(home.length)}` : path;
 }
 

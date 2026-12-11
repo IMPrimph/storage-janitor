@@ -7,6 +7,7 @@ pub mod access;
 pub mod apps;
 pub mod audit;
 pub mod clean;
+#[cfg_attr(windows, path = "windows/fastwalk.rs")]
 pub mod fastwalk;
 pub mod findings;
 pub mod fixes;
@@ -17,4 +18,10 @@ pub mod memwatch;
 pub mod running;
 pub mod tier;
 pub mod tree;
+#[cfg_attr(windows, path = "windows/volume.rs")]
 pub mod volume;
+
+#[cfg(windows)]
+pub mod windows_os;
+mod directory;
+mod disk;

@@ -1927,3 +1927,29 @@ button.map-cell:hover {
 .memory-alerts .item-name {
   white-space: normal;
 }
+
+/* The Windows shell has a native title bar above the webview. */
+.windows-pc .sidebar-drag { height: 12px; }
+.windows-pc .apps > .button { align-self: flex-start; }
+.windows-pc .storage-bar .bracket-rail:empty { display: none; }
+.windows-pc .app-line { padding-left: 12px; }
+.windows-pc .suggestion { grid-template-columns: minmax(0, 1fr) auto auto; }
+
+@media (max-width: 600px) {
+  .windows-pc .app { grid-template-columns: 48px minmax(0, 1fr); }
+  .windows-pc .content { padding: 20px 14px 30px; }
+  .windows-pc .toolbar { padding-inline: 12px; }
+  .windows-pc .file-main { grid-template-columns: 16px minmax(0, 1fr) auto; gap: 6px; padding-inline: 3px; }
+  .windows-pc .file-main > :nth-child(3) { grid-column: 2; grid-row: 2; justify-self: start; }
+  .windows-pc .file-main .size-cell { grid-column: 3; grid-row: 1; }
+  .windows-pc .file-main .row-chevron { display: none; }
+  .windows-pc .file-main .item-name, .windows-pc .category-row .item-name { white-space: normal; }
+  .windows-pc .suggestion { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+  .windows-pc .suggestion-action { grid-column: 1 / -1; justify-content: flex-start; }
+  .windows-pc .category-row { gap: 7px; padding-inline: 4px; }
+  .windows-pc .tab { padding-inline: 6px; flex: 1; }
+  .windows-pc .settings-row { flex-wrap: wrap; }
+  .windows-pc .settings-text { flex: 1 1 170px; }
+  .windows-pc .settings-text .item-name { white-space: normal; }
+  .windows-pc .app-line { gap: 6px; }
+}

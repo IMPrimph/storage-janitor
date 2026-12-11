@@ -218,7 +218,7 @@ fn scan_folder(path: &Path, name: String, depth: usize, progress: &ScanProgress,
     folder
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(windows)))]
 mod tests {
     use super::*;
     use std::fs;

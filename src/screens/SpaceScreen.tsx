@@ -1,3 +1,4 @@
+import { device, windowsPC } from "../platform";
 import { useEffect, useRef } from "react";
 import { ChevronRight, Lock } from "lucide-react";
 import type { BoxDetail, Growth, Overview } from "../api";
@@ -74,6 +75,9 @@ export function SpaceScreen({
         </h1>
       </header>
       <StorageBar segments={segments} totalBytes={total} onOpen={openSegment} />
+      {windowsPC && overview.unreadableFolders > 0 && (
+        <p className="section-note">{overview.unreadableFolders.toLocaleString()} folders had protected, unavailable, or linked items. Their unmeasured space is included in the drive total.</p>
+      )}
       {overview.fullDiskAccess === false && overview.notVisibleBytes > 0 && (
         <div className="notice">
           <Lock size={18} aria-hidden="true" />
@@ -125,7 +129,7 @@ export function SpaceScreen({
       <div id="space-panel" role="tabpanel" aria-labelledby={`space-tab-${tab}`}>
         {tab === "biggest" && (
           <section aria-label="Biggest items">
-            <p className="section-note">The largest things on your Mac, whatever folder they're in. Open one to see what it is.</p>
+            <p className="section-note">The largest things on your {device}, whatever folder they're in. Open one to see what it is.</p>
             <ItemList items={overview.biggest} selection={selection} onToggle={onToggle} home={home} showCategory />
           </section>
         )}
