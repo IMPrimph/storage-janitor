@@ -27,7 +27,7 @@ jobs:
       - uses: swatinem/rust-cache@v2
       - run: npm ci
       - run: npm run build
-      - run: cargo test --locked --workspace
+      - run: cargo test --release --locked --workspace --target x86_64-pc-windows-msvc
       - run: npm run build:windows
       - name: Install the per-user build and open its window
         shell: pwsh

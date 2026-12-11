@@ -85,28 +85,37 @@ pub fn file_info(path: &Path) -> Option<(u64, u64, u32)> {
 
 // Keep the token buffer alive while comparing its embedded SID. File owners
 // such as SYSTEM, TrustedInstaller and other accounts fail this check.
-fn owned_by_current_user(path: &Path) -> bool {
-    use windows::Win32::Foundation::{CloseHandle, LocalFree, HLOCAL};
-    use windows::Win32::Security::Authorization::{GetNamedSecurityInfoW, SE_FILE_OBJECT};
+fn current_user_sid() -> Option<windows::Win32::Security::PSID> {
+    use windows::Win32::Foundation::CloseHandle;
     use windows::Win32::Security::*;
     use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
     static TOKEN: std::sync::OnceLock<Option<Vec<usize>>> = std::sync::OnceLock::new();
-    let Some(buffer) = TOKEN.get_or_init(|| unsafe {
-        let mut token = HANDLE::default();
-        OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token).ok()?;
-        let mut len = 0;
-        let _ = GetTokenInformation(token, TokenUser, None, 0, &mut len);
-        let mut buffer = vec![0usize; (len as usize).div_ceil(std::mem::size_of::<usize>())];
-        let result = GetTokenInformation(
-            token,
-            TokenUser,
-            Some(buffer.as_mut_ptr().cast()),
-            len,
-            &mut len,
-        );
-        let _ = CloseHandle(token);
-        result.ok().map(|_| buffer)
-    }) else {
+    let buffer = TOKEN
+        .get_or_init(|| unsafe {
+            let mut token = HANDLE::default();
+            OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token).ok()?;
+            let mut len = 0;
+            let _ = GetTokenInformation(token, TokenUser, None, 0, &mut len);
+            let mut buffer = vec![0usize; (len as usize).div_ceil(std::mem::size_of::<usize>())];
+            let result = GetTokenInformation(
+                token,
+                TokenUser,
+                Some(buffer.as_mut_ptr().cast()),
+                len,
+                &mut len,
+            );
+            let _ = CloseHandle(token);
+            result.ok().map(|_| buffer)
+        })
+        .as_ref()?;
+    Some(unsafe { (*buffer.as_ptr().cast::<TOKEN_USER>()).User.Sid })
+}
+
+fn owned_by_current_user(path: &Path) -> bool {
+    use windows::Win32::Foundation::{LocalFree, HLOCAL};
+    use windows::Win32::Security::Authorization::{GetNamedSecurityInfoW, SE_FILE_OBJECT};
+    use windows::Win32::Security::*;
+    let Some(user) = current_user_sid() else {
         return false;
     };
     unsafe {
@@ -125,8 +134,7 @@ fn owned_by_current_user(path: &Path) -> bool {
         if status.is_err() {
             return false;
         }
-        let token_user = &*buffer.as_ptr().cast::<TOKEN_USER>();
-        let same = EqualSid(owner, token_user.User.Sid).is_ok();
+        let same = EqualSid(owner, user).is_ok();
         LocalFree(Some(HLOCAL(descriptor.0)));
         same
     }
@@ -389,13 +397,21 @@ mod tests {
                 cleaner.rejection(&path, Tier::Safe, Disposal::Delete, &[]),
                 Some(CleanRejection::SystemOwned)
             );
-            let ownership = powershell()
-                .args(["-NoProfile", "-NonInteractive", "-Command",
-                    "$ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:SJ_TEST_FILE; $acl.SetOwner([System.Security.Principal.WindowsIdentity]::GetCurrent().User); Set-Acl -LiteralPath $env:SJ_TEST_FILE -AclObject $acl"])
-                .env("SJ_TEST_FILE", &first)
-                .status()
-                .unwrap();
-            assert!(ownership.success(), "set the test file owner to the current user");
+            use windows::Win32::Security::Authorization::{SetNamedSecurityInfoW, SE_FILE_OBJECT};
+            use windows::Win32::Security::OWNER_SECURITY_INFORMATION;
+            unsafe {
+                SetNamedSecurityInfoW(
+                    &HSTRING::from(first.as_os_str()),
+                    SE_FILE_OBJECT,
+                    OWNER_SECURITY_INFORMATION,
+                    Some(current_user_sid().expect("read the test user's SID")),
+                    None,
+                    None,
+                    None,
+                )
+                .ok()
+                .expect("take ownership of the test file");
+            }
         }
         assert_eq!(
             cleaner
