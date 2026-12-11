@@ -455,8 +455,8 @@ mod tests {
         let times: Vec<i64> = history.load().iter().map(|sample| sample.time).collect();
         assert_eq!(times, vec![1, 1, 3], "older file first; the torn line is skipped");
 
-        let big = std::fs::File::options().append(true).open(&history.path).unwrap();
-        big.set_len(ROTATE_AT_BYTES).unwrap();
+        std::fs::File::options().write(true).open(&history.path).unwrap()
+            .set_len(ROTATE_AT_BYTES).unwrap();
         history.append(&sample(4, 100, &[]), false).unwrap();
         assert!(std::fs::metadata(&history.path).unwrap().len() < 1000, "a full file moves aside");
         assert!(std::fs::metadata(history.older_path()).unwrap().len() >= ROTATE_AT_BYTES);

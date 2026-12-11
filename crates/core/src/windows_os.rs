@@ -383,6 +383,20 @@ mod tests {
             ),
             Some(CleanRejection::OutsideAllowedRoots)
         );
+        if !owned_by_current_user(&first) {
+            // Elevated Windows runners can assign Administrators as the default owner.
+            assert_eq!(
+                cleaner.rejection(&path, Tier::Safe, Disposal::Delete, &[]),
+                Some(CleanRejection::SystemOwned)
+            );
+            let ownership = powershell()
+                .args(["-NoProfile", "-NonInteractive", "-Command",
+                    "$ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:SJ_TEST_FILE; $acl.SetOwner([System.Security.Principal.WindowsIdentity]::GetCurrent().User); Set-Acl -LiteralPath $env:SJ_TEST_FILE -AclObject $acl"])
+                .env("SJ_TEST_FILE", &first)
+                .status()
+                .unwrap();
+            assert!(ownership.success(), "set the test file owner to the current user");
+        }
         assert_eq!(
             cleaner
                 .clean(&path, Tier::Safe, Disposal::Delete, &[])
