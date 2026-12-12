@@ -1,3 +1,4 @@
+import { windowsPC, binName, fileManager } from "../platform";
 import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { check } from "@tauri-apps/plugin-updater";
@@ -6,9 +7,9 @@ import { api } from "../api";
 import { displayPath } from "../format";
 import { MemoryWatchSwitch } from "./MemoryScreen";
 
-const HISTORY_FILE = "~/Library/Application Support/StorageJanitor/history.jsonl";
+const HISTORY_FILE = windowsPC ? "%LOCALAPPDATA%\\StorageJanitor\\history.jsonl" : "~/Library/Application Support/StorageJanitor/history.jsonl";
 const LOW_DISK_WARNING =
-  "Checks once an hour in the background, without keeping StorageJanitor open, and shows a notification when less than a tenth of the disk is available.";
+  windowsPC ? "Checks connected local drives hourly and warns when less than 10% is free." : "Checks once an hour in the background, without keeping StorageJanitor open, and shows a notification when less than a tenth of the disk is available.";
 
 /** The few choices worth making, plus where things live. */
 export function SettingsScreen({
@@ -80,10 +81,9 @@ export function SettingsScreen({
         </h2>
         <label className="settings-row">
           <span className="settings-text">
-            <span className="item-name">Always move to the Trash</span>
+            <span className="item-name">Always move to the {binName}</span>
             <span className="item-meta">
-              Even caches that rebuild themselves go to the Trash first, so every removal can be undone until you empty
-              it. Uses the space until then.
+              {windowsPC ? "Send file cleanups to the Recycle Bin, including caches. Uninstallers and emptying the bin have separate confirmations." : "Even caches that rebuild themselves go to the Trash first, so every removal can be undone until you empty it. Uses the space until then."}
             </span>
           </span>
           <input type="checkbox" checked={alwaysTrash} onChange={(event) => onAlwaysTrash(event.target.checked)} />
@@ -125,7 +125,7 @@ export function SettingsScreen({
         </section>
       )}
 
-      <section className="settings-group" aria-labelledby="access-title">
+      {!windowsPC && <section className="settings-group" aria-labelledby="access-title">
         <h2 id="access-title" className="settings-heading">
           Access
         </h2>
@@ -153,7 +153,7 @@ export function SettingsScreen({
             </button>
           )}
         </div>
-      </section>
+      </section>}
 
       <section className="settings-group" aria-labelledby="about-title">
         <h2 id="about-title" className="settings-heading">
@@ -183,13 +183,13 @@ export function SettingsScreen({
             onClick={() => {
               setRevealError(null);
               api
-                .revealInFinder(HISTORY_FILE.replace(/^~/, home))
+                .revealInFinder(windowsPC ? "history:" : HISTORY_FILE.replace(/^~/, home))
                 .catch((revealFailure) =>
                   setRevealError(`${String(revealFailure)} The history file is created the first time you remove something.`),
                 );
             }}
           >
-            Show in Finder
+            Show in {fileManager}
           </button>
         </div>
       </section>

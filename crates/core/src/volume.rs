@@ -2,7 +2,6 @@
 //! free and purgeable space, and local snapshots — so the app's totals add up to
 //! what macOS reports instead of leaving an unexplained "other".
 
-use serde::Serialize;
 use std::ffi::{c_void, CStr};
 use std::os::raw::{c_char, c_long, c_uchar};
 use std::process::Command;
@@ -10,30 +9,7 @@ use std::process::Command;
 /// The Mac's writable Data volume — where every user file lives.
 pub const DATA_MOUNT: &str = "/System/Volumes/Data";
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct VolumeUsage {
-    /// Plain-English role, e.g. "macOS", "Your files", "Swap".
-    pub label: String,
-    pub mount_point: String,
-    pub used_bytes: u64,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DiskBreakdown {
-    pub container_bytes: u64,
-    /// Free right now (what `df` calls available).
-    pub free_bytes: u64,
-    /// Space macOS can reclaim on demand (caches, iCloud copies) on top of `free_bytes`.
-    pub purgeable_bytes: u64,
-    /// Mounted volumes in the startup container, largest first.
-    pub volumes: Vec<VolumeUsage>,
-    /// Container space used by volumes that aren't mounted (Recovery and similar).
-    pub other_volumes_bytes: u64,
-    /// Names of local Time Machine / backup snapshots (their sizes need root).
-    pub local_snapshots: Vec<String>,
-}
+pub use crate::disk::{DiskBreakdown, VolumeUsage};
 
 /// Measures the startup container. `None` if the Data volume can't be found.
 pub fn disk_breakdown() -> Option<DiskBreakdown> {

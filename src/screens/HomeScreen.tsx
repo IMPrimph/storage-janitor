@@ -1,3 +1,4 @@
+import { device, systemName } from "../platform";
 import { useState } from "react";
 import { ChevronRight, Lock } from "lucide-react";
 import type { Fix, Home, Recommendation } from "../api";
@@ -51,7 +52,7 @@ export function HomeScreen({
       {lowDisk && (
         <div className="notice low-disk" role="alert">
           <p>
-            <b>Your Mac is almost full — {formatBytes(availableBytes)} available.</b> macOS and apps slow down or stop saving
+            <b>Your {device} is almost full — {formatBytes(availableBytes)} available.</b> {systemName} and apps slow down or stop saving
             when space runs out. Start with what's safe to delete below.
           </p>
         </div>
@@ -232,7 +233,7 @@ function TargetFinder({
         }}
       >
         <label>
-          For a macOS update or a big download, I need
+          For a system update or a big download, I need
           <input
             type="number"
             min="1"

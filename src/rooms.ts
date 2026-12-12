@@ -46,6 +46,9 @@ const ROOM_STYLES: Record<string, RoomStyle> = {
   caches: { color: "#77757F", ink: "#FFFFFF", icon: Archive },
   logs: { color: "#9C9AA4", ink: "#18171C", icon: ScrollText },
   system_files: { color: "#46454D", ink: "#FFFFFF", icon: HardDrive },
+  temporary: { color: "#107D98", ink: "#FFFFFF", icon: Archive },
+  cloud: { color: "#0D74CE", ink: "#FFFFFF", icon: Cloud },
+  system: { color: "#46454D", ink: "#FFFFFF", icon: HardDrive },
   macos: { color: "#26252B", ink: "#FFFFFF", icon: HardDrive },
   not_visible: { color: "#B8B6C0", ink: "#18171C", icon: EyeOff },
 };

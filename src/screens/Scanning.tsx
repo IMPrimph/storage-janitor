@@ -1,3 +1,4 @@
+import { windowsPC } from "../platform";
 import { useEffect, useState } from "react";
 import { api, type LiveProgress } from "../api";
 import { formatBytes } from "../format";
@@ -53,7 +54,7 @@ export function Scanning({ expectedBytes, onCancel }: { expectedBytes: number; o
             </ul>
           </div>
         )}
-        <p className="scan-hint">Usually under a minute. Nothing is changed while we look.</p>
+        <p className="scan-hint">{windowsPC ? "You can stop and explore what’s been measured so far." : "Usually under a minute. Nothing is changed while we look."}</p>
         <button
           className="button button-quiet"
           disabled={cancelling}

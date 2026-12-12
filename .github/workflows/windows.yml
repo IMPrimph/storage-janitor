@@ -1,0 +1,56 @@
+name: Windows test build
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "crates/**"
+      - "src/**"
+      - "src-tauri/**"
+      - "Cargo.*"
+      - "package*.json"
+      - "scripts/build-windows.mjs"
+      - ".github/workflows/windows.yml"
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: swatinem/rust-cache@v2
+      - run: npm ci
+      - run: npm run build
+      - run: cargo test --release --locked --workspace --target x86_64-pc-windows-msvc
+      - run: npm run build:windows
+      - name: Install the per-user build and open its window
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe
+          $installDir = Join-Path $env:RUNNER_TEMP 'StorageJanitor'
+          $installer = Start-Process $setup.FullName -ArgumentList "/S /D=$installDir" -Wait -PassThru
+          if ($installer.ExitCode -ne 0) { throw "Installer exited with $($installer.ExitCode)" }
+          $exe = Get-ChildItem "$installDir/*.exe" | Where-Object Name -NotMatch 'uninstall'
+          $app = Start-Process $exe.FullName -PassThru
+          try {
+            for ($i = 0; $i -lt 40; $i++) {
+              Start-Sleep -Milliseconds 500
+              $app.Refresh()
+              if ($app.HasExited) { throw 'App exited before opening a window' }
+              if ($app.MainWindowHandle -ne 0) { break }
+            }
+            if ($app.MainWindowHandle -eq 0) { throw 'App did not open a window' }
+          } finally {
+            if (!$app.HasExited) { $app.CloseMainWindow() | Out-Null }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StorageJanitor-Windows-x64
+          path: target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error

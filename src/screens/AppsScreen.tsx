@@ -1,3 +1,4 @@
+import { windowsPC } from "../platform";
 import { useEffect, useState } from "react";
 import { AppWindow } from "lucide-react";
 import { api, type AppRow, type BoxDetail } from "../api";
@@ -76,6 +77,7 @@ export function AppsScreen({
   onToggleData: (app: AppRow) => void;
 }) {
   const [sort, setSort] = useState<Sort>("size");
+  const [settingsError, setSettingsError] = useState<string | null>(null);
   if (!apps) return <p className="empty-note">Loading apps…</p>;
 
   const sorted = [...apps].sort((left, right) => {
@@ -95,12 +97,16 @@ export function AppsScreen({
         <div>
           <h1 className="list-title">Apps</h1>
           <p className="list-description">
-            What each app really takes. That's the app itself plus everything it stored: settings, caches, and
+            {windowsPC ? "Select apps to uninstall. Sizes include matched data on this drive. Windows may ask for confirmation." : <>What each app really takes. That's the app itself plus everything it stored: settings, caches, and
             anything you made or downloaded inside it. Removing an app moves both to the Trash, unless you
-            untick its data.
+            untick its data.</>}
           </p>
         </div>
       </header>
+      {windowsPC && <>
+        <button className="button button-quiet" onClick={() => api.runFix("apps").catch(e => setSettingsError(String(e)))}>Open installed apps in Settings</button>
+        {settingsError && <p role="alert" className="inline-error">{settingsError}</p>}
+      </>}
       <div className="list-toolbar">
         <div className="segmented" role="group" aria-label="Sort">
           {(
@@ -116,6 +122,7 @@ export function AppsScreen({
           ))}
         </div>
       </div>
+      {windowsPC && apps.length === 0 && <p className="empty-note">No registered apps were found. Check Installed apps in Settings.</p>}
       <ul className="item-list">
         {sorted.map((app) => {
           const total = app.bytes + app.dataBytes;
@@ -131,17 +138,19 @@ export function AppsScreen({
                 <AppIcon path={app.path} />
                 <span className="item-text">
                   <span className="item-name">{app.name}</span>
-                  <span className="item-meta" title={app.needsAdmin ? "Removing it needs your password, so drag it to the Trash in Finder." : undefined}>
+                  <span className="item-meta" title={!windowsPC && app.needsAdmin ? "Removing it needs your password, so drag it to the Trash in Finder." : undefined}>
                     {lastOpened(app.lastUsed)}
-                    {app.needsAdmin && " · remove in Finder"}
+                    {windowsPC && app.packaged && " · Store"}
+                    {windowsPC && app.needsAdmin && " · Managed by Windows"}
+                    {!windowsPC && app.needsAdmin && " · remove in Finder"}
                   </span>
                 </span>
                 <span className="app-split">
-                  App {formatBytes(app.bytes)}
+                  App {windowsPC && !app.bytes ? "—" : formatBytes(app.bytes)}
                   {app.dataBytes > 0 && ` · data ${formatBytes(app.dataBytes)}`}
                 </span>
                 <span className="size-cell">
-                  {formatBytes(total)}
+                  {windowsPC && !total ? "—" : formatBytes(total)}
                   <span className="magnitude" style={{ width: barWidth(total, largest) }} />
                 </span>
               </div>
@@ -152,7 +161,8 @@ export function AppsScreen({
                     checked={app.data.every((data) => selection.has(data.path))}
                     onChange={() => onToggleData(app)}
                   />
-                  Also remove its data ({formatBytes(app.dataBytes)}). Untick to keep your settings and files for a reinstall.
+                  {windowsPC ? "Move remaining app data to the Recycle Bin" : "Also remove its data"} ({formatBytes(app.dataBytes)}).
+                  {!windowsPC && " Untick to keep your settings and files for a reinstall."}
                 </label>
               )}
             </li>

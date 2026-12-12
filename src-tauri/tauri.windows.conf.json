@@ -1,0 +1,10 @@
+{
+  "identifier": "com.storagejanitor.windows",
+  "app": { "windows": [{ "title": "StorageJanitor", "width": 1080, "height": 740, "minWidth": 640, "minHeight": 500 }] },
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://storage-janitor.vercel.app/download/windows.json"]
+    }
+  },
+  "bundle": { "targets": ["nsis"], "createUpdaterArtifacts": false, "windows": { "nsis": { "installMode": "currentUser", "installerHooks": "./windows-hooks.nsh" } } }
+}

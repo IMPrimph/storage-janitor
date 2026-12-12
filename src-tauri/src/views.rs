@@ -5,7 +5,9 @@ use serde::Serialize;
 use std::collections::HashSet;
 use std::path::Path;
 use std::sync::Arc;
-use storage_janitor_core::apps::{app_folders, installed_apps, is_leftover, known_ids, InstalledApp};
+#[cfg(not(windows))]
+use storage_janitor_core::apps::app_folders;
+use storage_janitor_core::apps::{installed_apps, is_leftover, known_ids, InstalledApp};
 use storage_janitor_core::clean::Disposal;
 use storage_janitor_core::findings::{self, Finding, Findings};
 use storage_janitor_core::fixes::time_machine_dates;
@@ -32,6 +34,10 @@ const OLD_FILE_DAYS: i64 = 180;
 #[derive(Clone)]
 pub struct Snapshot {
     pub home: String,
+    #[cfg(windows)]
+    pub drive: storage_janitor_core::volume::Drive,
+    #[cfg(windows)]
+    pub leftovers: HashSet<String>,
     pub tree: Arc<Node>,
     pub inventory: Vec<CategoryTotal>,
     pub apps: Vec<InstalledApp>,
@@ -50,15 +56,30 @@ pub struct Snapshot {
 
 impl Snapshot {
     /// Scans the Data volume and lists installed apps at the same time.
+    #[cfg(not(windows))]
     pub fn scan(home: &str, progress: &ScanProgress) -> Self {
         let (tree, apps) = std::thread::scope(|scope| {
             let apps = scope.spawn(|| installed_apps(&app_folders(Path::new(home))));
-            let tree = tree::scan(Path::new(DATA_MOUNT), progress);
+            let root = Path::new(DATA_MOUNT).to_owned();
+            let tree = tree::scan(&root, progress);
             (tree, apps.join().unwrap_or_default())
         });
         let running = RunningApps::current();
         let partial = progress.cancelled.load(std::sync::atomic::Ordering::Relaxed);
         Self::from_parts(home, tree, apps, running.bundle_ids(), partial)
+    }
+
+    #[cfg(windows)]
+    pub fn scan_drive(drive: storage_janitor_core::volume::Drive, progress: &ScanProgress) -> Self {
+        let home = drive.profile().unwrap_or_else(|| "/:no-profile".into());
+        let (tree, apps) = std::thread::scope(|scope| {
+            let apps = scope.spawn(|| installed_apps(&[drive.root.clone()]));
+            let tree = tree::scan(&drive.root, progress);
+            (tree, apps.join().unwrap_or_default())
+        });
+        let running = RunningApps::current();
+        let partial = progress.cancelled.load(std::sync::atomic::Ordering::Relaxed);
+        Self::from_parts(&home, tree, apps, running.bundle_ids(), partial, drive)
     }
 
     /// Builds a snapshot from a scanned tree (paths relative to the Data volume root).
@@ -68,14 +89,23 @@ impl Snapshot {
         apps: Vec<InstalledApp>,
         running_ids: impl Iterator<Item = &'a str>,
         partial: bool,
+        #[cfg(windows)] drive: storage_janitor_core::volume::Drive,
     ) -> Self {
         let knowledge = KnowledgeBase::load_default().expect("embedded locations.json is valid (checked by core tests)");
         let mut known_ids = known_ids(apps.iter().filter_map(|app| app.bundle_id.as_deref()));
         known_ids.extend(running_ids.map(str::to_lowercase));
         let inventory = build_inventory(&tree, home, &knowledge);
-        let findings = findings::find(&tree, home, chrono::Utc::now().timestamp(), LARGE_FILE_BYTES, OLD_FILE_DAYS);
+        #[cfg(windows)]
+        let search = if !drive.system && drive.profile().is_none() { "" } else { home };
+        #[cfg(not(windows))]
+        let search = home;
+        let findings = findings::find(&tree, search, chrono::Utc::now().timestamp(), LARGE_FILE_BYTES, OLD_FILE_DAYS);
         Self {
             findings,
+            #[cfg(windows)]
+            drive,
+            #[cfg(windows)]
+            leftovers: HashSet::new(),
             home: home.to_string(),
             tree: Arc::new(tree),
             inventory,
@@ -118,7 +148,7 @@ impl Snapshot {
             // Named after its app: ~/Library/Application Support/<App>/Cache.
             let app = path
                 .ancestors()
-                .find(|ancestor| ancestor.parent().and_then(Path::file_name).is_some_and(|name| name == "Application Support"))
+                .find(|ancestor| ancestor.parent().and_then(Path::file_name).is_some_and(|name| name == "Application Support" || (cfg!(windows) && (name == "Roaming" || name == "Local"))))
                 .and_then(Path::file_name)
                 .map(|name| name.to_string_lossy().into_owned())
                 .unwrap_or(file_name);
@@ -177,11 +207,36 @@ impl Snapshot {
 
     /// An app the user installed (not part of macOS) at `path`.
     pub fn installed_app(&self, path: &str) -> Option<&InstalledApp> {
-        self.apps.iter().find(|app| app.path == path && !app.path.starts_with("/System/"))
+        self.apps.iter().find(|app| app.path == path && !app.path.starts_with("/System/") && self.on_scanned_drive(app))
     }
 
     /// An installed app as a list item, whether or not it has an inventory entry of its
     /// own (apps in subfolders like /Applications/Utilities don't).
+    fn on_scanned_drive(&self, _app: &InstalledApp) -> bool {
+        #[cfg(windows)]
+        {
+            // Keep the full registry for matching AppData, but offer removal only
+            // on the install volume. Unknown locations appear on the system drive.
+            _app.install_dir.as_deref().map_or(self.drive.system, |dir| Path::new(dir).starts_with(&self.drive.root))
+        }
+        #[cfg(not(windows))]
+        { true }
+    }
+
+    fn app_bytes(&self, app: &InstalledApp) -> u64 {
+        #[cfg(windows)]
+        {
+            let measured = app.install_dir.as_deref()
+                .and_then(|dir| Path::new(dir).strip_prefix(&self.drive.root).ok())
+                .and_then(Path::to_str)
+                .filter(|relative| !relative.is_empty())
+                .map_or(0, |relative| self.size_at(&relative.replace('\\', "/")));
+            if measured == 0 { app.estimated_bytes } else { measured }
+        }
+        #[cfg(not(windows))]
+        self.size_at(&app.path)
+    }
+
     fn app_detail(&self, app: &InstalledApp) -> BoxDetail {
         let mut explanation = PathRules::new(&self.home, &self.knowledge)
             .explain(&app.path)
@@ -189,11 +244,16 @@ impl Snapshot {
             .unwrap_or_else(|| self.knowledge.locations[0].clone());
         explanation.category = "applications".into();
         explanation.title = "Application".into();
+        #[cfg(windows)]
+        {
+            explanation.description = "Windows will run the app’s uninstaller. It may ask for confirmation.".into();
+            explanation.why = app.last_used.as_ref().map(|date| format!("Last recorded launch on {}.", &date[..10]));
+        }
         explanation.verdict = Verdict::Review;
         BoxDetail {
             path: app.path.clone(),
             name: app.name.clone(),
-            bytes: self.size_at(&app.path),
+            bytes: self.app_bytes(app),
             file_count: 0,
             unreadable_folders: 0,
             is_folder: true,
@@ -213,7 +273,13 @@ impl Snapshot {
     /// Data an app that's no longer installed left behind (only in your home
     /// folder — the only place we can remove it from).
     fn is_leftover(&self, item: &InventoryBox) -> bool {
-        item.path.starts_with(&format!("{}/", self.home))
+        #[cfg(windows)]
+        if self.leftovers.contains(&item.path) && self.location(item).category == "app_data" && item.is_folder {
+            let relative = item.path.strip_prefix(&format!("{}/AppData/", self.home));
+            return matches!(relative.and_then(|path| path.split_once('/')), Some(("Local" | "LocalLow" | "Roaming", child)) if !child.contains('/'))
+                && !self.apps.iter().any(|app| windows_data_matches(&item.name, app));
+        }
+        !cfg!(windows) && item.path.starts_with(&format!("{}/", self.home))
             && APP_DATA_CATEGORIES.contains(&self.location(item).category.as_str())
             && is_leftover(&item.name, &self.known_ids)
     }
@@ -229,7 +295,9 @@ impl Snapshot {
             explanation.title = "Left behind by a deleted app".into();
             explanation.verdict = Verdict::Review;
             explanation.description = "No installed app seems to use this any more. It was most likely left behind when an app was deleted.".into();
-            explanation.why = Some("Moving it to the Trash is safe to try: if something turns out to need it, drag it back out.".into());
+            explanation.why = Some(if cfg!(windows) {
+                "An earlier scan matched this folder to an app no longer listed. Check its contents before moving it to the Recycle Bin."
+            } else { "Moving it to the Trash is safe to try: if something turns out to need it, drag it back out." }.into());
         }
         if self.findings.project_roots.contains(&item.path) {
             let rebuildable: u64 = self
@@ -278,11 +346,20 @@ impl Snapshot {
         if item.path.is_empty() || !APP_DATA_CATEGORIES.contains(&self.location(item).category.as_str()) {
             return false;
         }
+        #[cfg(windows)]
+        {
+            if !item.is_folder || self.location(item).category != "app_data" { return false; }
+            let Some(relative) = item.path.strip_prefix(&format!("{}/AppData/", self.home)) else {return false};
+            if !matches!(relative.split_once('/'), Some(("Local" | "LocalLow" | "Roaming", child)) if !child.contains('/')) {return false}
+            windows_data_matches(&item.name, app)
+                && !self.apps.iter().any(|other| other.path != app.path && windows_data_matches(&item.name,other))
+        }
+        #[cfg(not(windows))]
         names_data_of(&item.name, app)
     }
 
     /// App-data boxes that belong to `app`.
-    fn app_data(&self, app: &InstalledApp) -> Vec<&InventoryBox> {
+    pub(crate) fn app_data(&self, app: &InstalledApp) -> Vec<&InventoryBox> {
         self.boxes().filter(|item| self.is_data_of(app, item)).collect()
     }
 
@@ -292,6 +369,8 @@ impl Snapshot {
     fn finding_owner_hints(&self, path: &str) -> Vec<String> {
         let Some(container) = self.find_containing_box(path) else { return Vec::new() };
         let mut hints = self.location(container).apps.clone();
+        #[cfg(windows)]
+        if path.contains("/AppData/Roaming/Code/") { hints.push("Code.exe".into()); }
         hints.extend(self.apps.iter().filter(|app| self.is_data_of(app, container)).filter_map(|app| app.bundle_id.clone()));
         hints
     }
@@ -299,11 +378,23 @@ impl Snapshot {
 
 /// Data folders that carry neither their app's name nor its bundle id (folder, bundle id),
 /// both in lower case.
+#[cfg(windows)]
+fn windows_data_matches(folder: &str, app: &InstalledApp) -> bool {
+    if app.packaged || ["Microsoft", "Windows", "Google", "Adobe", "Apple", "Packages", "Programs", "Temp", "Common", "StorageJanitor"].iter().any(|name| folder.eq_ignore_ascii_case(name)) {
+        return false;
+    }
+    let product = app.name.trim_end_matches(" (User)").trim_end_matches(" (x64)");
+    folder.eq_ignore_ascii_case(product)
+        || (folder.eq_ignore_ascii_case("Code") && product == "Microsoft Visual Studio Code")
+}
+
+#[cfg(not(windows))]
 const DATA_FOLDER_OWNERS: [(&str, &str); 2] =
     [("code", "com.microsoft.vscode"), ("code - insiders", "com.microsoft.vscodeinsiders")];
 
 /// Whether a folder with this name holds `app`'s data: it is named after the app, after its
 /// bundle id (alone, or with something before or after it), or is a known exception.
+#[cfg(not(windows))]
 fn names_data_of(folder_name: &str, app: &InstalledApp) -> bool {
     let folder = folder_name.to_lowercase();
     folder == app.name.to_lowercase()
@@ -524,12 +615,13 @@ pub fn home(
     safe.retain(|item| !is_excluded(&item.path, excluded));
     safe.sort_by_key(|item| std::cmp::Reverse(item.bytes));
 
-    let installers = [".dmg", ".pkg", ".zip", ".iso", ".xip"];
+    let installers: &[&str] = if cfg!(windows) { &[".exe", ".msi", ".msix", ".zip", ".iso"] } else { &[".dmg", ".pkg", ".zip", ".iso", ".xip"] };
     let now = chrono::Utc::now();
     let unused_apps: Vec<BoxDetail> = snapshot
         .apps
         .iter()
         .filter(|app| !app.path.starts_with("/System/") && !app.needs_admin)
+        .filter(|app| snapshot.on_scanned_drive(app))
         .filter(|app| app.last_used.as_deref().and_then(|date| days_since(date, now)).is_some_and(|days| days > UNUSED_APP_DAYS))
         .map(|app| snapshot.app_detail(app))
         .collect();
@@ -545,14 +637,16 @@ pub fn home(
             "trash",
             "Empty the Trash",
             "Files you already deleted. They keep using space until the Trash is emptied.".into(),
-            details_in("trash", &|_| true),
+            details_in("trash", &|_| !cfg!(windows)),
         ),
         recommendation(
             "backups",
             "iPhone and iPad backups",
-            "Backups of your devices made on this Mac. Old ones are often safe to remove if the device also backs up to iCloud.".into(),
+            "Local backups of your devices. Check that you have a newer backup before removing one.".into(),
             details_in("ios_backups", &|_| true),
         ),
+        recommendation("crashes", "Crash reports", "Review saved diagnostics you no longer need.".into(),
+            details_in("logs", &|item| cfg!(windows) && snapshot.location(item).verdict == Verdict::Review)),
         recommendation(
             "installers",
             "Installers and archives in Downloads",
@@ -562,7 +656,7 @@ pub fn home(
         recommendation(
             "developer",
             "Large developer files",
-            "Simulators, Docker disks, AI models, toolchains and AI coding tool histories. Remove the ones you no longer use.".into(),
+            "Review large files from development tools and local AI models.".into(),
             details_in("developer", &|item| {
                 item.bytes >= 500_000_000 && snapshot.location(item).verdict == Verdict::Review
             }),
@@ -576,7 +670,7 @@ pub fn home(
         recommendation(
             "large_files",
             "Large files you haven't changed in 6 months",
-            "Big files in your folders. Check whether you still need them; they go to the Trash, so you can get them back.".into(),
+            (if cfg!(windows) { "Review large files on this drive before moving them to the Recycle Bin." } else { "Big files in your folders. Check whether you still need them; they go to the Trash, so you can get them back." }).into(),
             snapshot.findings.large_old_files.iter().map(|finding| snapshot.finding_detail(finding)).collect(),
         ),
         recommendation(
@@ -627,7 +721,7 @@ pub fn home(
                 && item.bytes >= WORTH_SHRINKING
                 && location.verdict == Verdict::Keep
                 && location.why.is_some()
-                && ["photos", "mail_messages", "icloud"].contains(&location.category.as_str())
+                && ["photos", "mail_messages", "icloud", "cloud", "developer"].contains(&location.category.as_str())
         })
         .map(|item| snapshot.detail(item))
         .collect();
@@ -742,6 +836,46 @@ pub struct Fix {
     commands: Vec<String>,
 }
 
+#[cfg(windows)]
+pub fn windows_fixes(snapshot: &Snapshot) -> Vec<Fix> {
+    use storage_janitor_core::windows_os::recycle_bin;
+    let drive = &snapshot.drive;
+    let mut result = Vec::new();
+    let mut add = |id: &str, title: &str, detail: &str, action: &str, bytes, consequence: &str| {
+        result.push(Fix {
+            id: id.into(), title: title.into(), detail: detail.into(), action: Some(action.into()), bytes,
+            consequence: consequence.into(), needs_password: false, removes: id == "empty-bin", commands: Vec::new(),
+        });
+    };
+    if let Some((count, bytes)) = recycle_bin(&drive.root).filter(|(n,_)| *n > 0) {
+        add("empty-bin", "Empty the Recycle Bin", &format!("{count} deleted item(s) on {}", drive.root.display()),
+            "Empty", Some(bytes), "Windows will ask for confirmation. Emptying the bin permanently removes these items from the selected drive.");
+    }
+    add("bin", "Review deleted files", "Restore files before emptying the bin.", "Open Recycle Bin", None,
+        "File Explorer opens the Recycle Bin for all drives.");
+    if !drive.removable {
+        add("cleanup", "Disk Cleanup", "Choose temporary files and system files to remove from this drive.", "Review files", None,
+            "Windows calculates how much space you can reclaim. Review the categories before confirming in Disk Cleanup.");
+        add("restore", "Restore points", "Check how much space System Protection has reserved for previous versions.", "Manage", None,
+            "Choose the drive in System Protection and select Configure. Deleting restore points removes the ability to return to those versions.");
+    }
+    if drive.system {
+        let temp = snapshot.inventory.iter().find(|total| total.id == "temporary").map(|total|total.bytes);
+        add("storage", "Storage Sense", "Review temporary files and set automatic cleanup preferences.", "Storage settings", temp,
+            "Windows opens Storage settings. Review the schedule and Downloads options before turning on automatic cleanup.");
+        let index = snapshot.size_at("/ProgramData/Microsoft/Search/Data");
+        add("index", "Windows Search index", "Reduce the folders Windows indexes or rebuild a large index.", "Indexing options", (index > 0).then_some(index),
+            "Use Modify to change indexed folders. Rebuilding under Advanced can temporarily make search results incomplete.");
+        let swap = snapshot.size_at("/pagefile.sys");
+        if swap > 0 {
+            result.push(Fix { id:"paging".into(), title:"Windows paging file".into(), bytes:Some(swap),
+                detail:"Windows uses this space when programs need more memory. Windows manages its size.".into(),
+                action:None, consequence:String::new(), needs_password:false, removes:false, commands:Vec::new() });
+        }
+    }
+    result
+}
+
 /// A healthy index is a few GB: below this much unreadable space it can't be unusually large.
 const SPOTLIGHT_WORTH_CHECKING: u64 = 10_000_000_000;
 const SWAP_WORTH_MENTIONING: u64 = 2_000_000_000;
@@ -829,11 +963,11 @@ pub fn apps(snapshot: &Snapshot) -> Vec<AppRow> {
     let mut rows: Vec<AppRow> = snapshot
         .apps
         .iter()
-        .filter(|app| !app.path.starts_with("/System/"))
+        .filter(|app| !app.path.starts_with("/System/") && snapshot.on_scanned_drive(app))
         .map(|app| {
             let data = snapshot.app_data(app);
             AppRow {
-                bytes: snapshot.size_at(&app.path),
+                bytes: snapshot.app_bytes(app),
                 data_bytes: data.iter().map(|item| item.bytes).sum(),
                 data: data
                     .iter()
@@ -946,7 +1080,7 @@ pub fn plan_removal(snapshot: &Snapshot, path: &str, always_trash: bool, request
             tier: Tier::Review,
             disposal: Disposal::Trash,
             owner_hints: app.bundle_id.clone().into_iter().collect(),
-            bytes: snapshot.size_at(path),
+            bytes: snapshot.app_bytes(app),
         };
     }
     if let Some(finding) = snapshot.find_finding(path) {
@@ -987,10 +1121,11 @@ pub fn plan_removal(snapshot: &Snapshot, path: &str, always_trash: bool, request
 
 /// The app among `requested` whose data `path` is, if any: that data only goes with it.
 pub fn requested_app_of<'a>(snapshot: &'a Snapshot, path: &str, requested: &[String]) -> Option<&'a InstalledApp> {
+
     snapshot
         .apps
         .iter()
-        .filter(|app| requested.contains(&app.path))
+        .filter(|app| snapshot.on_scanned_drive(app) && requested.contains(&app.path))
         .find(|app| snapshot.app_data(app).iter().any(|data| data.path == path))
 }
 
@@ -1038,7 +1173,7 @@ pub fn forget_removed(snapshot: &mut Snapshot, removed: &[&str], deleted_bytes: 
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(windows)))]
 mod tests {
     use super::*;
     use std::fs;

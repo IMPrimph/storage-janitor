@@ -1927,3 +1927,57 @@ button.map-cell:hover {
 .memory-alerts .item-name {
   white-space: normal;
 }
+
+/* The Windows shell has a native title bar above the webview. */
+.windows-pc .sidebar-drag { height: 12px; }
+.windows-pc .apps > .button { align-self: flex-start; }
+.windows-pc .storage-bar .bracket-rail:empty { display: none; }
+.windows-pc .app-line { padding-left: 4px; padding-block: 8px; }
+.windows-pc .app-data-choice { padding-top: 4px; }
+.windows-pc .review-lines + .sheet-text { margin-top: 10px; }
+.windows-pc .suggestion { grid-template-columns: minmax(0, 1fr) auto auto; }
+
+@media (max-width: 600px) {
+  .windows-pc .app { grid-template-columns: 48px minmax(0, 1fr); }
+  .windows-pc .content { padding: 20px 14px 30px; }
+  .windows-pc .toolbar { padding-inline: 12px; }
+  .windows-pc .file-main { grid-template-columns: 16px minmax(0, 1fr) auto; gap: 6px; padding-inline: 3px; }
+  .windows-pc .file-main > :nth-child(3) { grid-column: 2; grid-row: 2; justify-self: start; }
+  .windows-pc .file-main .size-cell { grid-column: 3; grid-row: 1; }
+  .windows-pc .file-main .row-chevron { display: none; }
+  .windows-pc .file-main .item-name, .windows-pc .category-row .item-name { white-space: normal; }
+  .windows-pc .suggestion { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+  .windows-pc .suggestion-action { grid-column: 1 / -1; justify-content: flex-start; }
+  .windows-pc .category-row { gap: 7px; padding-inline: 4px; }
+  .windows-pc .tab { padding-inline: 6px; flex: 1; }
+  .windows-pc .settings-row { flex-wrap: wrap; }
+  .windows-pc .settings-text { flex: 1 1 170px; }
+  .windows-pc .settings-text .item-name { white-space: normal; }
+  .windows-pc .app-line { gap: 6px; padding-left: 0; }
+  .windows-pc .app-line .item-check { width: 28px; flex-basis: 28px; }
+  .windows-pc .app-icon { width: 26px; height: 26px; }
+  .windows-pc .app-line .size-cell { width: 65px; min-width: 65px; }
+}
+
+.drive-picker {
+  height: 32px;
+  max-width: 200px;
+  padding: 0 8px;
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  background: var(--sheet);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+@media (max-width: 730px) {
+  .windows-pc .toolbar-title, .windows-pc .toolbar-meta { display: none; }
+  .windows-pc .drive-picker { flex: 1; min-width: 0; }
+  .windows-pc .toolbar { justify-content: space-between; }
+  .windows-pc .app-line .item-name, .windows-pc .app-line .item-meta { white-space: normal; overflow-wrap: anywhere; }
+  .windows-pc .app-data-choice { padding-left: 12px; }
+  .windows-pc .app-line .app-split { display: none; }
+  .windows-pc .selection-bar { flex-wrap: wrap; gap: 8px; padding: 10px 14px; }
+  .windows-pc .selection-text { flex-basis: 100%; }
+}

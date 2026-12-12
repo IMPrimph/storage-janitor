@@ -7,6 +7,9 @@ use crate::tree::{small_files_name, Node, NodeKind};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+#[cfg(windows)]
+const LOCATIONS_JSON: &str = include_str!("windows/locations.json");
+#[cfg(not(windows))]
 const LOCATIONS_JSON: &str = include_str!("locations.json");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -307,7 +310,7 @@ impl Sorter<'_> {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(windows)))]
 mod tests {
     use super::*;
     use crate::tree::{scan, ScanProgress};
@@ -465,5 +468,32 @@ mod tests {
         write_file(&disk.path().join("Users/test/Documents/small.txt"), 100);
         let (totals, _) = inventory_of(disk.path());
         assert_eq!(totals[0].id, "downloads");
+    }
+}
+
+#[cfg(test)]
+mod windows_rule_tests {
+    use super::*;
+
+    #[test]
+    fn windows_system_personal_and_cache_items_have_distinct_verdicts() {
+        let document: KnowledgeDocument = serde_json::from_str(include_str!("windows/locations.json")).unwrap();
+        let knowledge = KnowledgeBase { categories: document.categories, locations: document.locations };
+        let rules = PathRules::new("/Users/Test", &knowledge);
+        for (path, expected) in [
+            ("/Windows/System32", Verdict::Keep),
+            ("/Program Files/Editor", Verdict::Keep),
+            ("/Users/Other/Downloads/setup.msi", Verdict::Keep),
+            ("/Users/Test/AppData/Local/Temp/session", Verdict::Keep),
+            ("/Users/Test/Downloads/setup.msi", Verdict::Review),
+            ("/Users/Test/AppData/Local/pip/Cache", Verdict::Safe),
+            ("/Users/Test/AppData/Local/Google/Chrome/User Data/Default/Cache/Cache_Data", Verdict::Safe),
+            ("/Users/Test/AppData/Local/Google/Chrome/User Data/Default/IndexedDB", Verdict::Keep),
+        ] {
+            assert_eq!(knowledge.locations[rules.explain(path).unwrap()].verdict, expected, "{path}");
+        }
+        for rule in &knowledge.locations {
+            assert!(knowledge.categories.iter().any(|cat| cat.id == rule.category));
+        }
     }
 }

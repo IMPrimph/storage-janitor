@@ -1,3 +1,4 @@
+import { fileManager, windowsPC } from "../platform";
 import { useState } from "react";
 import { AlertTriangle, ChevronDown, Copy, FolderOpen } from "lucide-react";
 import { api, type BoxDetail } from "../api";
@@ -50,7 +51,7 @@ export function ItemList({
   async function copyPath(path: string) {
     setRevealError(null);
     try {
-      await navigator.clipboard.writeText(path);
+      await navigator.clipboard.writeText(windowsPC ? displayPath(path, home) : path);
       setCopiedPath(path);
       // "Copied" is a confirmation, not a state: the button goes back to its label.
       setTimeout(() => setCopiedPath((current) => (current === path ? null : current)), 2000);
@@ -118,8 +119,8 @@ export function ItemList({
                         </dd>
                       </>
                     )}
-                    <dt>Contains</dt>
-                    <dd>{formatCount(item.fileCount, "file")}</dd>
+                    {!item.path.startsWith("app:") && <><dt>Contains</dt>
+                    <dd>{formatCount(item.fileCount, "file")}</dd></>}
                   </dl>
                   {item.unreadableFolders > 0 && (
                     <p className="item-warning">
@@ -127,10 +128,10 @@ export function ItemList({
                       {formatCount(item.unreadableFolders, "folder")} inside couldn't be read, so it may be bigger.
                     </p>
                   )}
-                  {item.path && (
+                  {item.path && !item.path.startsWith("app:") && (
                     <div className="item-actions">
                       <button className="button button-quiet" onClick={() => reveal(item.path)}>
-                        <FolderOpen size={15} /> Show in Finder
+                        <FolderOpen size={15} /> Show in {fileManager}
                       </button>
                       <button className="button button-quiet" onClick={() => copyPath(item.path)}>
                         <Copy size={15} /> {copiedPath === item.path ? "Copied" : "Copy path"}

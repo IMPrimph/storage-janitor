@@ -1,3 +1,4 @@
+import { windowsPC } from "../platform";
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, X } from "lucide-react";
 import { api, type Fix, type FixReport } from "../api";
@@ -9,7 +10,7 @@ export function FixList({ fixes, onOpen }: { fixes: Fix[]; onOpen: (fix: Fix) =>
   return (
     <section aria-labelledby="fixes-title">
       <h2 id="fixes-title" className="section-title">
-        Space macOS uses without showing you
+        {windowsPC ? "Windows cleanup tools" : "Space macOS uses without showing you"}
       </h2>
       <ul className="suggestion-list">
         {fixes.map((fix) => {

@@ -1,3 +1,4 @@
+import { windowsPC } from "../platform";
 import { systemDataSize, type Segment } from "../segments";
 import { formatBytes } from "../format";
 import { roomStyle } from "../rooms";
@@ -45,7 +46,7 @@ export function StorageBar({
         {segments.map((segment) => {
           const style = roomStyle(segment.id);
           const width = share(segment.bytes);
-          const clickable = segment.kind === "category" || segment.kind === "not_visible";
+          const clickable = segment.kind === "category" || (!windowsPC && segment.kind === "not_visible");
           const className = `bar-block bar-${segment.kind}${width > 9 ? " labelled" : ""}`;
           const label = `${segment.name}, ${formatBytes(segment.bytes)}`;
           const content = width > 9 && (

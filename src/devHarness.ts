@@ -3,6 +3,8 @@
 // example), so every screen can be screenshotted headlessly. Never ships: main.tsx
 // only imports this under `import.meta.env.DEV`.
 
+import { windowsPC } from "./platform";
+
 type Args = Record<string, unknown> | undefined;
 
 const HOME = "/Users/you";
@@ -28,6 +30,10 @@ async function knownItems(): Promise<FixtureItem[]> {
 const GIGABYTE = 1e9;
 const query = new URLSearchParams(window.location.search);
 async function handle(command: string, args: Args): Promise<unknown> {
+  if (windowsPC) {
+    const result = (await import("./devWindows")).windowsFixture(command, args);
+    if (result !== undefined) return result;
+  }
   switch (command) {
     case "start_scan":
       // `?screen=scanning` keeps the scan running so its screen can be captured.

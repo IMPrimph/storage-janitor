@@ -3,8 +3,11 @@
 
 use serde::Serialize;
 use std::collections::HashSet;
+#[cfg(not(windows))]
 use std::os::unix::fs::MetadataExt;
+#[cfg(not(windows))]
 use std::path::{Path, PathBuf};
+#[cfg(not(windows))]
 use std::process::Command;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -17,9 +20,20 @@ pub struct InstalledApp {
     pub last_used: Option<String>,
     /// Installed by the App Store or an installer: removing it needs an admin password.
     pub needs_admin: bool,
+    #[cfg(windows)]
+    pub estimated_bytes: u64,
+    #[cfg(windows)]
+    #[serde(skip)]
+    pub install_dir: Option<String>,
+    #[cfg(windows)]
+    pub packaged: bool,
+    #[cfg(windows)]
+    #[serde(skip)]
+    pub icon: Option<String>,
 }
 
 /// `.app` bundles directly inside `folders` (and one level down, e.g. `/Applications/Utilities`).
+#[cfg(not(windows))]
 pub fn installed_apps(folders: &[PathBuf]) -> Vec<InstalledApp> {
     let mut bundles: Vec<PathBuf> = Vec::new();
     for folder in folders {
@@ -80,6 +94,7 @@ pub fn installed_apps(folders: &[PathBuf]) -> Vec<InstalledApp> {
 }
 
 /// `CFBundleIdentifier` straight from the bundle's Info.plist (binary or XML).
+#[cfg(not(windows))]
 fn bundle_id_from_plist(bundle: &Path) -> Option<String> {
     let output = Command::new("/usr/libexec/PlistBuddy")
         .args(["-c", "Print :CFBundleIdentifier"])
@@ -90,9 +105,11 @@ fn bundle_id_from_plist(bundle: &Path) -> Option<String> {
     (output.status.success() && !id.is_empty()).then_some(id)
 }
 
+#[cfg(not(windows))]
 type SpotlightFields = (Option<String>, Option<String>, Option<String>);
 
 /// One `mdls` call for many bundles: bundle id, display name, last used date.
+#[cfg(not(windows))]
 fn spotlight_metadata(bundles: &[PathBuf]) -> Vec<SpotlightFields> {
     let output = Command::new("/usr/bin/mdls")
         .args(["-raw", "-name", "kMDItemCFBundleIdentifier", "-name", "kMDItemDisplayName", "-name", "kMDItemLastUsedDate"])
@@ -108,6 +125,7 @@ fn spotlight_metadata(bundles: &[PathBuf]) -> Vec<SpotlightFields> {
 /// order (CFBundleIdentifier, DisplayName, LastUsedDate); `(null)` when missing.
 /// Anything but three values per file means `mdls` stopped early with an error in its
 /// output: the values can't be matched to files, so none are used.
+#[cfg(not(windows))]
 fn parse_mdls(output: &str, count: usize) -> Vec<SpotlightFields> {
     let values: Vec<Option<String>> = output
         .split('\0')
@@ -177,6 +195,7 @@ pub fn known_ids<'a>(ids: impl Iterator<Item = &'a str>) -> HashSet<String> {
 }
 
 /// Folders apps are installed in, most specific last.
+#[cfg(not(windows))]
 pub fn app_folders(home: &Path) -> Vec<PathBuf> {
     vec![
         PathBuf::from("/Applications"),
@@ -186,7 +205,7 @@ pub fn app_folders(home: &Path) -> Vec<PathBuf> {
     ]
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(windows)))]
 mod tests {
     use super::*;
 
@@ -282,3 +301,9 @@ mod tests {
         assert_eq!(calculator.bundle_id.as_deref(), Some("com.apple.calculator"));
     }
 }
+
+#[cfg(windows)]
+#[path = "windows/apps.rs"]
+mod native;
+#[cfg(windows)]
+pub use native::{installed_apps, uninstall};

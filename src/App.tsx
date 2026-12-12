@@ -1,9 +1,10 @@
+import { windowsPC, setSystemDrive } from "./platform";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { homeDir } from "@tauri-apps/api/path";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { AppWindow, History, Lock, MemoryStick, PieChart, RotateCw, Settings, ShieldCheck, Sparkles, X } from "lucide-react";
-import { api, type AppRow, type BoxDetail, type Fix, type Growth, type Home, type Overview, type RemovalReport } from "./api";
+import { api, type Drive, type AppRow, type BoxDetail, type Fix, type Growth, type Home, type Overview, type RemovalReport } from "./api";
 import { FixSheet } from "./components/Fixes";
 import { ReviewSheet, SelectionBar } from "./components/Selection";
 import { formatBytes, formatRelative } from "./format";
@@ -62,6 +63,8 @@ function App() {
   const [openFix, setOpenFix] = useState<Fix | null>(null);
   const [growth, setGrowth] = useState<Growth | null>(null);
   const [exclusions, setExclusions] = useState<string[]>([]);
+  const [drives, setDrives] = useState<Drive[]>([]);
+  const [driveId, setDriveId] = useState<string>();
   const [expectedBytes, setExpectedBytes] = useState(0);
   const [scannedAt, setScannedAt] = useState<Date | null>(null);
   const [section, setSection] = useState<Section>(
@@ -85,6 +88,7 @@ function App() {
   const [dataVersion, setDataVersion] = useState(0);
   const [homePath, setHomePath] = useState("");
   const [scanError, setScanError] = useState<string | null>(null);
+  const [rescanAfterReview, setRescanAfterReview] = useState(false);
   const [update, setUpdate] = useState<Update | null>(null);
   const [updating, setUpdating] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
@@ -100,6 +104,7 @@ function App() {
       api.growth(),
       api.exclusions(),
     ]);
+    if (windowsPC) setSystemDrive(nextOverview?.disk?.volumes[0]?.label);
     setHome(nextHome);
     setOverview(nextOverview);
     setApps(nextApps);
@@ -108,7 +113,7 @@ function App() {
     setExclusions(nextExclusions ?? []);
   }, []);
 
-  const scan = useCallback(async () => {
+  const scan = useCallback(async (requested = driveId) => {
     rememberWelcomed();
     setPhase("scanning");
     setSelection(new Map());
@@ -120,7 +125,17 @@ function App() {
     setReviewPaths(null);
     setOpenFix(null);
     try {
-      await api.startScan();
+      let id = requested;
+      if (windowsPC) {
+        const available = await api.drives();
+        setDrives(available);
+        id ??= available.find((drive) => drive.system)?.id;
+        if (!id) throw new Error("No readable system drive. Connect a drive and try again.");
+        setDriveId(id);
+        const target = available.find((drive) => drive.id === id);
+        setExpectedBytes(target ? target.capacity - target.free : 0);
+      }
+      await api.startScan(id);
       await refresh();
       setScannedAt(new Date());
       setPhase("ready");
@@ -128,11 +143,11 @@ function App() {
       setScanError(String(scanFailure));
       setPhase("failed");
     }
-  }, [refresh]);
+  }, [refresh, driveId]);
 
   useEffect(() => {
     homeDir()
-      .then((path) => setHomePath(path.replace(/\/$/, "")))
+      .then((path) => setHomePath((windowsPC ? path.replace(/\\/g, "/").replace(/^[A-Za-z]:/, "") : path).replace(/\/$/, "")))
       .catch(() => undefined);
     check()
       .then((available) => available && setUpdate(available))
@@ -148,6 +163,16 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (windowsPC) {
+      // Refresh mounted drives when the user connects a disk and returns to the app.
+      const reload = () => api.drives().then(setDrives).catch(() => undefined);
+      window.addEventListener("focus", reload);
+      const interval = setInterval(reload, 15000);
+      return () => {
+        window.removeEventListener("focus", reload);
+        clearInterval(interval);
+      };
+    }
     if (phase !== "scanning") return;
     api.disk().then((disk) => {
       const dataVolume = disk?.volumes.find((volume) => volume.mountPoint === "/System/Volumes/Data");
@@ -158,7 +183,7 @@ function App() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const sheetOpen = reviewPaths !== null || openFix !== null;
-      if (event.metaKey && event.key.toLowerCase() === "r" && phase === "ready" && !sheetOpen) {
+      if ((windowsPC ? event.ctrlKey : event.metaKey) && event.key.toLowerCase() === "r" && phase === "ready" && !sheetOpen) {
         event.preventDefault();
         scan();
       }
@@ -208,13 +233,20 @@ function App() {
       return next;
     });
 
-  const toggleApp = (app: AppRow) => select(appSelection(app), !selection.has(app.path));
+  const toggleApp = (app: AppRow) => {
+    const selecting = !selection.has(app.path);
+    const items = appSelection(app);
+    select(windowsPC && selecting ? items.slice(0, 1) : items, selecting);
+  };
   const toggleAppData = (app: AppRow) => {
     const data = appSelection(app).slice(1);
     select(data, !data.every((item) => selection.has(item.path)));
   };
 
   async function onRemoved(report: RemovalReport) {
+    if (report.results.some(({ outcome }) => outcome.status === "uninstalled")) {
+      setRescanAfterReview(true);
+    }
     setSelection((current) => {
       const next = new Map(current);
       report.results.forEach((result) => next.delete(result.path));
@@ -259,7 +291,7 @@ function App() {
   if (phase === "onboarding" || phase === "access") {
     return (
       <Onboarding
-        onScan={scan}
+        onScan={() => scan()}
         startAtAccess={phase === "access"}
         onCancel={home && overview ? () => setPhase("ready") : undefined}
       />
@@ -271,9 +303,12 @@ function App() {
         <div className="scanning-card">
           <h1 className="scanning-title">The scan didn't finish.</h1>
           <p className="scan-hint">{scanError}</p>
-          <button className="button button-primary" onClick={scan}>
+          <button className="button button-primary" onClick={() => scan()}>
             Try again
           </button>
+          {windowsPC && drives.map((drive) => (
+            <button className="button button-quiet" key={drive.id} onClick={() => scan(drive.id)}>Scan {drive.root}</button>
+          ))}
         </div>
       </main>
     );
@@ -333,7 +368,7 @@ function App() {
         </nav>
         <div className="sidebar-foot">
           {navItem("settings", "Settings", <Settings size={17} />)}
-          {home.fullDiskAccess === false ? (
+          {!windowsPC && (home.fullDiskAccess === false ? (
             <button className="access-pill off" onClick={() => setPhase("access")} title="Allow Full Disk Access">
               <Lock size={14} /> <span className="nav-label">Allow Full Disk Access</span>
             </button>
@@ -341,7 +376,7 @@ function App() {
             <span className="access-pill on">
               <ShieldCheck size={14} /> <span className="nav-label">Full Disk Access on</span>
             </span>
-          )}
+          ))}
         </div>
       </aside>
 
@@ -350,10 +385,21 @@ function App() {
           <div className="toolbar-title" data-tauri-drag-region>
             {toolbarTitle}
           </div>
+          {windowsPC && (
+            <select className="drive-picker" aria-label="Drive to scan" title="Choose a drive to scan"
+              value={driveId} onChange={(event) => scan(event.currentTarget.value)}>
+              {!drives.some((drive) => drive.id === driveId) && <option value={driveId} disabled>Disconnected</option>}
+              {drives.map((drive) => (
+                <option key={drive.id} value={drive.id}>
+                  {drive.root.slice(0, 2)} · {formatBytes(drive.free)} free
+                </option>
+              ))}
+            </select>
+          )}
           <span className="toolbar-meta" data-tauri-drag-region>
             {scannedAt && `Scanned ${formatRelative(scannedAt)}`}
           </span>
-          <button className="button button-quiet" onClick={scan} title="Scan again (⌘R)">
+          <button className="button button-quiet" onClick={() => scan()} title={windowsPC ? "Scan again (Ctrl+R)" : "Scan again (⌘R)"}>
             <RotateCw size={15} /> Scan again
           </button>
         </header>
@@ -386,7 +432,7 @@ function App() {
               <p>
                 <b>{refreshError}</b> What you see may be out of date.
               </p>
-              <button className="button button-quiet" onClick={scan}>
+              <button className="button button-quiet" onClick={() => scan()}>
                 Scan again
               </button>
             </div>
@@ -396,7 +442,7 @@ function App() {
               <p>
                 <b>The scan was stopped early,</b> so these numbers are incomplete.
               </p>
-              <button className="button button-quiet" onClick={scan}>
+              <button className="button button-quiet" onClick={() => scan()}>
                 Scan again
               </button>
             </div>
@@ -492,7 +538,13 @@ function App() {
           details={new Map([...home.safe.map((item) => [item.path, item] as const), ...selection])}
           home={homePath}
           defaultAlwaysTrash={alwaysTrash}
-          onClose={() => setReviewPaths(null)}
+          onClose={() => {
+            setReviewPaths(null);
+            if (rescanAfterReview) {
+              setRescanAfterReview(false);
+              scan();
+            }
+          }}
           onRemoved={onRemoved}
         />
       )}

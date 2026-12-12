@@ -2,6 +2,7 @@
 //! from under the app using it (a running app can crash, corrupt its data, or
 //! simply rebuild the cache immediately).
 
+#[cfg(not(windows))]
 use std::process::Command;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -19,12 +20,21 @@ impl RunningApps {
     /// Apps registered with Launch Services right now (`lsappinfo list`).
     /// ponytail: GUI apps only — a command-line tool (npm, cargo) using its cache
     /// isn't seen; add a process-name check if that bites.
+#[cfg(not(windows))]
     pub fn current() -> Self {
         Command::new("/usr/bin/lsappinfo")
             .arg("list")
             .output()
             .map(|output| Self::from_lsappinfo(&String::from_utf8_lossy(&output.stdout)))
             .unwrap_or_default()
+    }
+
+    #[cfg(windows)]
+    pub fn current() -> Self {
+        let apps = crate::windows_os::process_names().into_iter().map(|name| RunningApp {
+            bundle_id: Some(name.clone()), name,
+        }).collect();
+        Self { apps }
     }
 
     /// Parses `lsappinfo list`: ` 12) "Name" ASN:…` headers, each followed by `bundleID="…"`.
@@ -61,7 +71,7 @@ impl RunningApps {
     /// the `hints` (bundle ids the knowledge base lists for that location).
     pub fn owner_of(&self, path: &str, hints: &[String]) -> Option<&RunningApp> {
         let components: Vec<String> = path
-            .split('/')
+            .split(['/', '\\'])
             .filter(|part| !part.is_empty())
             .map(str::to_lowercase)
             .collect();
@@ -74,6 +84,7 @@ impl RunningApps {
             let named_in_path = components.iter().any(|component| {
                 *component == name
                     || *component == format!("{name}.app")
+                    || (cfg!(windows) && name.strip_suffix(".exe") == Some(component.as_str()))
                     || bundle_id.as_deref().is_some_and(|id| component == id || component.starts_with(&format!("{id}.")))
             });
             hinted || named_in_path

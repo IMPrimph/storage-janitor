@@ -2,6 +2,7 @@
 //! `cargo run --release -p tauri-app --example dev_fixtures` → `dev-fixtures/` (git-ignored: it holds your paths; served only by the Vite dev server).
 
 use std::path::Path;
+#[cfg(not(windows))]
 use storage_janitor_core::access::full_disk_access;
 use storage_janitor_core::tree::ScanProgress;
 use storage_janitor_core::volume::disk_breakdown;
@@ -15,9 +16,16 @@ fn write(name: &str, value: &impl serde::Serialize) {
 }
 
 fn main() {
+    #[cfg(not(windows))]
     let home = std::env::var("HOME").unwrap_or_default();
+    #[cfg(windows)]
+    let snapshot = Snapshot::scan_drive(storage_janitor_core::volume::Drive::resolve(None).unwrap(), &ScanProgress::default());
+    #[cfg(not(windows))]
     let snapshot = Snapshot::scan(&home, &ScanProgress::default());
+    #[cfg(not(windows))]
     let access = full_disk_access(Path::new(&home));
+    #[cfg(windows)]
+    let access = None;
     let overview = views::overview(&snapshot, disk_breakdown(), access);
     write("home.json", &views::home(&snapshot, disk_breakdown(), access, &[]));
     write("overview.json", &overview);

@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::fs::OpenOptions;
 use std::io::Write;
-use std::os::unix::fs::FileExt;
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 /// Appends `line` and a newline to the JSON Lines file at `file_path`, creating the
@@ -16,7 +16,8 @@ pub(crate) fn append_line(file_path: &Path, line: &str) -> std::io::Result<()> {
     let length = file.metadata()?.len();
     let mut last_byte = *b"\n";
     if length > 0 {
-        file.read_exact_at(&mut last_byte, length - 1)?;
+        file.seek(SeekFrom::End(-1))?;
+        file.read_exact(&mut last_byte)?;
     }
     let separator = if last_byte == *b"\n" { "" } else { "\n" };
     file.write_all(format!("{separator}{line}\n").as_bytes())

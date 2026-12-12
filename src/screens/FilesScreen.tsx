@@ -1,3 +1,4 @@
+import { windowsPC, drivePath, fileManager } from "../platform";
 import { useEffect, useState } from "react";
 import { ChevronRight, File, Folder, FolderOpen, LayoutGrid, List } from "lucide-react";
 import { api, type TreeChild, type TreeListing } from "../api";
@@ -54,7 +55,7 @@ export function FilesScreen({
       <div className="files-bar">
         <nav className="depth-trail" aria-label="Folder path">
           <button className="crumb" onClick={() => open(null)} disabled={crumbs.length === 0}>
-            Macintosh HD
+            {windowsPC ? drivePath("/") : "Macintosh HD"}
           </button>
           {crumbs.map((crumb, index) => {
             const crumbPath = `/${crumbs.slice(0, index + 1).join("/")}`;
@@ -79,7 +80,7 @@ export function FilesScreen({
         </div>
       </div>
       <p className="files-summary">
-        {formatBytes(listing.size)} in {listing.path === "/" ? "your Mac's Data volume" : displayPath(listing.path, home)}
+        {formatBytes(listing.size)} in {listing.path === "/" ? (windowsPC ? drivePath("/") : "your Mac's Data volume") : displayPath(listing.path, home)}
       </p>
       {revealError && (
         <p className="inline-error" role="alert">
@@ -155,7 +156,7 @@ function FileRow({
         </div>
       )}
       {child.path && (
-        <button className="icon-button" title="Show in Finder" aria-label={`Show ${child.name} in Finder`} onClick={() => onReveal(child.path)}>
+        <button className="icon-button" title={`Show in ${fileManager}`} aria-label={`Show ${child.name} in ${fileManager}`} onClick={() => onReveal(child.path)}>
           <FolderOpen size={15} />
         </button>
       )}

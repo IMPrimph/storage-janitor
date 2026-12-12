@@ -31,3 +31,6 @@ base64 = "0.22"
 tempfile = "3"
 # Tests need a licensed entitlement, which only the core can build.
 storage-janitor-core = { path = "../crates/core" }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"

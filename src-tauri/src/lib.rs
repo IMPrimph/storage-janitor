@@ -11,6 +11,8 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .manage(commands::ScanState::default())
         .invoke_handler(tauri::generate_handler![
+            #[cfg(windows)]
+            commands::get_drives,
             commands::start_scan,
             commands::cancel_scan,
             commands::scan_progress,
