@@ -107,6 +107,7 @@ export interface AppRow {
   path: string;
   lastUsed: string | null;
   needsAdmin: boolean;
+  packaged?: boolean;
   bytes: number;
   dataBytes: number;
   data: { path: string; bytes: number }[];
@@ -226,11 +227,13 @@ export interface RemovalPreviewItem {
   path: string;
   bytes: number;
   disposal: Disposal;
+  uninstall?: boolean;
   blockedReason: string | null;
   runningApp: string | null;
 }
 
 export type CleanOutcome =
+  | { status: "uninstalled" }
   | { status: "deleted"; bytesFreed: number }
   | { status: "trashed"; bytes: number }
   | { status: "rejected"; reason: string }
@@ -246,11 +249,27 @@ export interface RemovalReport {
   skipped: { path: string; reason: string }[];
 }
 
+export interface Drive {
+  root: string;
+  id: string;
+  system: boolean;
+  removable: boolean;
+  capacity: number;
+  free: number;
+}
+
+// Destructive commands carry the identity of the drive whose results are on screen.
+let scannedDrive: string | undefined;
 export const api = {
-  startScan: () => invoke<ScanSummary>("start_scan"),
+  drives: () => invoke<Drive[]>("get_drives"),
+  startScan: async (driveId?: string) => {
+    const summary = await invoke<ScanSummary>("start_scan", { driveId });
+    scannedDrive = driveId;
+    return summary;
+  },
   cancelScan: () => invoke<void>("cancel_scan"),
   scanProgress: () => invoke<LiveProgress>("scan_progress"),
-  disk: () => invoke<DiskBreakdown | null>("get_disk"),
+  disk: (driveId?: string) => invoke<DiskBreakdown | null>("get_disk", { driveId }),
   home: () => invoke<Home | null>("get_home"),
   overview: () => invoke<Overview | null>("get_overview"),
   category: (id: string) => invoke<CategoryDetail | null>("get_category", { id, limit: 400 }),
@@ -261,7 +280,7 @@ export const api = {
   history: () => invoke<AuditEntry[]>("get_history"),
   access: () => invoke<boolean | null>("get_access"),
   fixes: () => invoke<Fix[]>("get_fixes"),
-  runFix: (id: string) => invoke<FixReport>("run_fix", { id }),
+  runFix: (id: string) => invoke<FixReport>("run_fix", { id, driveId: scannedDrive }),
   growth: () => invoke<Growth | null>("get_growth"),
   exclusions: () => invoke<string[]>("get_exclusions"),
   setExcluded: (path: string, excluded: boolean) => invoke<string[]>("set_excluded", { path, excluded }),
@@ -275,5 +294,5 @@ export const api = {
   revealInFinder: (path: string) => invoke<void>("reveal_in_finder", { path }),
   previewRemoval: (paths: string[], alwaysTrash: boolean) =>
     invoke<RemovalPreviewItem[]>("preview_removal", { paths, alwaysTrash }),
-  removeItems: (paths: string[], alwaysTrash: boolean) => invoke<RemovalReport>("remove_items", { paths, alwaysTrash }),
+  removeItems: (paths: string[], alwaysTrash: boolean) => invoke<RemovalReport>("remove_items", { paths, alwaysTrash, driveId: scannedDrive }),
 };

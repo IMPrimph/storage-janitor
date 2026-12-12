@@ -71,7 +71,7 @@ impl RunningApps {
     /// the `hints` (bundle ids the knowledge base lists for that location).
     pub fn owner_of(&self, path: &str, hints: &[String]) -> Option<&RunningApp> {
         let components: Vec<String> = path
-            .split('/')
+            .split(['/', '\\'])
             .filter(|part| !part.is_empty())
             .map(str::to_lowercase)
             .collect();
@@ -84,6 +84,7 @@ impl RunningApps {
             let named_in_path = components.iter().any(|component| {
                 *component == name
                     || *component == format!("{name}.app")
+                    || (cfg!(windows) && name.strip_suffix(".exe") == Some(component.as_str()))
                     || bundle_id.as_deref().is_some_and(|id| component == id || component.starts_with(&format!("{id}.")))
             });
             hinted || named_in_path

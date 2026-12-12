@@ -1,7 +1,6 @@
 //! Windows paths at the OS boundary. Inventory paths start at the system volume
 //! and use '/' on both platforms, so history, exclusions and rules agree.
-use crate::apps::InstalledApp;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::fs::{self, OpenOptions};
 use std::io;
 use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
@@ -14,7 +13,6 @@ use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Storage::FileSystem::*;
 use windows::Win32::System::Com::*;
 use windows::Win32::UI::Shell::*;
-use winreg::{enums::*, RegKey};
 
 pub fn system_root() -> PathBuf {
     let drive = std::env::var("SystemDrive").expect("Windows supplies SystemDrive");
@@ -27,13 +25,20 @@ pub fn logical(path: &Path) -> Option<String> {
 }
 
 pub fn native(path: &str) -> Option<PathBuf> {
+    native_on(&system_root(), path)
+}
+
+pub fn native_on(root: &Path, path: &str) -> Option<PathBuf> {
     let relative = path.strip_prefix('/')?;
     if relative.is_empty() {
-        return Some(system_root());
+        return Some(root.to_owned());
     }
     // Reject NT device/UNC names, streams, parent components and Win32 aliases.
     for part in relative.split('/') {
-        if part.is_empty() || part.contains(['\\', ':', '\0']) || part.ends_with(['.', ' ']) {
+        if part.is_empty()
+            || part.contains(['\\', ':', '\0', '"', '?', '*', '<', '>', '|'])
+            || part.ends_with(['.', ' '])
+        {
             return None;
         }
         let stem = part.split('.').next()?.to_ascii_uppercase();
@@ -46,7 +51,7 @@ pub fn native(path: &str) -> Option<PathBuf> {
             return None;
         }
     }
-    Some(system_root().join(relative.replace('/', "\\")))
+    Some(root.join(relative.replace('/', "\\")))
 }
 
 pub fn protected_attributes(attrs: u32) -> bool {
@@ -217,59 +222,6 @@ pub fn recycle(path: &Path, _: &Path) -> io::Result<PathBuf> {
     .map_err(|_| io::Error::other("Recycle Bin operation interrupted"))?
 }
 
-pub fn app_folders(_: &Path) -> Vec<PathBuf> {
-    Vec::new()
-}
-
-/// Enumerate registered desktop uninstall entries. Windows owns uninstallation.
-pub fn installed_apps(_: &[PathBuf]) -> Vec<InstalledApp> {
-    let mut apps = Vec::new();
-    let mut seen = HashSet::new();
-    for hive in [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE] {
-        for view in [KEY_WOW64_64KEY, KEY_WOW64_32KEY] {
-            let Ok(root) = RegKey::predef(hive).open_subkey_with_flags(
-                r"Software\Microsoft\Windows\CurrentVersion\Uninstall",
-                KEY_READ | view,
-            ) else {
-                continue;
-            };
-            for key in root.enum_keys().flatten() {
-                let Ok(app) = root.open_subkey(&key) else {
-                    continue;
-                };
-                let Ok(name) = app.get_value::<String, _>("DisplayName") else {
-                    continue;
-                };
-                if name.trim().is_empty()
-                    || app.get_value::<u32, _>("SystemComponent").ok() == Some(1)
-                {
-                    continue;
-                }
-                if !seen.insert((name.to_lowercase(), key.clone())) {
-                    continue;
-                }
-                let path = app
-                    .get_value::<String, _>("InstallLocation")
-                    .ok()
-                    .and_then(|p| logical(Path::new(p.trim_matches('"'))))
-                    .filter(|p| p.len() > 1)
-                    .unwrap_or_else(|| format!("registry:{key}:{name}"));
-                apps.push(InstalledApp {
-                    name,
-                    bundle_id: None,
-                    last_used: None,
-                    path,
-                    needs_admin: true,
-                    estimated_bytes: u64::from(
-                        app.get_value::<u32, _>("EstimatedSize").unwrap_or(0),
-                    ) * 1024,
-                });
-            }
-        }
-    }
-    apps
-}
-
 pub fn process_names() -> Vec<String> {
     let sys = sysinfo::System::new_with_specifics(
         sysinfo::RefreshKind::nothing().with_processes(sysinfo::ProcessRefreshKind::nothing()),
@@ -356,7 +308,10 @@ pub fn utility(name: &str) -> Command {
 }
 
 pub fn powershell() -> Command {
-    utility(r"WindowsPowerShell\v1.0\powershell.exe")
+    let mut command = utility(r"WindowsPowerShell\v1.0\powershell.exe");
+    // A parent pwsh session can supply incompatible modules to Windows PowerShell.
+    command.env_remove("PSModulePath");
+    command
 }
 
 #[cfg(test)]
@@ -446,4 +401,19 @@ mod tests {
         assert!(protected_attributes(FILE_ATTRIBUTE_OFFLINE.0));
         assert!(!protected_attributes(FILE_ATTRIBUTE_ARCHIVE.0));
     }
+}
+
+pub fn recycle_bin(root: &Path) -> Option<(u64, u64)> {
+    let mut info = SHQUERYRBINFO {
+        cbSize: std::mem::size_of::<SHQUERYRBINFO>() as u32,
+        ..Default::default()
+    };
+    unsafe { SHQueryRecycleBinW(&HSTRING::from(root.as_os_str()), &mut info) }.ok()?;
+    Some((info.i64NumItems.max(0) as u64, info.i64Size.max(0) as u64))
+}
+
+pub fn empty_recycle_bin(root: &Path) -> Result<(), String> {
+    // Preserve the shell's own confirmation, progress and cancellation UI.
+    unsafe { SHEmptyRecycleBinW(None, &HSTRING::from(root.as_os_str()), 0) }
+        .map_err(|e| format!("Windows did not empty the Recycle Bin. {e}"))
 }

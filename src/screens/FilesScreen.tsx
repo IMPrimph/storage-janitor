@@ -80,7 +80,7 @@ export function FilesScreen({
         </div>
       </div>
       <p className="files-summary">
-        {formatBytes(listing.size)} in {listing.path === "/" ? (windowsPC ? "your system drive" : "your Mac's Data volume") : displayPath(listing.path, home)}
+        {formatBytes(listing.size)} in {listing.path === "/" ? (windowsPC ? drivePath("/") : "your Mac's Data volume") : displayPath(listing.path, home)}
       </p>
       {revealError && (
         <p className="inline-error" role="alert">

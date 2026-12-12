@@ -9,7 +9,7 @@ import { MemoryWatchSwitch } from "./MemoryScreen";
 
 const HISTORY_FILE = windowsPC ? "%LOCALAPPDATA%\\StorageJanitor\\history.jsonl" : "~/Library/Application Support/StorageJanitor/history.jsonl";
 const LOW_DISK_WARNING =
-  "Checks once an hour in the background, without keeping StorageJanitor open, and shows a notification when less than a tenth of the disk is available.";
+  windowsPC ? "Checks connected local drives hourly and warns when less than 10% is free." : "Checks once an hour in the background, without keeping StorageJanitor open, and shows a notification when less than a tenth of the disk is available.";
 
 /** The few choices worth making, plus where things live. */
 export function SettingsScreen({
@@ -83,8 +83,7 @@ export function SettingsScreen({
           <span className="settings-text">
             <span className="item-name">Always move to the {binName}</span>
             <span className="item-meta">
-              Even caches that rebuild themselves go to the {binName} first, so every removal can be undone until you empty
-              it. Uses the space until then.
+              {windowsPC ? "Send file cleanups to the Recycle Bin, including caches. Uninstallers and emptying the bin have separate confirmations." : "Even caches that rebuild themselves go to the Trash first, so every removal can be undone until you empty it. Uses the space until then."}
             </span>
           </span>
           <input type="checkbox" checked={alwaysTrash} onChange={(event) => onAlwaysTrash(event.target.checked)} />
@@ -163,11 +162,11 @@ export function SettingsScreen({
         <div className="settings-row">
           <span className="settings-text">
             <span className="item-name">StorageJanitor {version && `v${version}`}</span>
-            <span className="item-meta">{windowsPC ? "Windows test build" : updateStatus ?? "Updates install from inside the app."}</span>
+            <span className="item-meta">{updateStatus ?? "Updates install from inside the app."}</span>
           </span>
-          {!windowsPC && <button className="button button-quiet" onClick={checkForUpdates}>
+          <button className="button button-quiet" onClick={checkForUpdates}>
             Check for updates
-          </button>}
+          </button>
         </div>
         <div className="settings-row">
           <span className="settings-text">

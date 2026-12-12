@@ -14,5 +14,8 @@ export function setSystemDrive(label: string | undefined) {
   if (label && /^[A-Z]:[\\/]?$/i.test(label)) drive = label.slice(0, 2);
 }
 export function drivePath(path: string) {
+  if (path.startsWith("app:package:")) return "Microsoft Store app";
+  if (path.startsWith("app:")) return "Windows desktop app";
+  if (!path.startsWith("/")) return path;
   return drive + path.replace(/\//g, "\\");
 }

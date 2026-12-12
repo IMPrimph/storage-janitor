@@ -66,7 +66,7 @@ export function Onboarding({
             Nothing is removed without your OK. Your files and their names never leave your {device}.
           </p>
           <p className="onboarding-note">
-            {windowsPC ? "The scan measures your Windows system drive with your account’s permissions. Protected folders and online-only files are skipped." : <>During the scan, macOS may ask whether StorageJanitor can look in folders such as Documents and Downloads.
+            {windowsPC ? "Start with your Windows drive, then pick another drive in the toolbar. Scans skip protected folders and online-only files." : <>During the scan, macOS may ask whether StorageJanitor can look in folders such as Documents and Downloads.
             Allow each one so it can be measured.</>}
           </p>
           <button className="button button-primary button-large" onClick={onScan}>

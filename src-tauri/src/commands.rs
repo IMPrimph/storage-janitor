@@ -4,7 +4,9 @@
 use crate::views::{self, AppRow, CategoryDetail, Fix, Growth, Home, Overview, Snapshot, TreeListing};
 
 use tauri::Emitter;
-use std::path::{Path, PathBuf};
+#[cfg(not(windows))]
+use std::path::Path;
+use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
@@ -18,15 +20,25 @@ use storage_janitor_core::memwatch;
 use storage_janitor_core::running::RunningApps;
 use storage_janitor_core::tier::Tier;
 use storage_janitor_core::tree::ScanProgress;
-use storage_janitor_core::volume::{disk_breakdown, DiskBreakdown};
+use storage_janitor_core::volume::DiskBreakdown;
+#[cfg(not(windows))]
+use storage_janitor_core::volume::disk_breakdown;
 
 #[cfg(not(windows))]
 include!("commands_macos.rs");
 #[cfg(windows)]
 include!("commands_windows.rs");
 
-fn scan_store() -> ScanStore {
-    ScanStore::new(support_dir().join("scans.jsonl"))
+fn data_dir(_snapshot: &Snapshot) -> PathBuf {
+    #[cfg(windows)]
+    if !_snapshot.drive.system {
+        return support_dir().join("drives").join(&_snapshot.drive.id);
+    }
+    support_dir()
+}
+
+fn scan_store(snapshot: &Snapshot) -> ScanStore {
+    ScanStore::new(data_dir(snapshot).join("scans.jsonl"))
 }
 
 /// Scans made within this many hours count as "the same sitting": only the first is
@@ -38,34 +50,35 @@ fn scan_timestamp(hours_ago: i64) -> String {
     (chrono::Utc::now() - chrono::Duration::hours(hours_ago)).to_rfc3339_opts(chrono::SecondsFormat::Secs, true)
 }
 
-fn exclusions_path() -> PathBuf {
-    support_dir().join("exclusions.json")
+fn exclusions_path(snapshot: &Snapshot) -> PathBuf {
+    data_dir(snapshot).join("exclusions.json")
 }
 
 /// Folders the user asked never to have suggested.
-fn exclusions() -> Vec<String> {
-    std::fs::read_to_string(exclusions_path())
+fn exclusions(snapshot: &Snapshot) -> Vec<String> {
+    std::fs::read_to_string(exclusions_path(snapshot))
         .ok()
         .and_then(|contents| serde_json::from_str(&contents).ok())
         .unwrap_or_default()
 }
 
 #[tauri::command]
-pub fn get_exclusions() -> Vec<String> {
-    exclusions()
+pub fn get_exclusions(state: tauri::State<'_, ScanState>) -> Vec<String> {
+    state.snapshot().map(|snapshot| exclusions(&snapshot)).unwrap_or_default()
 }
 
 /// Adds or removes a folder from the never-suggest list; returns the new list.
 #[tauri::command]
-pub fn set_excluded(path: String, excluded: bool) -> Result<Vec<String>, String> {
-    let mut folders = exclusions();
+pub fn set_excluded(path: String, excluded: bool, state: tauri::State<'_, ScanState>) -> Result<Vec<String>, String> {
+    let snapshot = state.snapshot().ok_or("Scan first.")?;
+    let mut folders = exclusions(&snapshot);
     folders.retain(|folder| folder != &path);
     if excluded {
         folders.push(path);
     }
-    std::fs::create_dir_all(support_dir()).map_err(|create_error| create_error.to_string())?;
+    std::fs::create_dir_all(data_dir(&snapshot)).map_err(|create_error| create_error.to_string())?;
     let contents = serde_json::to_string_pretty(&folders).map_err(|json_error| json_error.to_string())?;
-    std::fs::write(exclusions_path(), contents).map_err(|write_error| write_error.to_string())?;
+    std::fs::write(exclusions_path(&snapshot), contents).map_err(|write_error| write_error.to_string())?;
     Ok(folders)
 }
 
@@ -167,7 +180,10 @@ impl ScanState {
                 return Some(breakdown.clone());
             }
         }
+        #[cfg(not(windows))]
         let breakdown = disk_breakdown()?;
+        #[cfg(windows)]
+        let breakdown = self.snapshot()?.drive.breakdown()?;
         *cached = Some((Instant::now(), breakdown.clone()));
         Some(breakdown)
     }
@@ -197,15 +213,28 @@ pub struct ScanSummary {
 /// Walks the whole Data volume into an in-memory tree (live, every time it's called)
 /// and lists installed apps alongside.
 #[tauri::command]
-pub async fn start_scan(state: tauri::State<'_, ScanState>) -> Result<ScanSummary, String> {
+pub async fn start_scan(drive_id: Option<String>, state: tauri::State<'_, ScanState>) -> Result<ScanSummary, String> {
+    let _turn = state.removal.lock().await;
     let progress = Arc::new(ScanProgress::default());
     if let Ok(mut current) = state.progress.lock() {
         current.cancelled.store(true, Ordering::Relaxed);
         *current = progress.clone();
     }
+    #[cfg(not(windows))]
+    let _ = drive_id;
+    #[cfg(not(windows))]
     let snapshot = tauri::async_runtime::spawn_blocking(move || Snapshot::scan(&home_dir(), &progress))
         .await
         .map_err(|join_error| join_error.to_string())?;
+    #[cfg(windows)]
+    let snapshot = tauri::async_runtime::spawn_blocking(move || {
+        let drive = Drive::resolve(drive_id.as_deref())?;
+        let mut snapshot = Snapshot::scan_drive(drive, &progress);
+        if !snapshot.drive.mounted() { return Err::<Snapshot, String>("Drive disconnected during scan.".into()); }
+        match_previous_apps(&mut snapshot);
+        Ok(snapshot)
+    }).await.map_err(|e| e.to_string())??;
+    state.forget_disk();
     let summary = ScanSummary {
         size_bytes: snapshot.tree.size,
         file_count: snapshot.tree.file_count,
@@ -215,7 +244,7 @@ pub async fn start_scan(state: tauri::State<'_, ScanState>) -> Result<ScanSummar
     // A complete scan is remembered (sizes only) so a later one can say what grew.
     // Failing to write it costs that comparison, never the scan.
     if !snapshot.partial {
-        let _ = scan_store().save(snapshot.record(scan_timestamp(0), access() == Some(true)), &scan_timestamp(SAME_SITTING_HOURS));
+        let _ = scan_store(&snapshot).save(snapshot.record(scan_timestamp(0), access() == Some(true)), &scan_timestamp(SAME_SITTING_HOURS));
     }
     if let Ok(mut slot) = state.snapshot.lock() {
         *slot = Some(Arc::new(snapshot));
@@ -259,17 +288,20 @@ pub fn scan_progress(state: tauri::State<'_, ScanState>) -> LiveProgress {
 
 /// Volume sizes only — cheap, and available before any scan (the scan screen's progress uses it).
 #[tauri::command(async)]
-pub fn get_disk() -> Option<DiskBreakdown> {
-    disk_breakdown()
+pub fn get_disk(drive_id: Option<String>) -> Option<DiskBreakdown> {
+    #[cfg(windows)]
+    { Drive::resolve(drive_id.as_deref()).ok()?.breakdown() }
+    #[cfg(not(windows))]
+    { let _ = drive_id; disk_breakdown() }
 }
 
 #[tauri::command(async)]
 pub fn get_home(state: tauri::State<'_, ScanState>) -> Option<Home> {
     let snapshot = state.snapshot()?;
-    let mut home = views::home(&snapshot, state.disk(), access(), &exclusions());
+    let mut home = views::home(&snapshot, state.disk(), access(), &exclusions(&snapshot));
     // The button says what the removal sheet will: the same plan decides both.
     let paths: Vec<String> = home.safe.iter().map(|item| item.path.clone()).collect();
-    let plans = plan_batch(&snapshot, &cleaner(RunningApps::current()), &paths, false);
+    let plans = plan_batch(&snapshot, &cleaner(&snapshot, RunningApps::current()), &paths, false);
     settle_one_click(&mut home, &plans);
     Some(home)
 }
@@ -297,7 +329,7 @@ pub fn get_apps(state: tauri::State<'_, ScanState>) -> Vec<AppRow> {
 #[tauri::command(async)]
 pub fn get_growth(state: tauri::State<'_, ScanState>) -> Option<Growth> {
     let snapshot = state.snapshot()?;
-    let records = scan_store().load();
+    let records = scan_store(&snapshot).load();
     let baseline = growth::baseline(&records, &scan_timestamp(SAME_SITTING_HOURS));
     Some(views::growth(&snapshot, baseline, access() == Some(true)))
 }
@@ -328,13 +360,22 @@ pub struct FixReport {
 
 /// Carries out a fix and records it in the history.
 #[tauri::command]
-pub async fn run_fix(id: String, state: tauri::State<'_, ScanState>) -> Result<FixReport, String> {
-    let outcome = tauri::async_runtime::spawn_blocking(move || match id.as_str() {
-        #[cfg(not(windows))]
-        "snapshots" => remove_local_snapshots(),
+pub async fn run_fix(id: String, drive_id: Option<String>, state: tauri::State<'_, ScanState>) -> Result<FixReport, String> {
+    let _turn = state.removal.lock().await;
+    #[cfg(windows)]
+    let snapshot = state.snapshot().ok_or("Scan first.")?;
+    #[cfg(windows)]
+    verify_drive(&snapshot, drive_id.as_deref())?;
+    #[cfg(not(windows))]
+    let _ = drive_id;
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
         #[cfg(windows)]
-        "storage" | "apps" | "bin" => open_windows_page(&id).map(|_| FixReport { freed_bytes: 0, message: "Opened in Windows.".into(), log_error: None }),
-        _ => Err("Unknown fix.".into()),
+        { windows_fix(&id, &snapshot) }
+        #[cfg(not(windows))]
+        match id.as_str() {
+            "snapshots" => remove_local_snapshots(),
+            _ => Err("Unknown fix.".into()),
+        }
     })
     .await
     .map_err(|join_error| join_error.to_string());
@@ -345,7 +386,6 @@ pub async fn run_fix(id: String, state: tauri::State<'_, ScanState>) -> Result<F
 
 /// One line in the history for a whole fix. Returns why it couldn't be written, if it couldn't:
 /// a failed write doesn't undo the fix.
-#[cfg(not(windows))]
 fn record_fix(trigger: &str, what: String, freed_bytes: u64) -> Option<String> {
     let timestamp = chrono::Utc::now().to_rfc3339();
     AuditLog::new(audit_log_path())
@@ -393,6 +433,12 @@ fn remove_local_snapshots() -> Result<FixReport, String> {
 #[tauri::command]
 pub fn get_history() -> Vec<AuditEntry> {
     let mut entries = AuditLog::new(audit_log_path()).read_all().unwrap_or_default();
+    #[cfg(windows)]
+    for entry in &mut entries {
+        if let Some(path) = win::native(&entry.path) {
+            entry.path = path.display().to_string();
+        }
+    }
     entries.reverse();
     entries
 }
@@ -409,6 +455,7 @@ pub struct RemovalPreviewItem {
     path: String,
     bytes: u64,
     disposal: Disposal,
+    uninstall: bool,
     /// `None` when every guard clears it; otherwise why it will be skipped, in plain words.
     blocked_reason: Option<String>,
     /// When blocked by an open app: its name, so the UI can offer "Quit".
@@ -437,6 +484,8 @@ fn describe_rejection(reason: CleanRejection, _path: &str) -> String {
 /// The batch without anything inside another item of the batch: it goes, or stays, with that
 /// item. Handled on its own it would be gone by the time its turn came. The preview and the removal both start from this list.
 fn outermost(paths: Vec<String>) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    let paths: Vec<_> = paths.into_iter().filter(|path| seen.insert(path.clone())).collect();
     let inside_another = |path: &String| paths.iter().any(|other| path.starts_with(&format!("{other}/")));
     paths.iter().filter(|path| !inside_another(path)).cloned().collect()
 }
@@ -481,7 +530,11 @@ fn plan_batch(snapshot: &Snapshot, cleaner: &Cleaner, paths: &[String], always_t
                 continue;
             }
             let removal = views::plan_removal(snapshot, path, always_trash, &going);
-            let rejection = cleaner.rejection(path, removal.tier, removal.disposal, &removal.owner_hints);
+            let file_guard = || cleaner.rejection(path, removal.tier, removal.disposal, &removal.owner_hints);
+            #[cfg(windows)]
+            let rejection = snapshot.installed_app(path).map_or_else(file_guard, |app| cleaner.app_rejection(app));
+            #[cfg(not(windows))]
+            let rejection = file_guard();
             let plan = Planned { removal, rejection };
             if plan.going() {
                 cleared[index] = Some(plan);
@@ -514,7 +567,7 @@ pub fn preview_removal(paths: Vec<String>, always_trash: bool, state: tauri::Sta
     let Some(snapshot) = state.snapshot() else { return Vec::new() };
     let paths = outermost(paths);
     let running = RunningApps::current();
-    let cleaner = cleaner(running.clone());
+    let cleaner = cleaner(&snapshot, running.clone());
     let plans = plan_batch(&snapshot, &cleaner, &paths, always_trash);
     paths
         .iter()
@@ -533,6 +586,7 @@ pub fn preview_removal(paths: Vec<String>, always_trash: bool, state: tauri::Sta
                 path: path.clone(),
                 bytes: plan.removal.bytes,
                 disposal: plan.removal.disposal,
+                uninstall: cfg!(windows) && snapshot.installed_app(path).is_some(),
                 blocked_reason: if held_app.is_some() {
                     Some(APP_STAYS.into())
                 } else {
@@ -613,6 +667,18 @@ fn remove_batch(
         let result = match plan.rejection {
             // What the plan stopped stays stopped, even if the guard would pass by now.
             Some(reason) => CleanResult { path: path.clone(), outcome: CleanOutcome::Rejected { reason } },
+            #[cfg(windows)]
+            None if snapshot.installed_app(path).is_some() => {
+                let app = snapshot.installed_app(path).unwrap();
+                let outcome = match cleaner.app_rejection(app) {
+                    Some(reason) => CleanOutcome::Rejected { reason },
+                    None => match storage_janitor_core::apps::uninstall(app) {
+                        Ok(()) => CleanOutcome::Uninstalled,
+                        Err(message) => CleanOutcome::Failed { message, bytes_freed: 0 },
+                    },
+                };
+                CleanResult { path: path.clone(), outcome }
+            }
             None => cleaner.clean(path, removal.tier, removal.disposal, &removal.owner_hints),
         };
         let (status, bytes, skip_reason) = match &result.outcome {
@@ -620,6 +686,7 @@ fn remove_batch(
                 report.freed_bytes += bytes_freed;
                 ("deleted".to_string(), *bytes_freed, None)
             }
+            CleanOutcome::Uninstalled => ("uninstalled".into(), 0, None),
             CleanOutcome::Trashed { bytes } => {
                 report.trashed_bytes += bytes;
                 ("trashed".to_string(), *bytes, None)
@@ -642,6 +709,11 @@ fn remove_batch(
             operation_id: operation_id.clone(),
             timestamp: timestamp.clone(),
             trigger: "Free up space".into(),
+            #[cfg(windows)]
+            path: snapshot.installed_app(path).map(|app| app.name.clone())
+                .or_else(|| win::native_on(&snapshot.drive.root, path).map(|p| p.display().to_string()))
+                .unwrap_or_else(|| path.clone()),
+            #[cfg(not(windows))]
             path: path.clone(),
             bytes_freed: bytes,
             status,
@@ -660,10 +732,19 @@ fn history_is_writable() -> std::io::Result<()> {
     std::fs::OpenOptions::new().create(true).append(true).open(audit_log_path()).map(|_| ())
 }
 
+fn verify_drive(_snapshot: &Snapshot, _id: Option<&str>) -> Result<(), String> {
+    #[cfg(windows)]
+    if _id != Some(_snapshot.drive.id.as_str()) || !_snapshot.drive.mounted() {
+        return Err("The selected drive changed. Scan again before removing anything.".into());
+    }
+    Ok(())
+}
+
 /// Removes items through the Cleaner's guards — deleting what rebuilds itself,
 /// trashing the rest — and records each one in the audit log.
 #[tauri::command]
 pub async fn remove_items(
+    drive_id: Option<String>,
     paths: Vec<String>,
     always_trash: bool,
     app: tauri::AppHandle,
@@ -672,9 +753,10 @@ pub async fn remove_items(
     // One removal at a time: the snapshot is updated under this lock.
     let _removal_turn = state.removal.lock().await;
     let snapshot = state.snapshot().ok_or("Scan first.")?;
+    verify_drive(&snapshot, drive_id.as_deref())?;
     let paths = outermost(paths);
     history_is_writable().map_err(|history_error| format!("Nothing was removed, because History can't be written: {history_error}"))?;
-    let cleaner = cleaner(RunningApps::current());
+    let cleaner = cleaner(&snapshot, RunningApps::current());
     let total = paths.len();
     let report = remove_batch(&snapshot, &cleaner, &AuditLog::new(audit_log_path()), &paths, always_trash, |done, path| {
         // Progress for the UI; a failed emit only costs the progress bar, never the removal.
@@ -684,7 +766,7 @@ pub async fn remove_items(
     let removed: Vec<&str> = report
         .results
         .iter()
-        .filter(|result| matches!(result.outcome, CleanOutcome::Deleted { .. } | CleanOutcome::Trashed { .. }))
+        .filter(|result| matches!(result.outcome, CleanOutcome::Deleted { .. } | CleanOutcome::Trashed { .. } | CleanOutcome::Uninstalled))
         .map(|result| result.path.as_str())
         .collect();
     // Applied to the snapshot that is current now: a scan may have finished while this ran.

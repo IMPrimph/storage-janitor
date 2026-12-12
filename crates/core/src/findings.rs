@@ -140,6 +140,11 @@ pub fn find(root: &Node, home: &str, now: i64, min_file_bytes: u64, min_age_days
         if child.name.eq_ignore_ascii_case("AppData") || is_cloud_folder(&child.name) || child.name.to_lowercase().starts_with("onedrive") {
             continue;
         }
+        #[cfg(windows)]
+        if home.is_empty() && (child.name.starts_with('$') || matches!(child.name.to_ascii_lowercase().as_str(),
+            "windows" | "windows.old" | "program files" | "program files (x86)" | "programdata" | "users" | "boot" | "recovery" | "system volume information" | "windowsapps" | "wpsystem" | "msixvc" | "xboxgames" | "games" | "steamlibrary" | "pagefile.sys" | "swapfile.sys" | "hiberfil.sys")) {
+            continue;
+        }
         let hidden = child.name.starts_with('.');
         if child.kind != NodeKind::Folder || hidden || &*child.name == "Library" || &*child.name == "Applications" {
             if child.kind == NodeKind::File && is_large_and_old(child, now, min_file_bytes, min_age_seconds) {
@@ -151,27 +156,29 @@ pub fn find(root: &Node, home: &str, now: i64, min_file_bytes: u64, min_age_days
         walk(child, &format!("{home}/{}", child.name), now, min_file_bytes, min_age_seconds, synced, &mut findings);
     }
     #[cfg(not(windows))]
-    { findings.app_caches = app_caches(home_node, home); }
+    { findings.app_caches = app_caches(home_node, home, "Library/Application Support"); }
+    #[cfg(windows)]
+    if !home.is_empty() {
+        for folder in ["AppData/Roaming", "AppData/Local"] {
+            findings.app_caches.extend(app_caches(home_node, home, folder));
+        }
+    }
     findings.build_folders.sort_by_key(|finding| std::cmp::Reverse(finding.bytes));
     findings.large_old_files.sort_by_key(|finding| std::cmp::Reverse(finding.bytes));
     findings
 }
 
 /// Cache folders Electron/Chromium apps keep inside `~/Library/Application Support/<App>/`.
-#[cfg(not(windows))]
 const APP_CACHE_FOLDERS: [&str; 5] = ["Cache", "Code Cache", "GPUCache", "DawnGraphiteCache", "DawnWebGPUCache"];
 /// Folders Chromium keeps beside its caches. A folder named `Cache` only counts as a
 /// rebuildable cache when one of these sits next to it; any other app may keep real
 /// data under that name, so it stays with its Keep parent.
-#[cfg(not(windows))]
 const CHROMIUM_SIBLINGS: [&str; 5] = ["Local Storage", "IndexedDB", "Session Storage", "Network", "Service Worker"];
 /// App caches smaller than this aren't worth listing.
-#[cfg(not(windows))]
 const MIN_APP_CACHE_BYTES: u64 = 20_000_000;
 
-#[cfg(not(windows))]
-fn app_caches(home_node: &Node, home: &str) -> Vec<Finding> {
-    let Some(support) = home_node.find("Library/Application Support") else {
+fn app_caches(home_node: &Node, home: &str, folder: &str) -> Vec<Finding> {
+    let Some(support) = home_node.find(folder) else {
         return Vec::new();
     };
     let mut caches: Vec<Finding> = Vec::new();
@@ -179,12 +186,13 @@ fn app_caches(home_node: &Node, home: &str) -> Vec<Finding> {
         if !CHROMIUM_SIBLINGS.iter().any(|sibling| has_folder(app, sibling)) {
             continue;
         }
-        let app_path = format!("{home}/Library/Application Support/{}", app.name);
+        let app_path = format!("{home}/{folder}/{}", app.name);
         for cache in app.children.iter().filter(|candidate| candidate.kind == NodeKind::Folder) {
             if APP_CACHE_FOLDERS.contains(&&*cache.name) && cache.size >= MIN_APP_CACHE_BYTES {
                 caches.push(finding(cache, &format!("{app_path}/{}", cache.name), FindingKind::AppCache));
             }
         }
+        #[cfg(not(windows))]
         // Service workers keep their cached web content in `Service Worker/CacheStorage`.
         if let Some(storage) = app.find("Service Worker/CacheStorage").filter(|storage| storage.size >= MIN_APP_CACHE_BYTES) {
             caches.push(finding(storage, &format!("{app_path}/Service Worker/CacheStorage"), FindingKind::AppCache));

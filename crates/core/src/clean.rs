@@ -45,6 +45,7 @@ pub enum Disposal {
 pub enum CleanOutcome {
     Deleted { bytes_freed: u64 },
     Trashed { bytes: u64 },
+    Uninstalled,
     Rejected { reason: CleanRejection },
     /// Removal stopped part-way. `bytes_freed` is what was already gone by then
     /// (0 when nothing was): deleting a folder removes files as it goes.
@@ -67,6 +68,8 @@ pub struct Cleaner {
     allowed_roots: Vec<PathBuf>,
     trash: Option<PathBuf>,
     running: RunningApps,
+    #[cfg(windows)]
+    drive: Option<crate::volume::Drive>,
 }
 
 impl Cleaner {
@@ -78,6 +81,23 @@ impl Cleaner {
             allowed_roots,
             trash: None,
             running: RunningApps::default(),
+            #[cfg(windows)]
+            drive: None,
+        }
+    }
+
+    #[cfg(windows)]
+    pub fn on_drive(mut self, drive: crate::volume::Drive) -> Self {
+        self.drive = Some(drive);
+        self
+    }
+
+    #[cfg(windows)]
+    fn resolve(&self, path: &str) -> Option<PathBuf> {
+        match &self.drive {
+            Some(drive) if drive.mounted() => crate::windows_os::native_on(&drive.root, path),
+            Some(_) => None,
+            None => crate::windows_os::native(path),
         }
     }
 
@@ -91,6 +111,15 @@ impl Cleaner {
     pub fn with_running_apps(mut self, running: RunningApps) -> Self {
         self.running = running;
         self
+    }
+
+    #[cfg(windows)]
+    pub fn app_rejection(&self, app: &crate::apps::InstalledApp) -> Option<CleanRejection> {
+        if app.needs_admin || !self.drive.as_ref().is_some_and(|drive| drive.mounted()) {
+            return Some(CleanRejection::NotSafeTier);
+        }
+        let hints: Vec<_> = app.bundle_id.iter().cloned().collect();
+        self.running.owner_of(&app.path, &hints).map(|_| CleanRejection::AppRunning)
     }
 
     /// Runs every guard without touching the filesystem. `None` means cleared.
@@ -114,7 +143,7 @@ impl Cleaner {
         // the resolved path is not, a symlink is escaping; otherwise the path is
         // simply out of bounds. A path that can't be resolved is out of bounds.
         #[cfg(windows)]
-        let native = crate::windows_os::native(path);
+        let native = self.resolve(path);
         #[cfg(windows)]
         let Some(path) = native.as_ref().and_then(|p| p.to_str()) else {
             return Some(CleanRejection::OutsideAllowedRoots);
@@ -158,7 +187,9 @@ impl Cleaner {
 
         let reported_path = path.to_string();
         #[cfg(windows)]
-        let native = crate::windows_os::native(path).expect("validated by rejection");
+        let Some(native) = self.resolve(path) else {
+            return CleanResult { path: reported_path, outcome: CleanOutcome::Rejected { reason: CleanRejection::OutsideAllowedRoots } };
+        };
         #[cfg(windows)]
         let path = native.to_str().expect("validated by rejection");
         let bytes = bytes_on_disk(Path::new(path));

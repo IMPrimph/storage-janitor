@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "stage:windows": "node scripts/stage-windows-update.mjs",
     "build:windows": "node scripts/build-windows.mjs",
     "dev:windows-ui": "vite --open /?platform=windows",
     "build:demo": "tsc && vite build --mode demo --base ./ --outDir website/demo --emptyOutDir",

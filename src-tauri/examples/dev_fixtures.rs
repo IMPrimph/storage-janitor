@@ -19,7 +19,8 @@ fn main() {
     #[cfg(not(windows))]
     let home = std::env::var("HOME").unwrap_or_default();
     #[cfg(windows)]
-    let home = storage_janitor_core::windows_os::logical(Path::new(&std::env::var_os("USERPROFILE").unwrap())).expect("profile on system drive");
+    let snapshot = Snapshot::scan_drive(storage_janitor_core::volume::Drive::resolve(None).unwrap(), &ScanProgress::default());
+    #[cfg(not(windows))]
     let snapshot = Snapshot::scan(&home, &ScanProgress::default());
     #[cfg(not(windows))]
     let access = full_disk_access(Path::new(&home));

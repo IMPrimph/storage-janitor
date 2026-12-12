@@ -97,7 +97,7 @@ export function AppsScreen({
         <div>
           <h1 className="list-title">Apps</h1>
           <p className="list-description">
-            {windowsPC ? "Registered desktop apps on this PC. Sizes come from the scan or the installer. Windows Settings manages uninstalling apps." : <>What each app really takes. That's the app itself plus everything it stored: settings, caches, and
+            {windowsPC ? "Select apps to uninstall. Sizes include matched data on this drive. Windows may ask for confirmation." : <>What each app really takes. That's the app itself plus everything it stored: settings, caches, and
             anything you made or downloaded inside it. Removing an app moves both to the Trash, unless you
             untick its data.</>}
           </p>
@@ -115,13 +115,14 @@ export function AppsScreen({
               ["lastUsed", "Least used"],
               ["name", "Name"],
             ] as [Sort, string][]
-          ).filter(([id]) => !windowsPC || id !== "lastUsed").map(([id, label]) => (
+          ).map(([id, label]) => (
             <button key={id} className={sort === id ? "active" : ""} aria-pressed={sort === id} onClick={() => setSort(id)}>
               {label}
             </button>
           ))}
         </div>
       </div>
+      {windowsPC && apps.length === 0 && <p className="empty-note">No registered apps were found. Check Installed apps in Settings.</p>}
       <ul className="item-list">
         {sorted.map((app) => {
           const total = app.bytes + app.dataBytes;
@@ -129,16 +130,18 @@ export function AppsScreen({
           return (
             <li key={app.path} className={`item-row${checked ? " checked" : ""}`}>
               <div className="item-line app-line">
-                {!windowsPC && <span className="item-check">
+                <span className="item-check">
                   {!app.needsAdmin && (
                     <input type="checkbox" checked={checked} onChange={() => onToggleApp(app)} aria-label={`Select ${app.name}`} />
                   )}
-                </span>}
-                {windowsPC ? <AppWindow size={20} aria-hidden="true" /> : <AppIcon path={app.path} />}
+                </span>
+                <AppIcon path={app.path} />
                 <span className="item-text">
                   <span className="item-name">{app.name}</span>
                   <span className="item-meta" title={!windowsPC && app.needsAdmin ? "Removing it needs your password, so drag it to the Trash in Finder." : undefined}>
-                    {windowsPC ? (app.bytes ? "Registered desktop app" : "Size unavailable") : lastOpened(app.lastUsed)}
+                    {lastOpened(app.lastUsed)}
+                    {windowsPC && app.packaged && " · Store"}
+                    {windowsPC && app.needsAdmin && " · Managed by Windows"}
                     {!windowsPC && app.needsAdmin && " · remove in Finder"}
                   </span>
                 </span>
@@ -158,7 +161,8 @@ export function AppsScreen({
                     checked={app.data.every((data) => selection.has(data.path))}
                     onChange={() => onToggleData(app)}
                   />
-                  Also remove its data ({formatBytes(app.dataBytes)}). Untick to keep your settings and files for a reinstall.
+                  {windowsPC ? "Move remaining app data to the Recycle Bin" : "Also remove its data"} ({formatBytes(app.dataBytes)}).
+                  {!windowsPC && " Untick to keep your settings and files for a reinstall."}
                 </label>
               )}
             </li>

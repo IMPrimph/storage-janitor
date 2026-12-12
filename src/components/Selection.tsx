@@ -92,7 +92,8 @@ export function ReviewSheet({
 
   const cleared = preview?.filter((item) => !item.blockedReason) ?? [];
   const deleting = cleared.filter((item) => item.disposal === "delete");
-  const trashing = cleared.filter((item) => item.disposal === "trash");
+  const uninstalling = cleared.filter((item) => item.uninstall);
+  const trashing = cleared.filter((item) => item.disposal === "trash" && !item.uninstall);
   const blocked = preview?.filter((item) => item.blockedReason) ?? [];
   const openApps = [...new Set(blocked.map((item) => item.runningApp).filter((name): name is string => !!name))];
   const sum = (items: RemovalPreviewItem[]) => items.reduce((total, item) => total + item.bytes, 0);
@@ -104,6 +105,8 @@ export function ReviewSheet({
     ? `Remove ${formatCount(paths.length, "item")}?`
     : cleared.length === 0
       ? "Nothing here can be removed right now"
+      : uninstalling.length > 0
+        ? "Review uninstall"
       : freedNow + trashedLater === 0
         ? `Remove ${formatCount(cleared.length, "item")}?`
         : trashedLater === 0
@@ -168,7 +171,9 @@ export function ReviewSheet({
     );
   };
 
-  const nothingRemoved = report !== null && report.freedBytes === 0 && report.trashedBytes === 0;
+  const uninstalled = report?.results.filter(({ outcome }) => outcome.status === "uninstalled").length ?? 0;
+  const nothingRemoved = report !== null && !report.results.some(({ outcome }) =>
+    ["deleted", "trashed", "uninstalled"].includes(outcome.status)) && report.freedBytes === 0;
 
   return (
     <dialog
@@ -194,6 +199,8 @@ export function ReviewSheet({
           <h2 id="review-title" className="done-title">
             {nothingRemoved
               ? "Nothing was removed"
+              : uninstalled > 0
+                ? formatCount(uninstalled, "app") + " uninstalled"
               : report.freedBytes > 0
                 ? `${formatBytes(report.freedBytes)} freed`
                 : `Moved to the ${binName}`}
@@ -248,6 +255,13 @@ export function ReviewSheet({
                   </button>
                 </div>
               ))}
+              {uninstalling.length > 0 && (
+                <section>
+                  <h3 className="review-group">Will be uninstalled</h3>
+                  <ul className="review-lines">{uninstalling.map((item) => line(item.path, item.bytes ? formatBytes(item.bytes) : "Size unknown"))}</ul>
+                  <p className="sheet-text">Windows may prompt you to continue. Uninstallers can remove settings and local data. Reinstall the app to use it again.</p>
+                </section>
+              )}
               {deleting.length > 0 && (
                 <section>
                   <h3 className="review-group">
@@ -274,7 +288,7 @@ export function ReviewSheet({
               )}
             </div>
           )}
-          {(!preview || cleared.length > 0) && (
+          {cleared.some((item) => !item.uninstall) && (deleting.length > 0 || alwaysTrash) && (
             <label className="trash-option">
               <input
                 type="checkbox"
@@ -282,7 +296,7 @@ export function ReviewSheet({
                 disabled={removing}
                 onChange={(event) => setAlwaysTrash(event.target.checked)}
               />
-              Move everything to the {binName} instead, so I can undo it
+              {uninstalling.length ? "Move files to the Recycle Bin where possible" : "Move everything to the " + binName + " instead, so I can undo it"}
             </label>
           )}
           {error && <p className="inline-error">{error}</p>}
@@ -334,7 +348,7 @@ export function ReviewSheet({
                   Cancel
                 </button>
                 <button className="button button-danger" onClick={remove} disabled={removing || !preview}>
-                  {removing ? "Removing…" : `Remove ${formatCount(preview ? cleared.length : paths.length, "item")}`}
+                  {removing ? "Removing…" : uninstalling.length === cleared.length ? "Uninstall" : `Remove ${formatCount(preview ? cleared.length : paths.length, "item")}`}
                 </button>
               </>
             )}

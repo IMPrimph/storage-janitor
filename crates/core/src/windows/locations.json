@@ -8,7 +8,7 @@
     {
       "id": "applications",
       "name": "Installed apps",
-      "description": "Program files on the system drive."
+      "description": "Program files on this drive."
     },
     {
       "id": "app_data",
@@ -58,7 +58,32 @@
     {
       "id": "home_other",
       "name": "Other files",
-      "description": "Other readable files on the system drive."
+      "description": "Other readable files on this drive."
+    },
+    {
+      "id": "developer",
+      "name": "Developer files",
+      "description": "Toolchains, emulators, package stores and local models."
+    },
+    {
+      "id": "ios_backups",
+      "name": "iPhone and iPad backups",
+      "description": "Device backups made by Apple Devices or iTunes."
+    },
+    {
+      "id": "logs",
+      "name": "Logs and crash reports",
+      "description": "Diagnostics from applications and crashes."
+    },
+    {
+      "id": "mail_messages",
+      "name": "Mail and messages",
+      "description": "Local email and messaging data."
+    },
+    {
+      "id": "games",
+      "name": "Games",
+      "description": "Games and game libraries installed on this drive."
     }
   ],
   "locations": [
@@ -68,7 +93,7 @@
       "boxes": "children",
       "title": "Other files",
       "verdict": "keep",
-      "description": "Other readable files on the system drive."
+      "description": "Other readable files on this drive."
     },
     {
       "path": "/Windows",
@@ -132,7 +157,7 @@
       "boxes": "children",
       "title": "Installed apps",
       "verdict": "keep",
-      "description": "Program files on the system drive."
+      "description": "Program files on this drive."
     },
     {
       "path": "/Program Files (x86)",
@@ -140,7 +165,7 @@
       "boxes": "children",
       "title": "Installed apps",
       "verdict": "keep",
-      "description": "Program files on the system drive."
+      "description": "Program files on this drive."
     },
     {
       "path": "/ProgramData",
@@ -164,7 +189,7 @@
       "boxes": "children",
       "title": "Other files",
       "verdict": "keep",
-      "description": "Other readable files on the system drive."
+      "description": "Other readable files on this drive."
     },
     {
       "path": "~/Documents",
@@ -204,7 +229,8 @@
       "boxes": "children",
       "title": "Pictures & videos",
       "verdict": "keep",
-      "description": "Photos, videos and their libraries."
+      "description": "Photos, videos and their libraries.",
+      "why": "Review large videos and move originals to a backup drive before deleting local copies."
     },
     {
       "path": "~/Pictures",
@@ -212,7 +238,8 @@
       "boxes": "children",
       "title": "Pictures & videos",
       "verdict": "keep",
-      "description": "Photos, videos and their libraries."
+      "description": "Photos, videos and their libraries.",
+      "why": "Review large videos and move originals to a backup drive before deleting local copies."
     },
     {
       "path": "~/OneDrive",
@@ -220,7 +247,8 @@
       "boxes": "children",
       "title": "Cloud storage",
       "verdict": "keep",
-      "description": "Files in a cloud sync folder."
+      "description": "Files in a cloud sync folder.",
+      "why": "For files already synced, use Free up space in File Explorer to keep them online."
     },
     {
       "path": "~/AppData/Local",
@@ -299,6 +327,417 @@
         "msedge.exe",
         "msedgewebview2.exe"
       ]
+    },
+    {
+      "path": "/Downloads",
+      "category": "downloads",
+      "boxes": "children",
+      "title": "Downloads",
+      "verdict": "review",
+      "description": "Files saved in your Downloads folder."
+    },
+    {
+      "path": "/Pictures",
+      "category": "photos",
+      "boxes": "children",
+      "title": "Pictures",
+      "verdict": "keep",
+      "description": "Photos, videos and their libraries.",
+      "why": "Review large videos and move originals to a backup drive before deleting local copies."
+    },
+    {
+      "path": "/Videos",
+      "category": "photos",
+      "boxes": "children",
+      "title": "Videos",
+      "verdict": "keep",
+      "description": "Photos, videos and their libraries.",
+      "why": "Review large videos and move originals to a backup drive before deleting local copies."
+    },
+    {
+      "path": "/Documents",
+      "category": "documents",
+      "boxes": "children",
+      "title": "Documents",
+      "verdict": "keep",
+      "description": "Your work, documents and desktop files."
+    },
+    {
+      "path": "/Music",
+      "category": "music",
+      "boxes": "children",
+      "title": "Music",
+      "verdict": "keep",
+      "description": "Music saved on this PC."
+    },
+    {
+      "path": "/OneDrive",
+      "category": "cloud",
+      "boxes": "children",
+      "title": "OneDrive",
+      "verdict": "keep",
+      "description": "Files in a cloud sync folder.",
+      "why": "For files already synced, use Free up space in File Explorer to keep them online."
+    },
+    {
+      "path": "/Games",
+      "category": "games",
+      "boxes": "children",
+      "title": "Games",
+      "verdict": "keep",
+      "description": "Games and game libraries installed on this drive."
+    },
+    {
+      "path": "/SteamLibrary",
+      "category": "games",
+      "boxes": "children",
+      "title": "SteamLibrary",
+      "verdict": "keep",
+      "description": "Games and game libraries installed on this drive."
+    },
+    {
+      "path": "/XboxGames",
+      "category": "games",
+      "boxes": "children",
+      "title": "XboxGames",
+      "verdict": "keep",
+      "description": "Games and game libraries installed on this drive."
+    },
+    {
+      "path": "/Program Files (x86)/Steam/steamapps/common",
+      "category": "games",
+      "boxes": "children",
+      "title": "common",
+      "verdict": "keep",
+      "description": "Games and game libraries installed on this drive."
+    },
+    {
+      "path": "/Users",
+      "category": "home_other",
+      "boxes": "children",
+      "title": "Users",
+      "verdict": "keep",
+      "description": "Other readable files on this drive."
+    },
+    {
+      "path": "~/AppData/Local/Yarn/Cache",
+      "category": "caches",
+      "boxes": "self",
+      "title": "Yarn package cache",
+      "verdict": "safe",
+      "description": "The app can recreate these files. Its next launch or build may take longer.",
+      "apps": [
+        "node.exe",
+        "yarn.exe"
+      ]
+    },
+    {
+      "path": "~/AppData/Local/uv/cache",
+      "category": "caches",
+      "boxes": "self",
+      "title": "uv download cache",
+      "verdict": "safe",
+      "description": "The app can recreate these files. Its next launch or build may take longer.",
+      "apps": [
+        "uv.exe",
+        "python.exe"
+      ]
+    },
+    {
+      "path": "~/AppData/Local/go-build",
+      "category": "caches",
+      "boxes": "self",
+      "title": "Go build cache",
+      "verdict": "safe",
+      "description": "The app can recreate these files. Its next launch or build may take longer.",
+      "apps": [
+        "go.exe"
+      ]
+    },
+    {
+      "path": "~/AppData/Local/NuGet/v3-cache",
+      "category": "caches",
+      "boxes": "self",
+      "title": "NuGet HTTP cache",
+      "verdict": "safe",
+      "description": "The app can recreate these files. Its next launch or build may take longer.",
+      "apps": [
+        "dotnet.exe",
+        "nuget.exe",
+        "devenv.exe"
+      ]
+    },
+    {
+      "path": "~/AppData/Local/Mozilla/Firefox/Profiles/*/cache2",
+      "category": "caches",
+      "boxes": "self",
+      "title": "Firefox web cache",
+      "verdict": "safe",
+      "description": "The app can recreate these files. Its next launch or build may take longer.",
+      "apps": [
+        "firefox.exe"
+      ]
+    },
+    {
+      "path": "~/AppData/Local/BraveSoftware/Brave-Browser/User Data/*/Cache/Cache_Data",
+      "category": "caches",
+      "boxes": "self",
+      "title": "Brave web cache",
+      "verdict": "safe",
+      "description": "The app can recreate these files. Its next launch or build may take longer.",
+      "apps": [
+        "brave.exe"
+      ]
+    },
+    {
+      "path": "~/AppData/Local/Opera Software/Opera Stable/Cache/Cache_Data",
+      "category": "caches",
+      "boxes": "self",
+      "title": "Opera web cache",
+      "verdict": "safe",
+      "description": "The app can recreate these files. Its next launch or build may take longer.",
+      "apps": [
+        "opera.exe"
+      ]
+    },
+    {
+      "path": "~/AppData/Local/Google/Chrome/User Data/*/GPUCache",
+      "category": "caches",
+      "boxes": "self",
+      "title": "Chrome graphics cache",
+      "verdict": "safe",
+      "description": "The app can recreate these files. Its next launch or build may take longer.",
+      "apps": [
+        "chrome.exe"
+      ]
+    },
+    {
+      "path": "~/AppData/Local/Microsoft/Edge/User Data/*/GPUCache",
+      "category": "caches",
+      "boxes": "self",
+      "title": "Edge graphics cache",
+      "verdict": "safe",
+      "description": "The app can recreate these files. Its next launch or build may take longer.",
+      "apps": [
+        "msedge.exe",
+        "msedgewebview2.exe"
+      ]
+    },
+    {
+      "path": "~/AppData/Local/NVIDIA/DXCache",
+      "category": "caches",
+      "boxes": "self",
+      "title": "NVIDIA shader cache",
+      "verdict": "safe",
+      "description": "The app can recreate these files. Its next launch or build may take longer.",
+      "apps": [
+        "nvcontainer.exe"
+      ]
+    },
+    {
+      "path": "~/AppData/Local/D3DSCache",
+      "category": "caches",
+      "boxes": "self",
+      "title": "DirectX shader cache",
+      "verdict": "safe",
+      "description": "The app can recreate these files. Its next launch or build may take longer."
+    },
+    {
+      "path": "~/.gradle/caches/build-cache-1",
+      "category": "caches",
+      "boxes": "self",
+      "title": "Gradle build cache",
+      "verdict": "safe",
+      "description": "The app can recreate these files. Its next launch or build may take longer.",
+      "apps": [
+        "java.exe"
+      ]
+    },
+    {
+      "path": "~/.cargo/registry/cache",
+      "category": "caches",
+      "boxes": "self",
+      "title": "Rust package downloads",
+      "verdict": "safe",
+      "description": "The app can recreate these files. Its next launch or build may take longer.",
+      "apps": [
+        "cargo.exe"
+      ]
+    },
+    {
+      "path": "~/AppData/Local/Temp/npm-cache/_cacache",
+      "category": "caches",
+      "boxes": "self",
+      "title": "npm temporary cache",
+      "verdict": "safe",
+      "description": "The app can recreate these files. Its next launch or build may take longer.",
+      "apps": [
+        "node.exe"
+      ]
+    },
+    {
+      "path": "~/Apple/MobileSync/Backup",
+      "category": "ios_backups",
+      "boxes": "children",
+      "title": "Device backup",
+      "verdict": "review",
+      "description": "Device backups made by Apple Devices or iTunes.",
+      "apps": [
+        "AppleDevices.exe",
+        "iTunes.exe"
+      ]
+    },
+    {
+      "path": "~/AppData/Roaming/Apple Computer/MobileSync/Backup",
+      "category": "ios_backups",
+      "boxes": "children",
+      "title": "Device backup",
+      "verdict": "review",
+      "description": "Device backups made by Apple Devices or iTunes.",
+      "apps": [
+        "AppleDevices.exe",
+        "iTunes.exe"
+      ]
+    },
+    {
+      "path": "~/.android/avd",
+      "category": "developer",
+      "boxes": "children",
+      "title": "Android virtual devices",
+      "verdict": "review",
+      "description": "Review before removing. You may need to reinstall tools, models or packages.",
+      "apps": [
+        "emulator.exe",
+        "studio64.exe"
+      ]
+    },
+    {
+      "path": "~/.ollama/models",
+      "category": "developer",
+      "boxes": "self",
+      "title": "Local AI models",
+      "verdict": "review",
+      "description": "Review before removing. You may need to reinstall tools, models or packages.",
+      "apps": [
+        "ollama.exe"
+      ]
+    },
+    {
+      "path": "~/.cache/huggingface/hub",
+      "category": "developer",
+      "boxes": "children",
+      "title": "Downloaded AI models",
+      "verdict": "review",
+      "description": "Review before removing. You may need to reinstall tools, models or packages.",
+      "apps": [
+        "python.exe"
+      ]
+    },
+    {
+      "path": "~/.rustup/toolchains",
+      "category": "developer",
+      "boxes": "children",
+      "title": "Rust toolchains",
+      "verdict": "review",
+      "description": "Review before removing. You may need to reinstall tools, models or packages.",
+      "apps": [
+        "cargo.exe",
+        "rustc.exe"
+      ]
+    },
+    {
+      "path": "~/AppData/Local/Android/Sdk/system-images",
+      "category": "developer",
+      "boxes": "children",
+      "title": "Android system images",
+      "verdict": "review",
+      "description": "Review before removing. You may need to reinstall tools, models or packages.",
+      "apps": [
+        "studio64.exe",
+        "emulator.exe"
+      ]
+    },
+    {
+      "path": "~/.nuget/packages",
+      "category": "developer",
+      "boxes": "children",
+      "title": "NuGet packages",
+      "verdict": "review",
+      "description": "Review before removing. You may need to reinstall tools, models or packages.",
+      "apps": [
+        "devenv.exe",
+        "dotnet.exe"
+      ]
+    },
+    {
+      "path": "~/.vscode/extensions",
+      "category": "developer",
+      "boxes": "children",
+      "title": "VS Code extensions",
+      "verdict": "review",
+      "description": "Review before removing. You may need to reinstall tools, models or packages.",
+      "apps": [
+        "Code.exe"
+      ]
+    },
+    {
+      "path": "~/AppData/Local/Docker/wsl",
+      "category": "developer",
+      "boxes": "self",
+      "title": "Docker virtual disks",
+      "verdict": "keep",
+      "description": "Toolchains, emulators, package stores and local models.",
+      "why": "Use the development tool to remove unused images or distributions. Virtual disks can contain your own work."
+    },
+    {
+      "path": "~/AppData/Local/wsl",
+      "category": "developer",
+      "boxes": "self",
+      "title": "Linux virtual disks",
+      "verdict": "keep",
+      "description": "Toolchains, emulators, package stores and local models.",
+      "why": "Use the development tool to remove unused images or distributions. Virtual disks can contain your own work."
+    },
+    {
+      "path": "~/AppData/Local/CrashDumps",
+      "category": "logs",
+      "boxes": "children",
+      "title": "Crash reports",
+      "verdict": "review",
+      "description": "Copies of process memory saved when an app crashed. Keep reports needed for support."
+    },
+    {
+      "path": "~/AppData/Local/Microsoft/Outlook",
+      "category": "mail_messages",
+      "boxes": "self",
+      "title": "Outlook data",
+      "verdict": "keep",
+      "description": "Local email and messaging data.",
+      "why": "Use Outlook to archive mail or reduce how much mail is kept offline. Local archives may be your only copy."
+    },
+    {
+      "path": "~/AppData/Local/Packages",
+      "category": "app_data",
+      "boxes": "children",
+      "title": "Microsoft Store app data",
+      "verdict": "keep",
+      "description": "Settings and files used by Windows apps."
+    },
+    {
+      "path": "~/AppData/Local/Programs",
+      "category": "applications",
+      "boxes": "children",
+      "title": "Per-user programs",
+      "verdict": "keep",
+      "description": "Program files on this drive."
+    },
+    {
+      "path": "/ProgramData/Microsoft/Search/Data",
+      "category": "system",
+      "boxes": "self",
+      "title": "Windows Search index",
+      "verdict": "keep",
+      "description": "Windows, its recovery files and system-managed storage."
     }
   ]
 }

@@ -22,6 +22,14 @@ pub struct InstalledApp {
     pub needs_admin: bool,
     #[cfg(windows)]
     pub estimated_bytes: u64,
+    #[cfg(windows)]
+    #[serde(skip)]
+    pub install_dir: Option<String>,
+    #[cfg(windows)]
+    pub packaged: bool,
+    #[cfg(windows)]
+    #[serde(skip)]
+    pub icon: Option<String>,
 }
 
 /// `.app` bundles directly inside `folders` (and one level down, e.g. `/Applications/Utilities`).
@@ -295,4 +303,7 @@ mod tests {
 }
 
 #[cfg(windows)]
-pub use crate::windows_os::{app_folders, installed_apps};
+#[path = "windows/apps.rs"]
+mod native;
+#[cfg(windows)]
+pub use native::{installed_apps, uninstall};

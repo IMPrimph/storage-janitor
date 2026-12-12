@@ -240,7 +240,7 @@ pub async fn quit_app(name: String) -> Result<(), String> {
     .map_err(|join_error| join_error.to_string())?
 }
 
-fn cleaner(running: RunningApps) -> Cleaner {
+fn cleaner(_snapshot: &Snapshot, running: RunningApps) -> Cleaner {
     // `/Applications` is allowed so apps can be moved to the Trash; the tier gate
     // means nothing there can ever be deleted outright.
     Cleaner::new(vec![home_dir(), "/Applications".into()])
