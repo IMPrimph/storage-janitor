@@ -207,14 +207,18 @@ impl Snapshot {
 
     /// An app the user installed (not part of macOS) at `path`.
     pub fn installed_app(&self, path: &str) -> Option<&InstalledApp> {
-        self.apps.iter().find(|app| app.path == path && !app.path.starts_with("/System/"))
+        self.apps.iter().find(|app| app.path == path && !app.path.starts_with("/System/") && self.on_scanned_drive(app))
     }
 
     /// An installed app as a list item, whether or not it has an inventory entry of its
     /// own (apps in subfolders like /Applications/Utilities don't).
     fn on_scanned_drive(&self, _app: &InstalledApp) -> bool {
         #[cfg(windows)]
-        { self.drive.system || _app.install_dir.is_some() }
+        {
+            // Keep the full registry for matching AppData, but offer removal only
+            // on the install volume. Unknown locations appear on the system drive.
+            _app.install_dir.as_deref().map_or(self.drive.system, |dir| Path::new(dir).starts_with(&self.drive.root))
+        }
         #[cfg(not(windows))]
         { true }
     }
@@ -222,7 +226,11 @@ impl Snapshot {
     fn app_bytes(&self, app: &InstalledApp) -> u64 {
         #[cfg(windows)]
         {
-            let measured = app.install_dir.as_deref().map_or(0, |dir| self.size_at(dir));
+            let measured = app.install_dir.as_deref()
+                .and_then(|dir| Path::new(dir).strip_prefix(&self.drive.root).ok())
+                .and_then(Path::to_str)
+                .filter(|relative| !relative.is_empty())
+                .map_or(0, |relative| self.size_at(&relative.replace('\\', "/")));
             if measured == 0 { app.estimated_bytes } else { measured }
         }
         #[cfg(not(windows))]
@@ -1117,7 +1125,7 @@ pub fn requested_app_of<'a>(snapshot: &'a Snapshot, path: &str, requested: &[Str
     snapshot
         .apps
         .iter()
-        .filter(|app| requested.contains(&app.path))
+        .filter(|app| snapshot.on_scanned_drive(app) && requested.contains(&app.path))
         .find(|app| snapshot.app_data(app).iter().any(|data| data.path == path))
 }
 

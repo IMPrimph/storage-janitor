@@ -2,6 +2,8 @@
 [Console]::InputEncoding = [Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $ErrorActionPreference = 'Stop'
+$WarningPreference = 'SilentlyContinue'
+$ProgressPreference = 'SilentlyContinue'
 $icons = @{}
 $packages = @()
 $paths = [Console]::In.ReadToEnd() | ConvertFrom-Json

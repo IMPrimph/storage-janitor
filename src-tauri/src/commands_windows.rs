@@ -416,6 +416,29 @@ mod windows_tests {
     }
 
     #[test]
+    fn apps_on_another_drive_are_never_uninstall_targets() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut snapshot = snapshot_fixture(temp.path());
+        let id = snapshot.apps[0].path.clone();
+        let other = if snapshot.drive.root == std::path::Path::new(r"D:\") {
+            r"E:\"
+        } else {
+            r"D:\"
+        };
+        snapshot.apps[0].install_dir = Some(format!(r"{other}Apps\Editor"));
+        assert!(snapshot.installed_app(&id).is_none());
+        assert_eq!(views::apps(&snapshot).len(), 1);
+        assert_eq!(
+            views::plan_removal(&snapshot, &id, false, &[]).tier,
+            Tier::Protected
+        );
+        snapshot.drive.system = false;
+        snapshot.drive.root = other.into();
+        assert!(snapshot.installed_app(&id).is_some());
+        assert_eq!(views::apps(&snapshot).len(), 1);
+    }
+
+    #[test]
     fn switched_volumes_do_not_share_paths_or_growth() {
         let temp = tempfile::tempdir().unwrap();
         let mut snapshot = snapshot_fixture(temp.path());

@@ -1,6 +1,6 @@
 //! Windows apps are registered products. Only their IDs cross the uninstall boundary.
 use super::InstalledApp;
-use crate::windows_os::{powershell, system_root, utility};
+use crate::windows_os::{powershell, utility};
 use std::collections::{HashMap, HashSet};
 use std::io::Write;
 use std::os::windows::process::CommandExt;
@@ -159,7 +159,9 @@ fn shell_metadata(apps: &mut Vec<InstalledApp>) {
         packages: Vec<Package>,
         icons: HashMap<String, String>,
     }
-    let files: Vec<_> = apps.iter().filter_map(|app| app.icon.as_ref()).collect();
+    // Clear raw paths before invoking the shell. On failure, show the default icon.
+    let sources: Vec<_> = apps.iter_mut().map(|app| app.icon.take()).collect();
+    let files: Vec<_> = sources.iter().flatten().collect();
     let Ok(mut child) = powershell()
         .args([
             "-NoProfile",
@@ -180,14 +182,15 @@ fn shell_metadata(apps: &mut Vec<InstalledApp>) {
     let Ok(out) = child.wait_with_output() else {
         return;
     };
-    let Ok(data) = serde_json::from_slice::<Metadata>(&out.stdout) else {
+    let json = out
+        .stdout
+        .strip_prefix(b"\xef\xbb\xbf")
+        .unwrap_or(&out.stdout);
+    let Ok(data) = serde_json::from_slice::<Metadata>(json) else {
         return;
     };
-    for app in apps.iter_mut() {
-        app.icon = app
-            .icon
-            .take()
-            .and_then(|key| data.icons.get(&key).cloned());
+    for (app, source) in apps.iter_mut().zip(sources) {
+        app.icon = source.and_then(|key| data.icons.get(&key).cloned());
     }
     for pkg in data.packages {
         apps.push(InstalledApp {
@@ -197,18 +200,17 @@ fn shell_metadata(apps: &mut Vec<InstalledApp>) {
             last_used: None,
             needs_admin: pkg.locked,
             estimated_bytes: 0,
-            install_dir: Some(pkg.folder),
+            install_dir: local_path(&pkg.folder).then_some(pkg.folder),
             packaged: true,
             icon: None,
         });
     }
 }
 
-pub fn installed_apps(folders: &[PathBuf]) -> Vec<InstalledApp> {
+pub fn installed_apps(_folders: &[PathBuf]) -> Vec<InstalledApp> {
     let mut apps = registered();
     shell_metadata(&mut apps);
     let used = launches();
-    let root = folders.first().cloned().unwrap_or_else(system_root);
     let processes = crate::windows_os::process_names();
     for app in &mut apps {
         let id = app.bundle_id.as_deref().unwrap_or("");
@@ -229,18 +231,6 @@ pub fn installed_apps(folders: &[PathBuf]) -> Vec<InstalledApp> {
         app.last_used = latest
             .and_then(|seconds| chrono::DateTime::from_timestamp(seconds, 0))
             .map(|date| date.format("%Y-%m-%d %H:%M:%S %z").to_string());
-        let located = app.install_dir.is_some();
-        app.install_dir = app
-            .install_dir
-            .take()
-            .and_then(|dir| {
-                let relative = Path::new(&dir).strip_prefix(&root).ok()?;
-                Some(format!("/{}", relative.to_str()?.replace('\\', "/")))
-            })
-            .filter(|dir| dir.len() > 1);
-        if located && app.install_dir.is_none() {
-            app.estimated_bytes = 0;
-        }
     }
     apps
 }
@@ -254,12 +244,12 @@ pub fn uninstall(app: &InstalledApp) -> Result<(), String> {
         powershell().args(["-NoProfile","-NonInteractive","-Command",r#"
             $ErrorActionPreference='Stop'
             $match = @(Get-AppxPackage | Where-Object { $_.PackageFullName -eq $env:SJ_PACKAGE -and !$_.NonRemovable -and !$_.IsFramework -and $_.Name -ne 'Microsoft.WindowsStore' })
-            if ($match.Count -ne 1) { exit 1 }
+            if ($match.Count -ne 1 -or ($env:SJ_FOLDER -and $match[0].InstallLocation -ne $env:SJ_FOLDER)) { exit 1 }
             Remove-AppxPackage -Package $match[0].PackageFullName
-        "#]).env("SJ_PACKAGE",package).status()
+        "#]).env("SJ_PACKAGE",package).env("SJ_FOLDER",app.install_dir.as_deref().unwrap_or("")).status()
     } else {
         let current = registered();
-        if !current.iter().any(|item|item.path==app.path && item.name==app.name && !item.needs_admin) {
+        if !current.iter().any(|item|item.path==app.path && item.name==app.name && item.install_dir == app.install_dir && !item.needs_admin) {
             return Err("The installation changed. Scan again.".into())
         }
         let mut parts = app.path.splitn(4, ':');
@@ -304,7 +294,7 @@ mod tests {
 
 #[test]
 fn read_desktop_inventory_without_starting_uninstallers() {
-    let apps = installed_apps(&[system_root()]);
+    let apps = installed_apps(&[crate::windows_os::system_root()]);
     assert!(!apps.is_empty());
     let mut ids = HashSet::new();
     for app in &apps {
